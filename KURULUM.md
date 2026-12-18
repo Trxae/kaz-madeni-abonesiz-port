@@ -7,7 +7,7 @@ Bu proje **Cloudflare Pages + Pages Functions** ile çalışır. Veritabanı (KV
 
 ### A) Wrangler ile tek komut (önerilen)
 ```powershell
-npx wrangler pages deploy public --project-name kaz-madeni-sohbet
+npx wrangler pages deploy public --project-name kazmadenibedava
 ```
 *(Not: `functions/` klasörü proje kökünde olduğu için Wrangler otomatik algılar ve API uçlarını yayınlar.)*
 
@@ -17,7 +17,7 @@ npx wrangler pages deploy public --project-name kaz-madeni-sohbet
 3. **Build output directory:** `public` (Build command boş bırak).
 4. **Save and Deploy**.
 
-Yayınlandıktan sonra sitenin adresini not al (ör. `https://kaz-madeni-sohbet.pages.dev`).
+Yayınlandıktan sonra sitenin adresi: `https://kazmadenibedava.pages.dev`.
 
 ---
 
@@ -28,7 +28,7 @@ Yayınlandıktan sonra sitenin adresini not al (ör. `https://kaz-madeni-sohbet.
    ```text
    https://<SENIN-SİTEN>.pages.dev/api/oauth/callback
    ```
-   *(Örnek: `https://kaz-madeni-sohbet.pages.dev/api/oauth/callback`)*
+   *(Örnek: `https://kazmadenibedava.pages.dev/api/oauth/callback`)*
 4. İzinlerde (Scopes) şunları işaretle:
    - `user:read`
    - `channel:read`
