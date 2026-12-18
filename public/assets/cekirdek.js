@@ -38,10 +38,21 @@ window.K = (() => {
         otoAc: false,
         yayinAcik: ham.yayinAcik !== false,
         chatKaynak: ham.chatKaynak === 'chatroom' ? 'chatroom' : 'popout',
+        panelGen: Number(ham.panelGen) > 0 ? Number(ham.panelGen) : 376,
+        yayinYuk: Number(ham.yayinYuk) > 0 ? Number(ham.yayinYuk) : 212,
+        yayinYuzen: !!ham.yayinYuzen,
+        yayinKapla: !!ham.yayinKapla,
+        yuzenX: Number.isFinite(ham.yuzenX) ? Number(ham.yuzenX) : 24,
+        yuzenY: Number.isFinite(ham.yuzenY) ? Number(ham.yuzenY) : 76,
+        yuzenW: Number(ham.yuzenW) > 0 ? Number(ham.yuzenW) : 440,
         broadcasterCache: ham.broadcasterCache && typeof ham.broadcasterCache === 'object' ? ham.broadcasterCache : {},
       };
     } catch {
-      return { kanal: 'pressthrow', token: '', broadcasterId: '', otoAc: false, yayinAcik: true, chatKaynak: 'popout', broadcasterCache: {} };
+      return {
+        kanal: 'pressthrow', token: '', broadcasterId: '', otoAc: false, yayinAcik: true, chatKaynak: 'popout',
+        panelGen: 376, yayinYuk: 212, yayinYuzen: false, yayinKapla: false, yuzenX: 24, yuzenY: 76, yuzenW: 440,
+        broadcasterCache: {},
+      };
     }
   }
   const sohbetAyar = ayarYukle();
@@ -139,6 +150,64 @@ window.K = (() => {
   function kickPlayerUrl(kanal = sohbetAyar.kanal) {
     return `https://player.kick.com/${encodeURIComponent(kanalTemiz(kanal))}`;
   }
+  function sinirla(v, min, max) {
+    return Math.max(min, Math.min(max, v));
+  }
+  function yuzenKonumUygula() {
+    const kutu = $('#yayinKutu');
+    if (!kutu) return;
+    const vw = window.innerWidth || 1280, vh = window.innerHeight || 720;
+    const w = sinirla(sohbetAyar.yuzenW || 440, 240, Math.max(260, vw - 24));
+    const h = Math.round(w * 9 / 16) + 24;
+    const x = sinirla(sohbetAyar.yuzenX ?? 24, 8, Math.max(8, vw - w - 8));
+    const y = sinirla(sohbetAyar.yuzenY ?? 76, 8, Math.max(8, vh - h - 8));
+    sohbetAyar.yuzenW = w; sohbetAyar.yuzenX = x; sohbetAyar.yuzenY = y;
+    kutu.style.left = x + 'px';
+    kutu.style.top = y + 'px';
+    kutu.style.width = w + 'px';
+  }
+  function duzenUygula() {
+    const telsizEl = $('#telsiz'), kutu = $('#yayinKutu'), bol = $('#yayinBolKol');
+    const yuzBtn = $('#yayinYuzBtn'), kaplaBtn = $('#yayinKaplaBtn'), baslik = $('#yayinBaslik');
+    const gen = sinirla(sohbetAyar.panelGen || 376, 290, Math.max(320, Math.floor((window.innerWidth || 1280) * 0.72)));
+    const yuk = sinirla(sohbetAyar.yayinYuk || 212, 90, Math.max(180, (window.innerHeight || 720) - 180));
+    const mobil = (window.innerWidth || 1280) <= 1180;
+    const yuzen = !mobil && sohbetAyar.yayinAcik && sohbetAyar.yayinYuzen;
+    const kapla = !yuzen && sohbetAyar.yayinAcik && sohbetAyar.yayinKapla;
+
+    if (!mobil && document.documentElement?.style) {
+      document.documentElement.style.setProperty('--telsiz', gen + 'px');
+      document.documentElement.style.setProperty('--yayin-h', yuk + 'px');
+    } else if (document.documentElement?.style) {
+      document.documentElement.style.removeProperty('--telsiz');
+    }
+    if (baslik) baslik.textContent = '#' + kanalTemiz(sohbetAyar.kanal);
+    if (telsizEl) {
+      telsizEl.setAttribute('data-mod', panelMod);
+      telsizEl.classList.toggle('yayin-kapli', kapla);
+    }
+    if (kutu) {
+      kutu.classList.toggle('yuzen', yuzen);
+      kutu.classList.toggle('kapla', kapla);
+      if (yuzen) {
+        yuzenKonumUygula();
+      } else {
+        kutu.style.left = '';
+        kutu.style.top = '';
+        kutu.style.width = '';
+      }
+    }
+    if (bol) bol.hidden = !sohbetAyar.yayinAcik || yuzen || kapla;
+    if (yuzBtn) {
+      yuzBtn.textContent = yuzen ? '↩' : '⬚';
+      yuzBtn.title = yuzen ? 'Panele sabitle' : 'Ayır ve sürükle';
+      yuzBtn.hidden = mobil;
+    }
+    if (kaplaBtn) {
+      kaplaBtn.textContent = kapla ? '⤡' : '⤢';
+      kaplaBtn.title = kapla ? 'Sohbeti tekrar göster' : 'Tüm paneli yayınla kapla';
+    }
+  }
   function iframeGuncelle({ zorla = false } = {}) {
     const oyunAcik = !$('#oyun')?.hidden;
     const playerKutu = $('#yayinKutu'), playerFrame = $('#kickPlayerFrame');
@@ -168,6 +237,7 @@ window.K = (() => {
     if (chatKutu) chatKutu.hidden = !chatGoster;
     if (akis) akis.hidden = chatGoster;
     if (komutForm) komutForm.hidden = chatGoster;
+    duzenUygula();
     if (chatFrame) {
       const hedef = oyunAcik && chatGoster ? kickChatUrl() : '';
       if (!hedef) {
@@ -176,6 +246,120 @@ window.K = (() => {
         chatFrame.setAttribute('src', hedef);
       }
     }
+  }
+  function yayinYuzenDegistir(zorlaYuzen) {
+    const hedef = typeof zorlaYuzen === 'boolean' ? zorlaYuzen : !sohbetAyar.yayinYuzen;
+    sohbetAyar.yayinYuzen = hedef;
+    if (hedef) {
+      sohbetAyar.yayinKapla = false;
+      sohbetAyar.yayinAcik = true;
+    }
+    ayarKaydet();
+    iframeGuncelle();
+  }
+  function yayinKaplaDegistir(zorlaKapla) {
+    const hedef = typeof zorlaKapla === 'boolean' ? zorlaKapla : !sohbetAyar.yayinKapla;
+    sohbetAyar.yayinKapla = hedef;
+    if (hedef) {
+      sohbetAyar.yayinYuzen = false;
+      sohbetAyar.yayinAcik = true;
+    }
+    ayarKaydet();
+    iframeGuncelle();
+  }
+  function suruklemeBagla() {
+    const baslat = (cls, onMove, onEnd) => {
+      document.body.classList.add('surukleniyor', cls);
+      const move = e => {
+        const pt = e.touches ? e.touches[0] : e;
+        if (pt) onMove(pt.clientX, pt.clientY, e);
+      };
+      const end = () => {
+        document.body.classList.remove('surukleniyor', cls);
+        window.removeEventListener('mousemove', move);
+        window.removeEventListener('mouseup', end);
+        window.removeEventListener('touchmove', move);
+        window.removeEventListener('touchend', end);
+        if (onEnd) onEnd();
+        ayarKaydet();
+      };
+      window.addEventListener('mousemove', move);
+      window.addEventListener('mouseup', end);
+      window.addEventListener('touchmove', move, { passive: false });
+      window.addEventListener('touchend', end);
+    };
+
+    // 1) Sağ panel genişliği (sol kenardan sürükle)
+    const panelKol = $('#panelBoyutKol');
+    panelKol?.addEventListener('mousedown', e => {
+      e.preventDefault();
+      baslat('panel-boyutluyor', cx => {
+        sohbetAyar.panelGen = sinirla(Math.round((window.innerWidth || 1280) - cx), 290, Math.floor((window.innerWidth || 1280) * 0.72));
+        duzenUygula();
+      });
+    });
+
+    // 2) Yayın / Chat yükseklik oranı (aradaki çizgiden sürükle)
+    const bolKol = $('#yayinBolKol');
+    bolKol?.addEventListener('mousedown', e => {
+      e.preventDefault();
+      const telsizEl = $('#telsiz');
+      const ust = telsizEl ? telsizEl.getBoundingClientRect().top + 44 : 104;
+      baslat('yayin-boluyor', (cx, cy) => {
+        const maks = Math.max(200, (window.innerHeight || 720) - ust - 60);
+        sohbetAyar.yayinYuk = sinirla(Math.round(cy - ust - 24), 90, maks);
+        duzenUygula();
+      });
+    });
+
+    // 3) Yayını serbest sürükle (tutma çubuğundan sürükleyince kendiliğinden ayrılıp yüzer pencere olur)
+    const tut = $('#yayinTut');
+    tut?.addEventListener('mousedown', e => {
+      if (e.target.closest('button')) return;
+      if ((window.innerWidth || 1280) <= 1180) return;
+      e.preventDefault();
+      const startX = e.clientX, startY = e.clientY;
+      const kutu = $('#yayinKutu');
+      const rect = kutu.getBoundingClientRect();
+      let ofsetX = startX - rect.left;
+      let ofsetY = startY - rect.top;
+      let ayrildi = sohbetAyar.yayinYuzen;
+      baslat('yayin-tasiyor', (cx, cy) => {
+        if (!ayrildi && Math.hypot(cx - startX, cy - startY) > 10) {
+          ayrildi = true;
+          sohbetAyar.yayinYuzen = true;
+          sohbetAyar.yayinKapla = false;
+          sohbetAyar.yuzenW = Math.max(320, Math.min(480, Math.round(rect.width)));
+          ofsetX = Math.min(ofsetX, sohbetAyar.yuzenW - 30);
+        }
+        if (ayrildi) {
+          sohbetAyar.yuzenX = Math.round(cx - ofsetX);
+          sohbetAyar.yuzenY = Math.round(cy - ofsetY);
+          duzenUygula();
+        }
+      });
+    });
+    tut?.addEventListener('dblclick', e => {
+      if (e.target.closest('button')) return;
+      if (sohbetAyar.yayinYuzen) yayinYuzenDegistir(false);
+    });
+
+    // 4) Yüzen yayın penceresini köşeden boyutlandır
+    const kose = $('#yayinKose');
+    kose?.addEventListener('mousedown', e => {
+      e.preventDefault();
+      e.stopPropagation();
+      const startX = e.clientX;
+      const startW = sohbetAyar.yuzenW || 440;
+      baslat('yayin-boyutluyor', cx => {
+        sohbetAyar.yuzenW = sinirla(Math.round(startW + (cx - startX)), 240, Math.max(280, (window.innerWidth || 1280) - 24));
+        duzenUygula();
+      });
+    });
+
+    window.addEventListener('resize', () => {
+      if (D.ben) duzenUygula();
+    });
   }
   function panelModAyarla(mod) {
     panelMod = mod === 'log' ? 'log' : 'chat';
@@ -421,6 +605,7 @@ window.K = (() => {
       <div style="display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap;margin-top:14px">
         <button class="btn kucuk" id="ayarYenile" type="button">↻ Yenile</button>
         <button class="btn kucuk" id="ayarKaynak" type="button">${sohbetAyar.chatKaynak === 'chatroom' ? 'popout dene' : 'chatroom dene'}</button>
+        <button class="btn kucuk" id="ayarDuzenSifirla" type="button">Düzeni sıfırla</button>
         <button class="btn kucuk" id="ayarSohbetAc" type="button">Dışarıda aç ↗</button>
         ${sunucuDurum.loggedIn ? '<button class="btn kucuk kirmizi" id="ayarOturumKapat" type="button">Kick Çıkış</button>' : '<button class="btn kucuk kirmizi" id="ayarTokenSil" type="button">Token\'ı Sil</button>'}
         <button class="btn kucuk" data-kapat type="button">Kapat</button>
@@ -437,6 +622,13 @@ window.K = (() => {
       iframeGuncelle({ zorla: true });
       perdeKapat();
       tost(`Sohbet görünümü: ${sohbetAyar.chatKaynak}`, 'iyi', 2000);
+    };
+    $('#ayarDuzenSifirla', ic).onclick = () => {
+      Object.assign(sohbetAyar, { panelGen: 376, yayinYuk: 212, yayinYuzen: false, yayinKapla: false, yuzenX: 24, yuzenY: 76, yuzenW: 440, yayinAcik: true });
+      ayarKaydet();
+      iframeGuncelle();
+      perdeKapat();
+      tost('Düzen sıfırlandı', 'iyi', 1800);
     };
     $('#ayarSohbetAc', ic).onclick = () => sohbetPencereAc(sel.value === '__ozel__' ? ozel.value : sel.value);
     $('#ayarKickGiris', ic)?.addEventListener('click', () => {
@@ -613,8 +805,12 @@ window.K = (() => {
     $('#sohbetAyarBtn')?.addEventListener('click', sohbetAyarAc);
     $('#telsizAyar')?.addEventListener('click', sohbetAyarAc);
     $('#telsizYayinBtn')?.addEventListener('click', () => yayinDegistir());
+    $('#yayinYuzBtn')?.addEventListener('click', () => yayinYuzenDegistir());
+    $('#yayinKaplaBtn')?.addEventListener('click', () => yayinKaplaDegistir());
+    $('#yayinKapaBtn')?.addEventListener('click', () => yayinDegistir(false));
     $('#modChatBtn')?.addEventListener('click', () => panelModAyarla('chat'));
     $('#modLogBtn')?.addEventListener('click', () => panelModAyarla('log'));
+    suruklemeBagla();
     $('#sonKomutKopyala')?.addEventListener('click', async () => {
       if (!sonKomut) return;
       const ok = await kopyala(sonKomut);
@@ -685,7 +881,7 @@ window.K = (() => {
 
   return { V, $, $$, esc, para, kisa, sure, bekle, norm, ESYA, NAD, KASA_NAD, KAZMA, esyaRenk, esyaNad, D, O, kalan, api, gorsel, esyaGorsel,
     tost, telsiz, perde, perdeKapat, onayla, komut, sekme, ciz, bas, esyaKart, miktarAlan, miktar, hafiza, genelYenile, yenile, basla,
-    sohbetModu, sohbetAyar, sohbetAyarAc, sohbetPencereAc, panelModAyarla, yayinDegistir, kopyala, sunucuDurum,
+    sohbetModu, sohbetAyar, sohbetAyarAc, sohbetPencereAc, panelModAyarla, yayinDegistir, yayinYuzenDegistir, yayinKaplaDegistir, kopyala, sunucuDurum,
     get KANAL_LISTESI() { return KANAL_LISTESI; },
     get aktif() { return aktif; } };
 })();

@@ -6,7 +6,7 @@
 <link rel="icon" href="./assets/logo.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com/">
 <link href="./assets/fonts.css" rel="stylesheet">
-<link rel="stylesheet" href="./assets/site.css">
+<link rel="stylesheet" href="./assets/site.css?v=3">
 </head>
 <body>
 <div id="arka"><i></i><i></i><i></i></div>
@@ -89,7 +89,8 @@
 
   <main id="sahne" class="sahne"></main>
 
-  <aside id="telsiz" class="telsiz">
+  <aside id="telsiz" class="telsiz" data-mod="chat">
+    <div id="panelBoyutKol" class="panel-boyut-kol" title="Panel genişliğini sürükleyerek ayarla"></div>
     <div class="telsiz-bar">
       <div class="telsiz-modlar" role="tablist">
         <button type="button" class="telsiz-mod" data-panel-mod="chat" id="modChatBtn" role="tab" title="Kick Sohbet">Chat</button>
@@ -104,10 +105,20 @@
       <button type="button" class="ikon-btn" id="telsizKapa" title="Küçült">–</button>
     </div>
     <div id="yayinKutu" class="yayin-kutu" hidden="">
+      <div id="yayinTut" class="yayin-tut" title="Sürükleyerek yayını istediğin yere taşı (çift tıkla: panele döndür)">
+        <span class="tut-yazi">⋮⋮ <b id="yayinBaslik">Canlı Yayın</b></span>
+        <div class="tut-btnler">
+          <button type="button" id="yayinYuzBtn" title="Ayır / Panele sabitle">⬚</button>
+          <button type="button" id="yayinKaplaBtn" title="Tüm paneli yayınla kapla">⤢</button>
+          <button type="button" id="yayinKapaBtn" title="Yayını gizle">×</button>
+        </div>
+      </div>
       <div class="yayin-oran">
         <iframe id="kickPlayerFrame" title="Kick Canlı Yayın" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen="" referrerpolicy="strict-origin-when-cross-origin"></iframe>
       </div>
+      <div id="yayinKose" class="yayin-kose" title="Boyutlandırmak için sürükle"></div>
     </div>
+    <div id="yayinBolKol" class="yayin-bol-kol" title="Yayın / sohbet oranını sürükleyerek ayarla" hidden=""></div>
     <div id="kickChatKutu" class="kick-chat-kutu" hidden="">
       <iframe id="kickChatFrame" title="Kick Sohbet" allow="clipboard-read; clipboard-write" referrerpolicy="strict-origin-when-cross-origin"></iframe>
     </div>
@@ -116,7 +127,7 @@
       <span id="sonKomutMetin" class="mono"></span>
       <button type="button" class="ikon-btn kopya" id="sonKomutKopyala" title="Tekrar kopyala">📋</button>
     </div>
-    <form id="komutForm" class="komut">
+    <form id="komutForm" class="komut" hidden="">
       <input id="komut" placeholder="Chate at: !slot 100k" autocomplete="off" maxlength="200">
       <button title="Gönder">↵</button>
     </form>
@@ -128,7 +139,7 @@
 <div id="perde" class="perde" hidden=""><div id="perdeIc" class="perde-ic"></div></div>
 
 <script src="./assets/veri.js"></script>
-<script src="./assets/cekirdek.js"></script>
+<script src="./assets/cekirdek.js?v=3"></script>
 <script src="./assets/sahneler.js"></script>
 <script src="./assets/maden.js"></script>
 <script src="./assets/envanter.js"></script>

@@ -597,12 +597,58 @@ body.telsiz-kapali .sahne{padding-right:22px}
 .ikon-btn{width:29px;height:29px;padding:0;display:grid;place-items:center;background:var(--bg);border:1px solid var(--line);border-radius:8px;color:var(--mut);font-size:13px;line-height:1;flex-shrink:0;transition:border-color .15s,color .15s,background .15s}
 .ikon-btn:hover{border-color:var(--line2);color:var(--fg)}
 .ikon-btn.yayin-acik{border-color:rgba(83,252,24,.45);color:var(--kick);background:rgba(83,252,24,.1)}
-.yayin-kutu{border-bottom:1px solid var(--line);background:#000;flex-shrink:0}
-.yayin-oran{position:relative;width:100%;aspect-ratio:16/9;background:#000}
+
+/* Chat modunda ikinci komut kutusu ve log kesinlikle gizli */
+#telsiz[data-mod="chat"] #komutForm,
+#telsiz[data-mod="chat"] #akis{display:none!important}
+#telsiz[data-mod="log"] #kickChatKutu{display:none!important}
+
+/* Sürüklerken iframe mouse olaylarını yutmasın */
+body.surukleniyor iframe{pointer-events:none!important}
+body.surukleniyor{user-select:none!important}
+
+/* Sağ panel genişlik sürükleme kolu */
+.panel-boyut-kol{position:absolute;top:0;bottom:0;left:-4px;width:8px;cursor:ew-resize;z-index:25;background:transparent;transition:background .15s}
+.panel-boyut-kol:hover,body.panel-boyutluyor .panel-boyut-kol{background:rgba(83,252,24,.45)}
+
+/* Yayın kutusu: panele sabit / tüm paneli kapla / serbest yüzen pencere */
+.yayin-kutu{position:relative;display:flex;flex-direction:column;background:#000;flex-shrink:0;min-height:0;overflow:hidden}
+.yayin-tut{display:flex;align-items:center;justify-content:space-between;gap:6px;height:24px;padding:0 6px 0 8px;background:#0d0f0e;border-bottom:1px solid var(--line);color:var(--mut);font-size:11px;cursor:grab;user-select:none;flex-shrink:0}
+.yayin-tut:active{cursor:grabbing}
+.yayin-tut .tut-yazi{display:flex;align-items:center;gap:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:.02em}
+.yayin-tut .tut-yazi b{color:var(--fg);font-weight:700;font-size:11px}
+.tut-btnler{display:flex;gap:3px;flex-shrink:0}
+.tut-btnler button{width:20px;height:18px;padding:0;display:grid;place-items:center;background:transparent;border:0;border-radius:4px;color:var(--mut);font-size:12px;line-height:1}
+.tut-btnler button:hover{background:var(--panel2);color:var(--kick)}
+.yayin-oran{position:relative;width:100%;height:var(--yayin-h,212px);background:#000;flex:1;min-height:90px}
 .yayin-oran iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:block}
+.yayin-kose{display:none}
+
+/* Panele tam kaplama modu (yayın sohbetin üstünü kaplar) */
+.yayin-kutu.kapla{flex:1;height:auto!important}
+.yayin-kutu.kapla .yayin-oran{height:auto!important;flex:1}
+.telsiz.yayin-kapli #kickChatKutu,
+.telsiz.yayin-kapli #akis,
+.telsiz.yayin-kapli #yayinBolKol{display:none!important}
+
+/* Serbest sürüklenebilir & boyutlandırılabilir yüzen pencere */
+.yayin-kutu.yuzen{position:fixed!important;z-index:45;border:1px solid rgba(83,252,24,.45);border-radius:12px;box-shadow:0 18px 48px rgba(0,0,0,.72);background:#000}
+.yayin-kutu.yuzen .yayin-oran{height:auto!important;aspect-ratio:16/9;flex:none;width:100%}
+.yayin-kutu.yuzen .yayin-kose{display:block;position:absolute;right:0;bottom:0;width:18px;height:18px;cursor:nwse-resize;z-index:3;
+  background:linear-gradient(135deg,transparent 50%,rgba(83,252,24,.75) 50%,rgba(83,252,24,.75) 62%,transparent 62%,transparent 76%,rgba(83,252,24,.9) 76%)}
+
+/* Yayın / sohbet arası yükseklik sürükleme kolu */
+.yayin-bol-kol{height:7px;cursor:ns-resize;background:var(--bg2);border-top:1px solid var(--line);border-bottom:1px solid var(--line);flex-shrink:0;position:relative;transition:background .15s}
+.yayin-bol-kol::after{content:"";position:absolute;left:50%;top:50%;width:36px;height:2px;border-radius:2px;background:var(--line2);transform:translate(-50%,-50%)}
+.yayin-bol-kol:hover,body.yayin-boluyor .yayin-bol-kol{background:rgba(83,252,24,.22)}
+.yayin-bol-kol:hover::after,body.yayin-boluyor .yayin-bol-kol::after{background:var(--kick)}
+
 .kick-chat-kutu{flex:1;min-height:0;display:flex;flex-direction:column;background:#0b0e0f}
 .kick-chat-kutu iframe{flex:1;width:100%;min-height:0;border:0;display:block;background:#0b0e0f}
 .son-komut-bar{display:flex;align-items:center;gap:6px;padding:6px 8px;border-top:1px solid var(--line);background:rgba(83,252,24,.06);flex-shrink:0}
 .son-komut-bar span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;color:var(--kick);font-weight:700}
 .son-komut-bar .ikon-btn.kopya{width:26px;height:26px;font-size:12px}
-@media (max-width:1180px){.telsiz{width:min(380px,96vw)}}
+@media (max-width:1180px){
+  .telsiz{width:min(380px,96vw)!important}
+  .panel-boyut-kol{display:none}
+}
