@@ -1103,7 +1103,7 @@ window.K = (() => {
         ? `✅ <b>@${esc(sunucuDurum.user?.name || 'kick')}</b> hesabıyla giriş yaptın. Komutlar doğrudan seçtiğin kanalın sohbetine gönderilir.`
         : sunucuDurum.oauthEnabled
           ? 'Kick ile giriş yaparak komutları tek tıkla doğrudan sohbete gönderebilirsin.'
-          : 'Token boşsa her tıklamada komut panoya kopyalanır ve sohbet penceresinde Ctrl+V ile yapıştırılır.'}</p>
+          : 'Giriş yapmadan kullanırken her tıklama komutu panoya kopyalar.'}</p>
       <div class="sohbet-alan">
         <label for="ayarKanal">Hedef Kick kanalı</label>
         <div style="display:flex;gap:6px">
@@ -1115,16 +1115,7 @@ window.K = (() => {
         </div>
       </div>
       ${sunucuDurum.oauthEnabled && !sunucuDurum.loggedIn ? `<button type="button" class="kick-btn" id="ayarKickGiris" style="margin:8px 0 12px;padding:10px 16px;font-size:14.5px"><span class="kick-k">K</span> Kick ile giriş yap</button>` : ''}
-      ${!sunucuDurum.loggedIn ? `
-      <div class="sohbet-alan">
-        <label for="ayarToken">İsteğe bağlı: Manuel Kick API Token (<code>chat:write</code>)</label>
-        <input id="ayarToken" type="password" value="${esc(sohbetAyar.token)}" placeholder="Boş = panoya kopyalama modu" autocomplete="off">
-      </div>
-      <div class="sohbet-alan">
-        <label for="ayarBroadcasterId">Yayıncı ID (<code>broadcaster_user_id</code> — boşsa otomatik denenir)</label>
-        <input id="ayarBroadcasterId" inputmode="numeric" value="${esc(sohbetAyar.broadcasterId)}" placeholder="ör. 12345678" autocomplete="off">
-      </div>
-      <label class="sohbet-onay"><input type="checkbox" id="ayarYayinAcik" ${sohbetAyar.yayinAcik ? 'checked' : ''}> Canlı yayını sağ panelde göster</label>` : ''}
+      <label class="sohbet-onay"><input type="checkbox" id="ayarYayinAcik" ${sohbetAyar.yayinAcik ? 'checked' : ''}> Canlı yayını sağ panelde göster</label>
       <div class="sohbet-alan" style="margin-top:10px">
         <label for="ayarChatTur">Sohbet görünümü</label>
         <select id="ayarChatTur">
@@ -1132,14 +1123,13 @@ window.K = (() => {
           <option value="iframe" ${sohbetAyar.chatTur === 'iframe' ? 'selected' : ''}>Kick Orijinal Iframe</option>
         </select>
       </div>
-      ${!sunucuDurum.oauthEnabled ? '<p class="sohbet-not">💡 Tek tıkla doğrudan Kick hesabından mesaj göndermek için Cloudflare Pages ayarlarına <code>KICK_CLIENT_ID</code> ve <code>KICK_CLIENT_SECRET</code> eklenmesi gerekir.</p>' : ''}
       <div style="display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap;margin-top:14px">
         <button class="btn kucuk" id="ayarFiltre" type="button">🧹 Filtreler</button>
         <button class="btn kucuk" id="ayarYenile" type="button">↻ Yenile</button>
         <button class="btn kucuk" id="ayarKaynak" type="button">${sohbetAyar.chatKaynak === 'chatroom' ? 'popout dene' : 'chatroom dene'}</button>
         <button class="btn kucuk" id="ayarDuzenSifirla" type="button">Düzeni sıfırla</button>
         <button class="btn kucuk" id="ayarSohbetAc" type="button">Dışarıda aç ↗</button>
-        ${sunucuDurum.loggedIn ? '<button class="btn kucuk kirmizi" id="ayarOturumKapat" type="button">Kick Çıkış</button>' : '<button class="btn kucuk kirmizi" id="ayarTokenSil" type="button">Token\'ı Sil</button>'}
+        ${sunucuDurum.loggedIn ? '<button class="btn kucuk kirmizi" id="ayarOturumKapat" type="button">Çıkış</button>' : ''}
         <button class="btn kucuk" data-kapat type="button">Kapat</button>
         <button class="btn kucuk altin" id="ayarKaydet" type="button">Kaydet</button>
       </div>
@@ -1254,33 +1244,15 @@ window.K = (() => {
     e.hidden = false;
   }
 
-  function oauthKurulumAc() {
-    const callbackUrl = `${location.origin}/api/oauth/callback`;
-    const ic = perde(`<div class="panel" style="text-align:left;max-width:500px;width:100%">
-      <h3>🔑 Kick ile Giriş (OAuth) Kurulumu</h3>
-      <p class="ack" style="margin-bottom:10px">Giriş altyapısı hazır! Sadece Cloudflare Pages projesinde Kick uygulama anahtarları henüz tanımlı değil.</p>
-      <div class="sohbet-alan">
-        <label>1. <b>dev.kick.com</b> → Yeni uygulama oluştur, Redirect URI:</label>
-        <div class="kod-satir"><span>${esc(callbackUrl)}</span><button type="button" class="btn kucuk" id="kopyaCb">Kopyala</button></div>
-      </div>
-      <div class="sohbet-alan">
-        <label>2. İzinler (Scopes): <code>user:read</code> <code>channel:read</code> <code>chat:write</code></label>
-      </div>
-      <div class="sohbet-alan">
-        <label>3. Cloudflare Dashboard → <b>kazmadenibedava</b> → Settings → Variables and Secrets</label>
-        <div class="kod-satir"><span>KICK_CLIENT_ID</span></div>
-        <div class="kod-satir"><span>KICK_CLIENT_SECRET</span></div>
-      </div>
-      <p class="sohbet-not">Ekleyip yeniden deploy ettiğinde <b>Kick ile giriş yap</b> düğmesi tüm oyuncular için otomatik aktif olur. Şimdilik giriş yapmadan pano moduyla hemen devam edebilirsin.</p>
-      <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:14px">
-        <button class="btn kucuk" data-kapat type="button">Kapat</button>
-        <button class="btn kucuk altin" id="kurulumPanoBtn" type="button">📋 Pano Moduyla Devam Et</button>
+  function oauthHazirDegilUyar() {
+    const ic = perde(`<div class="panel" style="text-align:center;max-width:400px;width:100%">
+      <h3>Kick girişi yakında açılıyor</h3>
+      <p class="ack" style="margin:10px 0 16px">Şu an doğrudan Kick ile giriş kapalı. Giriş yapmadan devam edip sohbeti ve tüm komutları hemen kullanabilirsin.</p>
+      <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
+        <button class="btn" data-kapat type="button">Kapat</button>
+        <button class="btn altin" id="kurulumPanoBtn" type="button">Devam et</button>
       </div>
     </div>`);
-    $('#kopyaCb', ic)?.addEventListener('click', async () => {
-      await kopyala(callbackUrl);
-      tost('Redirect URI kopyalandı', 'iyi', 1800);
-    });
     $('#kurulumPanoBtn', ic)?.addEventListener('click', () => {
       perdeKapat();
       oyunAc();
@@ -1299,22 +1271,7 @@ window.K = (() => {
     if ($('#kanalLinkleri')) {
       $('#kanalLinkleri').innerHTML = KANAL_LISTESI.map((k, i) => `<a href="https://kick.com/${encodeURIComponent(k)}" target="_blank" rel="noopener">Kick yayını ${i + 1} (${esc(k)})</a>`).join(' · ');
     }
-    if ($('#girisToken')) $('#girisToken').value = sohbetAyar.token;
-    if ($('#girisBroadcasterId')) $('#girisBroadcasterId').value = sohbetAyar.broadcasterId;
-    if ($('#girisYayinAcik')) $('#girisYayinAcik').checked = sohbetAyar.yayinAcik;
-    // Kick ile giriş yap düğmesi her zaman görünür kalsın
     if ($('#kickOAuthBtn')) $('#kickOAuthBtn').hidden = false;
-    if ($('#manuelDetay')) $('#manuelDetay').hidden = sunucuDurum.oauthEnabled;
-    const od = $('#oauthDurumNot');
-    if (od) {
-      if (sunucuDurum.oauthEnabled) {
-        od.className = 'oauth-durum aktif';
-        od.textContent = '● Kick girişi aktif — giriş yaptığında butonlar komutu doğrudan sohbete gönderir.';
-      } else {
-        od.className = 'oauth-durum';
-        od.textContent = '● Kick OAuth anahtarları henüz eklenmedi — şimdilik pano moduyla hemen oynayabilirsin.';
-      }
-    }
   }
 
   function oyunAc() {
@@ -1416,16 +1373,13 @@ window.K = (() => {
       sohbetAyar.kanal = k;
       ayarKaydet();
       if (!sunucuDurum.oauthEnabled) {
-        oauthKurulumAc();
+        oauthHazirDegilUyar();
         return;
       }
       location.href = `/api/oauth/login?kanal=${encodeURIComponent(k)}`;
     });
     $('#kickGiris').onclick = () => {
       sohbetAyar.kanal = kanalTemiz(gSel?.value === '__ozel__' ? gOzel?.value : gSel?.value);
-      sohbetAyar.token = ($('#girisToken')?.value || '').trim();
-      sohbetAyar.broadcasterId = ($('#girisBroadcasterId')?.value || '').trim();
-      sohbetAyar.yayinAcik = $('#girisYayinAcik')?.checked !== false;
       ayarKaydet();
       oyunAc();
     };
