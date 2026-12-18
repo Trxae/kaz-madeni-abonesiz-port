@@ -69,6 +69,10 @@ vm.runInContext(fs.readFileSync('public/assets/veri.js', 'utf8'), sandbox);
 sandbox.KAZI_VERI = sandbox.window.KAZI_VERI;
 vm.runInContext(fs.readFileSync('public/assets/cekirdek.js', 'utf8'), sandbox);
 const K = sandbox.window.K;
+store['kaz.surum.1'] = 'beta';
+vm.runInContext(fs.readFileSync('public/assets/surum.js', 'utf8'), sandbox);
+let reloads = 0;
+sandbox.location.reload = () => reloads++;
 
 (async () => {
   await K.basla();
@@ -78,11 +82,25 @@ const K = sandbox.window.K;
   const p1 = K.komut('!kaz');
   const pDup = K.komut('!kaz'); // duplicate should be ignored while queued
   const p2 = K.komut('!bakiye');
+  assert.equal(getEl('#kuyrukSayac').hidden, false);
+  K.sohbetAyarAc();
+  const select = getEl('#perdeIc::#ayarSurum');
+  select.value = 'v17';
+  select.onchange();
+  const save = getEl('#perdeIc::#ayarKaydet');
+  save.onclick();
+  assert.equal(reloads, 0);
+  assert.equal(store['kaz.surum.1'], 'beta');
   assert.equal(await pDup, null, 'Duplicate queued command must be rejected');
   await Promise.all([p1, p2]);
   assert.deepEqual(sent, ['!kaz', '!bakiye']);
   assert.ok(sentTimes[1] - sentTimes[0] >= 280, `Expected spacing >=280ms, got ${sentTimes[1] - sentTimes[0]}ms`);
 
+  assert.equal(getEl('#kuyrukSayac').hidden, true);
+  getEl('#perdeIc::#ayarKanal').value = 'sh1lds';
+  save.onclick();
+  assert.equal(reloads, 1);
+  assert.equal(store['kaz.surum.1'], 'v17');
   // 2) Clicking #cikis opens confirmation modal instead of logging out immediately
   getEl('#cikis').onclick();
   assert.equal(logoutCalled, 0, 'Must NOT call /api/logout before confirmation');

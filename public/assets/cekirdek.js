@@ -1497,11 +1497,20 @@ window.K = (() => {
   let kuyrukCalisiyor = false;
   const sonGonderimler = new Map();
   let aktifIs = null;
+  const bekleyenKomut = () => gonderimKuyrugu.length + (aktifIs ? 1 : 0);
+  function sayacGuncelle() {
+    if (window.KazSurum?.aktif !== 'beta') return;
+    const el = $('#kuyrukSayac');
+    const adet = bekleyenKomut();
+    el.hidden = !adet;
+    el.textContent = adet ? 'Beta · Komut kuyruğu · ' + adet : '';
+  }
   let cikiliyor = false;
   const kalanSure = kanal => Math.max(0, slowModeMs(kanal) - (Date.now() - (sonGonderimler.get(kanal)?.zaman ?? 0)));
 
   function bekleyenleriIptalEt() {
     for (const is of gonderimKuyrugu.splice(0)) is.resolve(null);
+    sayacGuncelle();
   }
 
   async function tekKomutGonder(metin, kanal, { sessiz = false, tostYok = false } = {}) {
@@ -1587,11 +1596,13 @@ window.K = (() => {
           continue;
         }
         gonderimKuyrugu.shift();
+        sayacGuncelle();
         if (is.kanal !== kanalTemiz(sohbetAyar.kanal) || cikiliyor) {
           is.resolve(null);
           continue;
         }
         aktifIs = is;
+        sayacGuncelle();
         try {
           if (is.secenekler?.gecerli && !is.secenekler.gecerli()) {
             is.resolve(null);
@@ -1604,6 +1615,7 @@ window.K = (() => {
           is.reject(err);
         } finally {
           aktifIs = null;
+          sayacGuncelle();
         }
       }
     } finally {
@@ -1641,6 +1653,7 @@ window.K = (() => {
     }
     return new Promise((resolve, reject) => {
       gonderimKuyrugu.push({ metin, kanal, secenekler, resolve, reject });
+      sayacGuncelle();
       kuyruguBosalt();
     });
   }
@@ -1686,6 +1699,7 @@ window.K = (() => {
     const secenek = KANAL_LISTESI.includes(kanal) ? kanal : '__ozel__';
     const ic = perde(`<div class="panel" style="text-align:left;max-width:480px;width:100%">
       <h3>⚙️ Kick Sohbet Ayarları</h3>
+      ${window.KazSurum?.alan() || ''}
       <p class="ack" style="margin-bottom:12px">${sunucuDurum.loggedIn
         ? `✅ <b>@${esc(sunucuDurum.user?.name || 'kick')}</b> hesabıyla giriş yaptın. Komutlar doğrudan seçtiğin kanalın sohbetine gönderilir.`
         : sunucuDurum.oauthEnabled
@@ -1753,7 +1767,10 @@ window.K = (() => {
       if ($('#ayarToken', ic)) $('#ayarToken', ic).value = '';
       if ($('#ayarBroadcasterId', ic)) $('#ayarBroadcasterId', ic).value = '';
     });
+    const surumKaydet = window.KazSurum?.bagla(ic, bekleyenKomut);
     $('#ayarKaydet', ic).onclick = () => {
+      const islem = surumKaydet?.();
+      if (islem === 'dur') return;
       sohbetAyar.kanal = kanalTemiz(sel.value === '__ozel__' ? ozel.value : sel.value);
       if ($('#ayarChatTur', ic)) sohbetAyar.chatTur = $('#ayarChatTur', ic).value === 'iframe' ? 'iframe' : 'native';
       if ($('#ayarToken', ic)) sohbetAyar.token = $('#ayarToken', ic).value.trim();
@@ -1762,6 +1779,12 @@ window.K = (() => {
       if ($('#ayarCdBildirim', ic)) sohbetAyar.cdBildirimAcik = $('#ayarCdBildirim', ic).checked;
       if ($('#ayarHizliBar', ic)) sohbetAyar.hizliBarAcik = $('#ayarHizliBar', ic).checked;
       ayarKaydet();
+      if (islem === 'yenile') {
+        if (D.ben && !sunucuDurum.loggedIn) {
+          try { sessionStorage.setItem('kaz.surum.misafir', '1'); } catch {}
+        }
+        return location.reload();
+      }
       hizliBarDuzenUygula();
       perdeKapat();
       tost(`✅ Ayarlar kaydedildi · #${sohbetAyar.kanal}`, 'iyi');
@@ -2055,6 +2078,12 @@ window.K = (() => {
     await sunucuKontrol();
     girisFormunuDoldur();
     if (hata) girisHata(hata);
+    let misafirDonusu = false;
+    try {
+      misafirDonusu = sessionStorage.getItem('kaz.surum.misafir') === '1';
+      sessionStorage.removeItem('kaz.surum.misafir');
+    } catch {}
+    if (!hata && misafirDonusu && !sunucuDurum.loggedIn) return oyunAc();
 
     if (sunucuDurum.loggedIn) {
       return oyunAc();

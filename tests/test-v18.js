@@ -10,7 +10,7 @@ const K = {
   komut:(s,opts)=>{request={s,opts}}
 };
 vm.runInNewContext(fs.readFileSync('public/assets/mac.js','utf8'),{
-  K, Date:{now:()=>now,parse:Date.parse}, setInterval:f=>{tick=f}
+  window:{}, K, Date:{now:()=>now,parse:Date.parse}, setInterval:f=>{tick=f}
 });
 const send=(metin,kanal='pressthrow')=>listen({tip:'ligDuyuru',metin,kanal,tarih:new Date(now).toISOString()});
 const next='⚽ Sıradaki maç: Deccal Spor (güç 72) – Kayn Spor (güç 71) · 1 yayın dakikası sonra başlar';

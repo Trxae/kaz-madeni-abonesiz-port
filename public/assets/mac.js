@@ -1,4 +1,5 @@
 (() => {
+  if (window.KazSurum && !window.KazSurum.mac) return;
   const { $, $$, esc } = K;
   const durumlar = new Map();
   const kanal = () => K.sohbetAyar.kanal;

@@ -1,0 +1,55 @@
+(() => {
+  const anahtar = 'kaz.surum.1';
+  const secimler = new Map([
+    ['v18', ['v18 · Kararlı', 'Maç şeridi, tahmin sayacı ve sonuç animasyonları.']],
+    ['v17', ['v17 · Animasyonlar', 'Şans oyunlarında bot yanıtına bağlı animasyonlar ve klasik lig ekranı.']],
+    ['v16', ['v16 · Klasik', 'Komut kuyruğu ve çıkış onayı. Maç şeridi ve yeni sonuç animasyonları kapalı.']],
+    ['beta', ['Beta · Deneysel', 'v18 özellikleri ve gönderilen veya sırada bekleyen komutların sayacı.']],
+  ]);
+  let aktif = 'v18';
+  try {
+    const kayit = localStorage.getItem(anahtar);
+    if (secimler.has(kayit)) aktif = kayit;
+  } catch {}
+
+  function alan() {
+    const liste = Array.from(secimler, ([id,[ad]]) =>
+      `<option value="${id}" ${id === aktif ? 'selected' : ''}>${ad}</option>`).join('');
+    return `<div class="sohbet-alan surum-alan">
+      <label for="ayarSurum">Site sürümü · Şu an ${secimler.get(aktif)[0]}</label>
+      <select id="ayarSurum" aria-describedby="surumBilgi">${liste}</select>
+      <div id="surumBilgi" class="ack" aria-live="polite">${secimler.get(aktif)[1]}</div>
+    </div>`;
+  }
+
+  function bagla(ic, bekleyen) {
+    const sec = ic.querySelector('#ayarSurum');
+    const bilgi = ic.querySelector('#surumBilgi');
+    const kaydet = ic.querySelector('#ayarKaydet');
+    const etiket = kaydet.textContent;
+    sec.onchange = () => {
+      const fark = sec.value !== aktif;
+      kaydet.textContent = fark ? 'Kaydet ve yenile' : etiket;
+      bilgi.textContent = secimler.get(sec.value)[1] + (fark
+        ? ' Sayfa yenilenir. Yayın yeniden yüklenir ve bu oturumdaki buluntu listesi sıfırlanır.' : '');
+    };
+    return () => {
+      if (sec.value === aktif) return 'ayni';
+      if (!secimler.has(sec.value)) return 'dur';
+      const adet = bekleyen();
+      if (adet) {
+        bilgi.textContent = 'Henüz tamamlanmamış komut sayısı: ' + adet + '. Kuyruk boşalınca tekrar kaydet.';
+        return 'dur';
+      }
+      try { localStorage.setItem(anahtar, sec.value); }
+      catch {
+        bilgi.textContent = 'Sürüm kaydedilemedi. Tarayıcının site verilerine izin verdiğini kontrol et.';
+        return 'dur';
+      }
+      return 'yenile';
+    };
+  }
+
+  window.KazSurum = Object.freeze({ aktif, alan, bagla,
+    mac: aktif === 'v18' || aktif === 'beta', animasyon: aktif !== 'v16' });
+})();

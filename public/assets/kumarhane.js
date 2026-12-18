@@ -67,6 +67,18 @@
     const alan = $('#' + id);
     alan.className = 'sonuc-serit';
     alan.textContent = 'Komut gönderiliyor…';
+    if (window.KazSurum?.animasyon === false) {
+      try {
+        const sonuc = await komut(metin, { tostYok: true });
+        alan.textContent = sonuc?.cevap?.[0] || 'Komut gönderilmedi.';
+      } catch {
+        alan.textContent = 'Gönderim doğrulanamadı.';
+      } finally {
+        donuyor = false;
+        if (tur === 'rulet' && alan.isConnected) $('#ruletSonucSayi').textContent = '–';
+      }
+      return;
+    }
     let bitir, zaman;
     const cevap = new Promise(resolve => { bitir = resolve; });
     let gonderildi = false;

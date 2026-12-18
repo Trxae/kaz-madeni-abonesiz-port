@@ -29,7 +29,7 @@
       </div><div id="ligIc"></div>`;
       $$('[data-a]', el).forEach(b => b.onclick = () => { lalt = b.dataset.a; K.ciz(); });
       const ic = $('#ligIc');
-      if (lalt === 'mac' && K.sohbetModu) return K.macPanel.ciz(ic);
+      if (lalt === 'mac' && K.sohbetModu && K.macPanel) return K.macPanel.ciz(ic);
       if (!g) { ic.innerHTML = '<div class="bos">Lig bilgisi alınamadı.</div>'; return; }
       if (lalt === 'tablo') {
         const t = ligNo === 1 ? (g.puan1 || []) : (g.puan2 || []);

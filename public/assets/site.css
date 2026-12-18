@@ -776,3 +776,10 @@ body.yayin-tasiyor{cursor:grabbing!important}
 }
 @keyframes macPas{25%{left:23%;top:17%}65%{left:80%;top:82%}}
 @keyframes macIsik{50%{box-shadow:0 0 0 5px #70e58d22,0 6px 24px #0009}}
+
+/* Sürüm tercihi */
+.perde-ic:has(.surum-alan){max-height:calc(100dvh - 40px);overflow-y:auto;overscroll-behavior:contain}
+.surum-alan{padding:12px;background:#101913;border:1px solid #284b33;border-radius:12px}
+.surum-alan label{color:#a2efb9}
+.surum-alan .ack{margin:2px 0 0;line-height:1.5}
+#kuyrukSayac{position:fixed;bottom:72px;left:50%;transform:translateX(-50%);z-index:44;background:#201b11;color:#ffda8b;padding:7px 14px;border:1px solid #72532b;border-radius:20px;font-size:12px;pointer-events:none;white-space:nowrap}
