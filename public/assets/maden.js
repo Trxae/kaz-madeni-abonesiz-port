@@ -6,6 +6,12 @@
 
   // Sohbet modunda throwmadeni'den gelen !kaz cevaplarını yakala: animasyon + kart + açılış perdesi
   K.olayDinle?.(olay => {
+    if (olay?.tip === 'kazma') {
+      const et = $('#madenKazmaEtiket'), kz = KAZMA[O().kazma] || KAZMA.pasli;
+      if (et) et.textContent = `${kz.emoji} ${kz.ad} · şans ×${kz.sans} · ${kz.bekleme} sn`;
+      if (K.aktif?.ad === 'maden') K.aktif.saniye?.();
+      return;
+    }
     if (olay?.tip !== 'kaz' || !olay.esya) return;
     const e = ESYA.get(olay.esya); if (!e) return;
     bulunanlar.unshift(olay.esya);
@@ -35,7 +41,7 @@
       const o = O(), kz = KAZMA[o.kazma] || KAZMA.pasli;
       const katmanlar = V.NADIRLIK.reduce((a, n) => (a.includes(n.derinlik) ? a : [...a, n.derinlik]), []);
       el.innerHTML = K.bas('⛏️', 'Maden', `Kazmanı vur, yüzeyden çekirdeğe ${ESYA.size - V.KASA_ESYALAR.length} eşyadan biri çıksın. Klavyede <b>boşluk</b> tuşu da kazar.`,
-        `<span class="etiket altin">${kz.emoji} ${esc(kz.ad)} · şans ×${kz.sans} · ${kz.bekleme} sn</span>`) + `
+        `<span class="etiket altin" id="madenKazmaEtiket">${kz.emoji} ${esc(kz.ad)} · şans ×${kz.sans} · ${kz.bekleme} sn</span>`) + `
       <div class="maden-sahne" id="madenSahne">
         ${katmanlar.map((k, i) => { const h = 54 / katmanlar.length, renk = ['#4a3424', '#3b2a1d', '#2e2117', '#241912', '#1b130e', '#140d0b', '#0e0807'][i] || '#0a0606';
           return `<div class="katman" style="top:${46 + i * h}%;height:${h + .2}%;background:${renk}"><span class="katman-ad">${esc(k)}</span></div>`; }).join('')}

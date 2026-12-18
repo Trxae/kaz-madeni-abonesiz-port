@@ -51,6 +51,9 @@ window.K = (() => {
         yuzenX: Number.isFinite(ham.yuzenX) ? Number(ham.yuzenX) : 24,
         yuzenY: Number.isFinite(ham.yuzenY) ? Number(ham.yuzenY) : 76,
         yuzenW: Number(ham.yuzenW) > 0 ? Number(ham.yuzenW) : 440,
+        hizliYuzen: !!ham.hizliYuzen,
+        hizliX: Number.isFinite(ham.hizliX) ? Number(ham.hizliX) : 24,
+        hizliY: Number.isFinite(ham.hizliY) ? Number(ham.hizliY) : 76,
         broadcasterCache: ham.broadcasterCache && typeof ham.broadcasterCache === 'object' ? ham.broadcasterCache : {},
       };
     } catch {
@@ -59,6 +62,7 @@ window.K = (() => {
         chatTur: 'native', benimNick: '', gizleDigerBot: true, gizleDigerKomut: true,
         izinliKomutlar: 'konus, throw, eleman', ignoreListe: '',
         panelGen: 376, yayinYuk: 212, yayinYuzen: false, yayinKapla: false, yuzenX: 24, yuzenY: 76, yuzenW: 440,
+        hizliYuzen: false, hizliX: 24, hizliY: 76,
         broadcasterCache: {},
       };
     }
@@ -153,6 +157,7 @@ window.K = (() => {
   function komutTipiBul(metin) {
     const t = normTr(metin);
     if (/^!kaz\b/.test(t)) return 'kaz';
+    if (/^!al\s+(pasli|demir|altin|elmas)\b/.test(t) || /^!kazma\b/.test(t)) return 'kazma';
     if (/^!kasa\b/.test(t)) return 'kasa';
     if (/^!(patlat|bonanza|maden)\b/.test(t)) return 'patlat';
     if (/^!(slot|rulet|yazitura|yt)\b/.test(t)) return 'kumar';
@@ -181,6 +186,16 @@ window.K = (() => {
     }
     return null;
   }
+  function kazmaGuncelle(kz, sessiz = false) {
+    if (!kz || !KAZMA[kz.id]) return;
+    const degisti = canliDurum.kazma !== kz.id;
+    canliDurum.kazma = kz.id;
+    canliDurum.beklemeToplam.kaz = kz.bekleme;
+    canliKaydet();
+    olayYay({ tip: 'kazma', kazma: kz.id });
+    if (degisti && aktif?.ad === 'market') ciz();
+    if (degisti && !sessiz) tost(`⛏️ Kazman güncellendi: ${kz.ad} (${kz.bekleme} sn)`, 'iyi');
+  }
   function bakiyeBarGuncelle() {
     const nEl = $('#hNakit'), bBtn = $('#hBankaBtn'), bEl = $('#hBanka');
     if (nEl) {
@@ -200,6 +215,21 @@ window.K = (() => {
         bBtn.hidden = true;
       }
     }
+    hizliBarGuncelle();
+  }
+  function hizliBarGuncelle() {
+    const bar = $('#hizliBar');
+    if (!bar) return;
+    $$('[data-hizli-cd]', bar).forEach(btn => {
+      const ad = btn.dataset.hizliCd;
+      const k = kalan(ad);
+      btn.classList.toggle('bekliyor', k > 0);
+      const cd = btn.querySelector('.h-cd');
+      if (cd) {
+        cd.hidden = k <= 0;
+        cd.textContent = k > 0 ? sure(k) : '';
+      }
+    });
   }
   function botCevabiIsle(msg) {
     const ben = aktifBenimNick();
@@ -231,13 +261,16 @@ window.K = (() => {
       setTimeout(() => $('.para-hap.nakit')?.classList.remove('zip'), 550);
     }
 
-    // 2) Kazma yükseltme algıla
-    if (/aldi|aldin|satin al/i.test(tLow)) {
+    // 2) Kazma algıla (yükseltme + "zaten Elmas Kazma kullanıyorsun" doğrulaması)
+    const metinNorm = norm(metin);
+    const sonTip = sonTipGetir();
+    if (!tLow.includes('buldu') && (sonTip === 'kazma' || /(aldi|aldin|satin al|kullaniyor|kazman|zaten|elinde|sahipsin|yukselt|gecti|kusandi|kazma:)/i.test(tLow))) {
       for (const kz of V.KAZMALAR) {
-        if (norm(metin).includes(norm(kz.ad))) {
-          canliDurum.kazma = kz.id;
-          canliKaydet();
-          tost(`⛏️ Kazman güncellendi: ${kz.ad} (${kz.bekleme} sn)`, 'iyi');
+        if (metinNorm.includes(norm(kz.ad))) {
+          kazmaGuncelle(kz, false);
+          if (/(kullaniyor|zaten)/i.test(tLow) && !/(bekle|sonra)\b/.test(tLow)) {
+            tost(`⛏️ ${kz.ad} doğrulandı (${kz.bekleme} sn)`, 'iyi', 2400);
+          }
           break;
         }
       }
@@ -408,7 +441,129 @@ window.K = (() => {
     kutu.style.top = y + 'px';
     kutu.style.width = w + 'px';
   }
+  function hizliBarDuzenUygula() {
+    const bar = $('#hizliBar'), sabBtn = $('#hizliSabitle');
+    if (!bar) return;
+    const yuzen = !!sohbetAyar.hizliYuzen;
+    bar.classList.toggle('yuzen', yuzen);
+    if (sabBtn) sabBtn.hidden = !yuzen;
+    if (yuzen) {
+      const vw = window.innerWidth || 1280, vh = window.innerHeight || 720;
+      const bw = 270, bh = 42;
+      const x = sinirla(sohbetAyar.hizliX ?? 24, 8, Math.max(8, vw - bw - 8));
+      const y = sinirla(sohbetAyar.hizliY ?? 76, 8, Math.max(8, vh - bh - 8));
+      sohbetAyar.hizliX = x;
+      sohbetAyar.hizliY = y;
+      bar.style.left = x + 'px';
+      bar.style.top = y + 'px';
+    } else {
+      bar.style.left = '';
+      bar.style.top = '';
+    }
+  }
+  function hizliBarYuzenDegistir(zorlaYuzen) {
+    sohbetAyar.hizliYuzen = typeof zorlaYuzen === 'boolean' ? zorlaYuzen : !sohbetAyar.hizliYuzen;
+    ayarKaydet();
+    hizliBarDuzenUygula();
+  }
+  function hizliBarBagla() {
+    const bar = $('#hizliBar'), tut = $('#hizliTut'), sabBtn = $('#hizliSabitle');
+    if (!bar) return;
+    let suruklendi = false;
+
+    const dragBaslat = (e, kaynak, hemenYakala = false) => {
+      if (e.button !== 0 && e.pointerType === 'mouse') return;
+      if (e.target.closest('#hizliSabitle')) return;
+      const startX = e.clientX, startY = e.clientY;
+      const rect = bar.getBoundingClientRect();
+      let ofsetX = startX - rect.left;
+      let ofsetY = startY - rect.top;
+      let ayrildi = !!sohbetAyar.hizliYuzen;
+      let yakalandi = false;
+      suruklendi = false;
+      let raf = 0, sonX = startX, sonY = startY, bekleyen = false;
+
+      const yakala = () => {
+        if (yakalandi) return;
+        yakalandi = true;
+        try { kaynak?.setPointerCapture?.(e.pointerId); } catch {}
+      };
+      if (hemenYakala) yakala();
+
+      const uygula = () => {
+        raf = 0;
+        if (!bekleyen) return;
+        bekleyen = false;
+        if (!ayrildi && Math.hypot(sonX - startX, sonY - startY) > 6) {
+          ayrildi = true;
+          suruklendi = true;
+          yakala();
+          sohbetAyar.hizliYuzen = true;
+          document.body.classList.add('surukleniyor', 'yayin-tasiyor');
+          hizliBarDuzenUygula();
+          ofsetX = Math.min(ofsetX, 140);
+          ofsetY = Math.min(ofsetY, 24);
+        } else if (ayrildi && !suruklendi && Math.hypot(sonX - startX, sonY - startY) > 6) {
+          suruklendi = true;
+          yakala();
+          document.body.classList.add('surukleniyor', 'yayin-tasiyor');
+        }
+        if (ayrildi && suruklendi) {
+          const vw = window.innerWidth || 1280, vh = window.innerHeight || 720;
+          const curRect = bar.getBoundingClientRect();
+          const bw = Math.max(200, Math.round(curRect.width || 270));
+          const bh = Math.max(36, Math.round(curRect.height || 42));
+          const x = sinirla(Math.round(sonX - ofsetX), 8, Math.max(8, vw - bw - 8));
+          const y = sinirla(Math.round(sonY - ofsetY), 8, Math.max(8, vh - bh - 8));
+          sohbetAyar.hizliX = x;
+          sohbetAyar.hizliY = y;
+          bar.style.left = x + 'px';
+          bar.style.top = y + 'px';
+        }
+      };
+      const move = ev => {
+        sonX = ev.clientX;
+        sonY = ev.clientY;
+        bekleyen = true;
+        if (!raf) raf = requestAnimationFrame(uygula);
+      };
+      const end = () => {
+        if (raf) { cancelAnimationFrame(raf); raf = 0; }
+        if (bekleyen) { bekleyen = false; uygula(); }
+        document.body.classList.remove('surukleniyor', 'yayin-tasiyor');
+        window.removeEventListener('pointermove', move);
+        window.removeEventListener('pointerup', end);
+        window.removeEventListener('pointercancel', end);
+        if (yakalandi) { try { kaynak?.releasePointerCapture?.(e.pointerId); } catch {} }
+        if (suruklendi) {
+          ayarKaydet();
+          setTimeout(() => { suruklendi = false; }, 60);
+        }
+      };
+      window.addEventListener('pointermove', move, { passive: true });
+      window.addEventListener('pointerup', end);
+      window.addEventListener('pointercancel', end);
+    };
+
+    tut?.addEventListener('pointerdown', e => { e.preventDefault(); dragBaslat(e, tut, true); });
+    tut?.addEventListener('dblclick', () => {
+      if (sohbetAyar.hizliYuzen) hizliBarYuzenDegistir(false);
+    });
+    // Çerçevenin herhangi bir yerinden tutarak da tek parça hâlinde sürüklenebilir
+    bar.addEventListener('pointerdown', e => {
+      if (e.target.closest('#hizliTut')) return;
+      dragBaslat(e, bar, false);
+    });
+    sabBtn?.addEventListener('click', () => hizliBarYuzenDegistir(false));
+    $$('[data-hizli-cmd]', bar).forEach(btn => {
+      btn.addEventListener('click', e => {
+        if (suruklendi) { e.preventDefault(); return; }
+        komut(btn.dataset.hizliCmd);
+      });
+    });
+  }
   function duzenUygula() {
+    hizliBarDuzenUygula();
     const telsizEl = $('#telsiz'), kutu = $('#yayinKutu'), bol = $('#yayinBolKol');
     const yuzBtn = $('#yayinYuzBtn'), kaplaBtn = $('#yayinKaplaBtn'), baslik = $('#yayinBaslik');
     const gen = sinirla(sohbetAyar.panelGen || 376, 290, Math.max(320, Math.floor((window.innerWidth || 1280) * 0.72)));
@@ -1389,7 +1544,7 @@ window.K = (() => {
       tost(`Sohbet görünümü: ${sohbetAyar.chatKaynak}`, 'iyi', 2000);
     };
     $('#ayarDuzenSifirla', ic).onclick = () => {
-      Object.assign(sohbetAyar, { panelGen: 376, yayinYuk: 212, yayinYuzen: false, yayinKapla: false, yuzenX: 24, yuzenY: 76, yuzenW: 440, yayinAcik: true });
+      Object.assign(sohbetAyar, { panelGen: 376, yayinYuk: 212, yayinYuzen: false, yayinKapla: false, yuzenX: 24, yuzenY: 76, yuzenW: 440, yayinAcik: true, hizliYuzen: false, hizliX: 24, hizliY: 76 });
       ayarKaydet();
       iframeGuncelle();
       perdeKapat();
@@ -1617,6 +1772,9 @@ window.K = (() => {
     $('#modChatBtn')?.addEventListener('click', () => panelModAyarla('chat'));
     $('#modLogBtn')?.addEventListener('click', () => panelModAyarla('log'));
     suruklemeBagla();
+    hizliBarBagla();
+    hizliBarDuzenUygula();
+    hizliBarGuncelle();
     $('#sonKomutKopyala')?.addEventListener('click', async () => {
       if (!sonKomut) return;
       const ok = await kopyala(sonKomut);
@@ -1687,11 +1845,16 @@ window.K = (() => {
     $('#giris').hidden = false;
   }
 
-  setInterval(() => { if (D.ben && !document.hidden) aktif?.saniye?.(); }, 1000);
+  setInterval(() => {
+    if (D.ben && !document.hidden) {
+      aktif?.saniye?.();
+      hizliBarGuncelle();
+    }
+  }, 1000);
 
   return { V, $, $$, esc, para, kisa, sure, bekle, norm, ESYA, NAD, KASA_NAD, KAZMA, esyaRenk, esyaNad, D, O, kalan, api, gorsel, esyaGorsel,
     tost, telsiz, perde, perdeKapat, onayla, komut, sekme, ciz, bas, esyaKart, miktarAlan, miktar, hafiza, genelYenile, yenile, basla,
-    sohbetModu, sohbetAyar, sohbetAyarAc, filtreAyarAc, mesajDegerlendir, botCevabiIsle, olayDinle, beklemeAyarla, icerikHtml, emotePanelDegistir, sohbetPencereAc, panelModAyarla, yayinDegistir, yayinYuzenDegistir, yayinKaplaDegistir, kopyala, sunucuDurum,
+    sohbetModu, sohbetAyar, sohbetAyarAc, filtreAyarAc, mesajDegerlendir, botCevabiIsle, olayDinle, beklemeAyarla, icerikHtml, emotePanelDegistir, sohbetPencereAc, panelModAyarla, yayinDegistir, yayinYuzenDegistir, yayinKaplaDegistir, hizliBarYuzenDegistir, hizliBarGuncelle, kopyala, sunucuDurum,
     get KANAL_LISTESI() { return KANAL_LISTESI; },
     get aktif() { return aktif; } };
 })();

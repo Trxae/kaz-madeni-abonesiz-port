@@ -581,6 +581,23 @@ body.telsiz-kapali .sahne{padding-right:22px}
 .sohbet-hap:hover{border-color:var(--kick);transform:translateY(-1px)}
 .kim .kim-hap{display:inline-flex;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:999px;width:auto;height:34px;padding:0 12px;font-size:13px;font-weight:700;color:var(--fg);transition:border-color .15s;white-space:nowrap}
 .kim .kim-hap:hover{border-color:var(--kick)}
+/* Hızlı komut çubuğu (!kaz !çalış !üret) — tek çerçeve olarak sürüklenebilir, yüzen yayının ALTINDA kalır */
+.hizli-bar{display:inline-flex;align-items:center;gap:4px;padding:3px 4px;background:var(--panel);border:1px solid var(--line2);border-radius:12px;flex-shrink:0;touch-action:none}
+.hizli-bar.yuzen{position:fixed;z-index:35;background:rgba(16,18,17,.96);border-color:rgba(83,252,24,.45);box-shadow:0 12px 32px rgba(0,0,0,.65);padding:5px 6px}
+.kim .hizli-tut,.hizli-tut{display:grid;place-items:center;width:18px;height:28px;padding:0;background:transparent;border:0;border-radius:7px;color:var(--faint);font-size:13px;line-height:1;cursor:grab;user-select:none;flex-shrink:0;letter-spacing:-1px}
+.hizli-tut:hover{color:var(--kick);background:rgba(255,255,255,.05)}
+.hizli-tut:active{cursor:grabbing}
+.hizli-btn{display:inline-flex;align-items:center;gap:5px;height:28px;padding:0 9px;background:var(--panel2);border:1px solid var(--line);border-radius:8px;color:var(--fg);font-size:12.5px;font-weight:700;white-space:nowrap;transition:border-color .14s,background .14s}
+.hizli-btn span{font-family:var(--emo);font-size:13px;line-height:1}
+.hizli-btn b{font-family:var(--mono);font-size:12px;font-weight:700}
+.hizli-btn:hover{border-color:var(--kick);background:rgba(83,252,24,.1)}
+.hizli-btn.bekliyor{border-color:rgba(255,176,32,.35);color:var(--mut)}
+.hizli-btn .h-cd{font-style:normal;font-family:var(--mono);font-size:11px;color:var(--gold);font-weight:700;margin-left:1px}
+.hizli-sabitle{width:24px;height:28px;padding:0;display:grid;place-items:center;background:var(--bg2);border:1px solid var(--line);border-radius:7px;color:var(--mut);font-size:12px;flex-shrink:0}
+.hizli-sabitle:hover{border-color:var(--kick);color:var(--kick)}
+@media (max-width:760px){
+  .hizli-bar:not(.yuzen){display:none}
+}
 .kim-hap .durum-nokta{width:7px;height:7px;border-radius:50%;background:var(--kick);box-shadow:0 0 8px var(--kick);flex-shrink:0}
 .kim-hap b{max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sohbet-not{font-size:12px;color:var(--mut);line-height:1.5;margin:8px 0 0;background:rgba(83,252,24,.06);border:1px solid rgba(83,252,24,.22);border-radius:10px;padding:9px 11px}
