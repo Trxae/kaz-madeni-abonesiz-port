@@ -9,6 +9,12 @@
   const arma = no => K.gorsel(`kazi/takimlar/${no}.svg`);
   let lalt = 'tablo', ligNo = 1;
 
+  $('#macSerit').onclick = () => {
+    lalt = 'mac';
+    if (location.hash === '#lig') K.ciz();
+    else location.hash = '#lig';
+  };
+
   K.sekme('lig', {
     async ciz(el) {
       const o = O(), g = await K.genelYenile();
@@ -23,6 +29,7 @@
       </div><div id="ligIc"></div>`;
       $$('[data-a]', el).forEach(b => b.onclick = () => { lalt = b.dataset.a; K.ciz(); });
       const ic = $('#ligIc');
+      if (lalt === 'mac' && K.sohbetModu) return K.macPanel.ciz(ic);
       if (!g) { ic.innerHTML = '<div class="bos">Lig bilgisi alınamadı.</div>'; return; }
       if (lalt === 'tablo') {
         const t = ligNo === 1 ? (g.puan1 || []) : (g.puan2 || []);

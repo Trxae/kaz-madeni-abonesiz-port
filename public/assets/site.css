@@ -761,3 +761,18 @@ body.yayin-tasiyor{cursor:grabbing!important}
   .telsiz{width:min(380px,96vw)!important}
   .panel-boyut-kol{display:none}
 }
+
+/* Lig duyuruları */
+#macSerit{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);z-index:45;max-width:min(92vw,570px);background:#101614;color:#edf9ee;border:1px solid #345643;border-radius:22px;padding:11px 18px;box-shadow:0 6px 24px #0009;cursor:pointer;font:600 13px var(--disp);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#macSerit.acik{border-color:#70e58d;color:#99ffb3}
+.macCim{position:relative;display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:36px;margin:14px 0;padding:20px 12px;min-height:140px;border:1px solid #70e58d66;border-radius:12px;text-align:center;background:linear-gradient(90deg,transparent 49.7%,#ffffff45 50%,transparent 50.3%),repeating-linear-gradient(90deg,#103d2d 0 10%,#124733 10% 20%)}
+.macCim strong{overflow-wrap:anywhere;text-shadow:0 1px 5px black}
+.macCim small{display:block;margin-top:6px;color:#b9e5c7}
+.macCim i{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-style:normal}
+#macV18 .sohbet-hizli{margin:12px 0;flex-wrap:wrap}
+@media(prefers-reduced-motion:no-preference){
+  .macCim.oyunda i{animation:macPas 4s ease-in-out infinite}
+  #macSerit.acik{animation:macIsik 2s ease-in-out infinite}
+}
+@keyframes macPas{25%{left:23%;top:17%}65%{left:80%;top:82%}}
+@keyframes macIsik{50%{box-shadow:0 0 0 5px #70e58d22,0 6px 24px #0009}}

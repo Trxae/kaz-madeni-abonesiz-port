@@ -332,6 +332,9 @@ window.K = (() => {
     });
   }
   function botCevabiIsle(msg) {
+    if (normNick(msg.sender) === BOT_ADI && /^(⚽|📣|🏁)/u.test(msg.content || '')) {
+      olayYay({ tip: 'ligDuyuru', kanal: msg.kanal || sohbetAyar.kanal, metin: msg.content, tarih: msg.createdAt });
+    }
     const ben = aktifBenimNick();
     if (!ben) return;
     if (normNick(msg.sender) !== BOT_ADI) return;
@@ -341,6 +344,8 @@ window.K = (() => {
 
     const temizMetin = metin.replace(/@\S+\s?/g, '').trim();
     const tLow = normTr(metin);
+
+    if (mentions.length === 1) olayYay({ tip: 'botYaniti', metin: temizMetin, sade: normTr(temizMetin) });
 
     // 1) Bakiye güncellemesi (nakit / banka)
     const nakitEsles = metin.match(/nakit[^₺\n]{0,16}(₺\s*[\d.,]+\s*[KMBkmb]?)/i);
@@ -1084,7 +1089,7 @@ window.K = (() => {
           tcDurumYaz(`● #${kanal} canlı`, 'acik');
         } else if (paket.type === 'msg' && paket.content) {
           tcMesajEkle({
-            id: paket.id,
+            kanal, id: paket.id,
             sender: paket.sender || '?',
             color: paket.color || '#53fc18',
             badges: Array.isArray(paket.badges) ? paket.badges : [],
@@ -1588,6 +1593,12 @@ window.K = (() => {
         }
         aktifIs = is;
         try {
+          if (is.secenekler?.gecerli && !is.secenekler.gecerli()) {
+            is.resolve(null);
+            tost('Tahmin süresi kapandı. Komut gönderilmedi.', 'kotu');
+            continue;
+          }
+          is.secenekler?.gonderimBasladi?.();
           is.resolve(await tekKomutGonder(is.metin, is.kanal, is.secenekler));
         } catch (err) {
           is.reject(err);

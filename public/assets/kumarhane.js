@@ -14,6 +14,88 @@
   const sonucYaz = (id, metin, kazandi) => { const e = $('#' + id); if (e) { e.textContent = metin; e.className = 'sonuc-serit ' + (kazandi ? 'kazandi' : 'kaybetti'); } };
   const bahisAciklama = `Bahis: en az ${kisa(KM.enAz)}. Oyunlar arasında ${KM.bekleme} sn bekleme var (sohbetle ortak).`;
 
+
+  // Sohbet yalnızca özet döndürebilir. Sonuçları tahmin etmeden göster.
+  const oyunlar = {
+    slot: ['slotSonuc', /🎰|\bslot\b/],
+    rulet: ['ruletSonuc', /🎡|\brulet\b/],
+    yt: ['ytSonuc', /^🪙|\byazi[ -]?tura\b/],
+    pat: ['patSonuc', /\bpatlat\w*\b|\bspin\b/],
+  };
+
+  function cevapGoster(tur, alan, { metin, sade }) {
+    alan.textContent = metin;
+    const azalt = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const hareket = (el, kareler, duration) => !azalt && el?.animate?.(kareler, { duration, easing: 'ease-out' });
+    if (tur === 'slot') {
+      const simgeler = SIMGE.map(x => x[0]);
+      const bulunan = Array.from(new Intl.Segmenter('tr').segment(metin), x => x.segment)
+        .filter(x => simgeler.includes(x));
+      $$('.makara .serit').forEach((el, i) => {
+        el.style.transform = 'none';
+        el.textContent = '';
+        const span = document.createElement('span');
+        span.textContent = bulunan.length === 3 ? bulunan[i] : '–';
+        el.append(span);
+        hareket(el, [{ transform: 'translateY(-100%)', opacity: 0 }, { transform: 'none', opacity: 1 }], 400 + i * 170);
+      });
+    } else if (tur === 'rulet') {
+      const n = sade.match(/(?:rulet|sonuc|gelen sayi|🎡)\s*[:→-]?\s*(3[0-6]|[12]?\d)(?![\d.,])/);
+      $('#ruletSonucSayi').textContent = n?.[1] ?? '–';
+      if (n && !azalt) {
+        const hedef = -RUL_SIRA.indexOf(Number(n[1])) * 360 / 37;
+        ruletAci += 1080 + ((hedef - ruletAci) % 360 + 360) % 360;
+        topAci -= 1440;
+        $('#ruletCark').style.transform = 'rotate(' + ruletAci + 'deg)';
+        $('#topYol').style.transform = 'rotate(' + topAci + 'deg)';
+      }
+    } else if (tur === 'yt') {
+      const yuz = sade.replace(/yazi[ -]?tura/g, '').match(/\b(yazi|tura)\b/g);
+      if (!azalt && yuz?.length === 1) {
+        paraAci = Math.floor(paraAci / 360) * 360 + 2160 + (yuz[0] === 'tura' ? 180 : 0);
+        $('#madeni').style.transform = 'rotateY(' + paraAci + 'deg)';
+      }
+    } else {
+      $$('#patIzgara > *').forEach((el, i) => hareket(el,
+        [{opacity: 1}, {opacity: .2, transform: 'scale(.55)'}, {opacity: 1, transform: 'scale(1)'}], 450 + (i % 6) * 55));
+    }
+    hareket(alan, [{opacity: .25}, {opacity: 1}], 450);
+  }
+
+  async function sohbetOyunu(tur, metin) {
+    const [id, desen] = oyunlar[tur];
+    const alan = $('#' + id);
+    alan.className = 'sonuc-serit';
+    alan.textContent = 'Komut gönderiliyor…';
+    let bitir, zaman;
+    const cevap = new Promise(resolve => { bitir = resolve; });
+    let gonderildi = false;
+    const kapat = K.olayDinle(o => {
+      if (gonderildi && o.tip === 'botYaniti' && desen.test(o.sade)) bitir(o);
+    });
+    try {
+      const r = await komut(metin, { tostYok: true, gonderimBasladi() { gonderildi = true; } });
+      if (!alan.isConnected) return;
+      if (!r?.api) {
+        alan.textContent = r?.cevap?.[0] || 'Komut gönderilmedi.';
+        return;
+      }
+      alan.textContent = 'Bot yanıtı bekleniyor…';
+      zaman = setTimeout(() => bitir(null), 10000);
+      const o = await cevap;
+      if (!alan.isConnected) return;
+      if (o) cevapGoster(tur, alan, o);
+      else alan.textContent = 'Sonuç doğrulanamadı. Sohbeti kontrol et.';
+    } catch {
+      alan.textContent = 'Sonuç gösterilemedi. Sohbeti kontrol et.';
+    } finally {
+      clearTimeout(zaman);
+      kapat();
+      if (alan.isConnected) donuyor = false;
+      if (tur === 'rulet' && alan.isConnected && $('#ruletSonucSayi')?.textContent === '…') $('#ruletSonucSayi').textContent = '–';
+    }
+  }
+
   K.sekme('kumarhane', {
     ciz(el) {
       const o = O();
@@ -65,8 +147,8 @@
     if (kumarKilit()) return K.tost(`⏳ ${kumarKilit()} sn bekle`);
     donuyor = true;
     $$('.makara').forEach(x => x.classList.remove('kazandi'));
+    if (K.sohbetModu) return sohbetOyunu('slot', `!slot ${m}`);
     const r = await komut(`!slot ${m}`, { tostYok: !K.sohbetModu });
-    if (r?.sohbet) { donuyor = false; sonucYaz('slotSonuc', `💬 Chate gönderildi: !slot ${m}`, true); return; }
     const olay = r?.olaylar?.findLast(x => x.tip === 'slot');
     if (!olay) { donuyor = false; if (r?.cevap?.[0]) K.tost(r.cevap[0].replace(/@\S+\s?/, ''), 'kotu'); return; }
     const H = 126;
@@ -144,8 +226,8 @@
     donuyor = true;
     $$('#ruletTahta button').forEach(b => b.classList.remove('cikti'));
     $('#ruletSonucSayi').textContent = '…';
+    if (K.sohbetModu) return sohbetOyunu('rulet', `!rulet ${m} ${ruletSecim}`);
     const r = await komut(`!rulet ${m} ${ruletSecim}`, { tostYok: !K.sohbetModu });
-    if (r?.sohbet) { donuyor = false; $('#ruletSonucSayi').textContent = '💬'; sonucYaz('ruletSonuc', `💬 Chate gönderildi: !rulet ${m} ${ruletSecim}`, true); return; }
     const olay = r?.olaylar?.findLast(x => x.tip === 'rulet');
     if (!olay) { donuyor = false; $('#ruletSonucSayi').textContent = '?'; if (r?.cevap?.[0]) K.tost(r.cevap[0].replace(/@\S+\s?/, ''), 'kotu'); return; }
     const i = RUL_SIRA.indexOf(olay.sayi), a = 360 / 37;
@@ -191,8 +273,8 @@
     const m = K.miktar('ytBahis'); if (!m) return K.tost('Bahis miktarı yaz');
     if (kumarKilit()) return K.tost(`⏳ ${kumarKilit()} sn bekle`);
     donuyor = true;
+    if (K.sohbetModu) return sohbetOyunu('yt', `!yazıtura ${m} ${ytSecim}`);
     const r = await komut(`!yazıtura ${m} ${ytSecim}`, { tostYok: !K.sohbetModu });
-    if (r?.sohbet) { donuyor = false; sonucYaz('ytSonuc', `💬 Chate gönderildi: !yazıtura ${m} ${ytSecim}`, true); return; }
     const olay = r?.olaylar?.findLast(x => x.tip === 'yazitura');
     if (!olay) { donuyor = false; if (r?.cevap?.[0]) K.tost(r.cevap[0].replace(/@\S+\s?/, ''), 'kotu'); return; }
     const hedef = olay.sonuc === 'tura' ? 180 : 0;
@@ -265,8 +347,8 @@
     if (donuyor) return;
     if (kalan('patlat')) return K.tost(`⏳ ${kalan('patlat')} sn bekle`);
     donuyor = true; atla = false;
+    if (K.sohbetModu) return sohbetOyunu('pat', `!patlat ${adet}${$('#pat15')?.checked ? ' 15x' : ''}`);
     const r = await komut(`!patlat ${adet}${$('#pat15')?.checked ? ' 15x' : ''}`, { tostYok: !K.sohbetModu });
-    if (r?.sohbet) { donuyor = false; sonucYaz('patSonuc', `💬 Chate gönderildi: !patlat ${adet}${$('#pat15')?.checked ? ' 15x' : ''}`, true); return; }
     const olay = r?.olaylar?.findLast(x => x.tip === 'patlat');
     if (!olay) { donuyor = false; if (r?.cevap?.[0]) K.tost(r.cevap[0].replace(/@\S+\s?/, ''), 'kotu'); return; }
     const iz = $('#patIzgara'), at = $('#patAtla'); at.hidden = false; at.onclick = () => atla = true;

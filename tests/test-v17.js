@@ -1,0 +1,36 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const vm = require('node:vm');
+const els = new Map(), listeners = new Set();
+const $ = id => {
+  if (!els.has(id)) els.set(id, {isConnected:true, style:{}, append(x){this.child=x}, animate(){this.moved=true}});
+  return els.get(id);
+};
+const ctx = vm.createContext({window:{}, document:{createElement:()=>({})}, matchMedia:()=>({matches:false}), setTimeout, clearTimeout});
+const source = name => fs.readFileSync('public/assets/'+name+'.js','utf8');
+vm.runInContext(source('veri'), ctx);
+ctx.K = {V:ctx.window.KAZI_VERI, $, $$:s=>[0,1,2].map(i=>$(s+i)), gorsel:String, kisa:String, sekme(){},
+  olayDinle(fn){listeners.add(fn);return ()=>listeners.delete(fn)},
+  komut: async (m, opts)=>{
+    for(const fn of listeners) fn({tip:'botYaniti',metin:'eski',sade:'slot'});
+    opts.gonderimBasladi();
+    return m==='fail'?null:{api:true};
+  }};
+vm.runInContext(source('kumarhane').replace("  K.sekme('kumarhane'", "  K.test = sohbetOyunu; K.sekme('kumarhane'"),ctx);
+(async()=>{
+  for(const [tur,metin] of [['slot','🎰 💎 💎 🪨'],['rulet','Rulet: 12'],['yt','Yazı tura: Tura'],['pat','Patlat 5 spin']]){
+    const done=ctx.K.test(tur,'test');
+    for(const fn of listeners) fn({tip:'botYaniti',metin,sade:metin.toLowerCase().replaceAll('ı','i')});
+    await done;
+    assert.equal($('#'+tur+'Sonuc').textContent,metin);
+    assert.equal(listeners.size,0);
+  }
+  assert.equal($('.makara .serit2').child.textContent,'🪨');
+  assert.equal($('#ruletSonucSayi').textContent,'12');
+  assert.match($('#madeni').style.transform,/2340deg/);
+  assert($('#patIzgara > *0').moved);
+  await ctx.K.test('slot','fail');
+  assert.equal($('#slotSonuc').textContent,'Komut gönderilmedi.');
+  assert.equal(listeners.size,0);
+  console.log('v17 OK');
+})().catch(e=>{console.error(e);process.exitCode=1});
