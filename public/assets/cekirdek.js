@@ -38,6 +38,12 @@ window.K = (() => {
         otoAc: false,
         yayinAcik: ham.yayinAcik !== false,
         chatKaynak: ham.chatKaynak === 'chatroom' ? 'chatroom' : 'popout',
+        chatTur: ham.chatTur === 'iframe' ? 'iframe' : 'native',
+        benimNick: String(ham.benimNick || '').trim().replace(/^@+/, ''),
+        gizleDigerBot: ham.gizleDigerBot !== false,
+        gizleDigerKomut: ham.gizleDigerKomut !== false,
+        izinliKomutlar: typeof ham.izinliKomutlar === 'string' ? ham.izinliKomutlar : 'konus, throw, eleman',
+        ignoreListe: typeof ham.ignoreListe === 'string' ? ham.ignoreListe : '',
         panelGen: Number(ham.panelGen) > 0 ? Number(ham.panelGen) : 376,
         yayinYuk: Number(ham.yayinYuk) > 0 ? Number(ham.yayinYuk) : 212,
         yayinYuzen: !!ham.yayinYuzen,
@@ -50,6 +56,8 @@ window.K = (() => {
     } catch {
       return {
         kanal: 'pressthrow', token: '', broadcasterId: '', otoAc: false, yayinAcik: true, chatKaynak: 'popout',
+        chatTur: 'native', benimNick: '', gizleDigerBot: true, gizleDigerKomut: true,
+        izinliKomutlar: 'konus, throw, eleman', ignoreListe: '',
         panelGen: 376, yayinYuk: 212, yayinYuzen: false, yayinKapla: false, yuzenX: 24, yuzenY: 76, yuzenW: 440,
         broadcasterCache: {},
       };
@@ -208,16 +216,336 @@ window.K = (() => {
       kaplaBtn.title = kapla ? 'Sohbeti tekrar göster' : 'Tüm paneli yayınla kapla';
     }
   }
+  // ---------- Native Filtreli Kick Sohbet (Centrifugo WebSocket) ----------
+  const BOT_ADI = 'throwmadeni';
+  const tcDurum = {
+    ws: null,
+    kanal: '',
+    yenidenZaman: 0,
+    sayac: 0,
+    gizli: 0,
+    mesajlar: [],
+    kapandi: false,
+  };
+
+  function normTr(s) {
+    return String(s || '')
+      .toLocaleLowerCase('tr-TR')
+      .replace(/ı/g, 'i').replace(/ş/g, 's').replace(/ğ/g, 'g')
+      .replace(/ü/g, 'u').replace(/ö/g, 'o').replace(/ç/g, 'c')
+      .trim();
+  }
+  function normNick(s) {
+    return normTr(s).replace(/^@+/, '').replace(/[^a-z0-9_]/g, '');
+  }
+  function aktifBenimNick() {
+    if (sunucuDurum.loggedIn && sunucuDurum.user?.name) return normNick(sunucuDurum.user.name);
+    return normNick(sohbetAyar.benimNick);
+  }
+  function listeCoz(str, nickMi = false) {
+    return new Set(
+      String(str || '')
+        .split(/[\s,;]+/)
+        .map(x => nickMi ? normNick(x) : normTr(x).replace(/^!+/, ''))
+        .filter(Boolean),
+    );
+  }
+  function mentionlariBul(metin) {
+    const out = [];
+    const re = /@([a-zA-Z0-9_çğıöşüÇĞİÖŞÜ]+)/g;
+    let m;
+    while ((m = re.exec(String(metin || ''))) !== null) out.push(normNick(m[1]));
+    return out;
+  }
+
+  // Bir sohbet mesajının gösterilip gösterilmeyeceğine karar ver (test edilebilir saf fonksiyon)
+  function mesajDegerlendir(msg) {
+    const gonderen = normNick(msg.sender);
+    const metin = String(msg.content || '').trim();
+    const ben = aktifBenimNick();
+    const botMu = gonderen === BOT_ADI;
+    const benMi = Boolean(ben && gonderen === ben);
+    const ignoreSet = listeCoz(sohbetAyar.ignoreListe, true);
+    const izinliSet = listeCoz(sohbetAyar.izinliKomutlar, false);
+    // Her zaman izin verilen varsayılanlar (kullanıcı ayardan silse bile boşsa koru)
+    if (!sohbetAyar.izinliKomutlar && !izinliSet.size) {
+      ['konus', 'throw', 'eleman'].forEach(k => izinliSet.add(k));
+    }
+
+    // 1) Ignore listesindeki bir gönderici (ben ve bot hariç)
+    if (!benMi && !botMu && ignoreSet.has(gonderen)) {
+      return { goster: false, neden: 'ignore', sinif: '' };
+    }
+
+    // 2) throwmadeni bot mesajı: @isim içeriyorsa filtrele
+    if (botMu) {
+      const mentions = mentionlariBul(metin);
+      if (mentions.length) {
+        const banaMi = Boolean(ben && mentions.includes(ben));
+        if (banaMi) return { goster: true, neden: '', sinif: 'bot bot-bana' };
+        if (sohbetAyar.gizleDigerBot) {
+          if (ben) return { goster: false, neden: 'diger-bot', sinif: '' };
+          if (mentions.some(x => ignoreSet.has(x))) return { goster: false, neden: 'ignore-bot', sinif: '' };
+        }
+      }
+      return { goster: true, neden: '', sinif: 'bot' };
+    }
+
+    // 3) "!" ile başlayan komutlar (benim değilse)
+    if (!benMi && metin.startsWith('!')) {
+      const kmEsles = metin.match(/^!([^\s]+)/);
+      const kmAd = kmEsles ? normTr(kmEsles[1]) : '';
+      if (izinliSet.has(kmAd)) {
+        return { goster: true, neden: '', sinif: 'komut-ozel' };
+      }
+      if (sohbetAyar.gizleDigerKomut) {
+        return { goster: false, neden: 'diger-komut', sinif: '' };
+      }
+    }
+
+    return { goster: true, neden: '', sinif: benMi ? 'ben' : '' };
+  }
+
+  function icerikHtml(metin) {
+    const kacis = esc(metin);
+    return kacis
+      .replace(/\[emote:\d+:([^\]]+)\]/g, '<span class="tc-emote">:$1:</span>')
+      .replace(/@([a-zA-Z0-9_çğıöşüÇĞİÖŞÜ]+)/g, '<span class="tc-mention">@$1</span>');
+  }
+
+  function tcDurumYaz(metin, cls = '') {
+    const el = $('#tcDurumYazi');
+    if (el) {
+      el.textContent = metin;
+      el.className = 'tc-baglanti ' + cls;
+    }
+    const gz = $('#tcGizliSayi');
+    if (gz) gz.textContent = tcDurum.gizli > 0 ? `${tcDurum.gizli} gizli` : '';
+  }
+
+  function tcGirisSeritGuncelle() {
+    const serit = $('#tcGirisSerit');
+    if (!serit) return;
+    if (sunucuDurum.loggedIn) {
+      serit.hidden = true;
+      return;
+    }
+    if (sunucuDurum.oauthEnabled) {
+      serit.innerHTML = '<span>Doğrudan mesaj atmak için giriş yap.</span><button type="button" id="tcOAuthBtn">Kick ile giriş</button>';
+      serit.hidden = false;
+      $('#tcOAuthBtn', serit)?.addEventListener('click', () => {
+        const k = kanalTemiz(sohbetAyar.kanal);
+        sohbetAyar.kanal = k; ayarKaydet();
+        location.href = `/api/oauth/login?kanal=${encodeURIComponent(k)}`;
+      });
+    } else if (!aktifBenimNick()) {
+      serit.innerHTML = '<span>Bot cevaplarını filtrelemek için <b>nickini</b> gir.</span><button type="button" class="ikinci" id="tcNickBtn">Nick gir</button>';
+      serit.hidden = false;
+      $('#tcNickBtn', serit)?.addEventListener('click', filtreAyarAc);
+    } else {
+      serit.hidden = true;
+    }
+  }
+
+  function tcSatirOlustur(msg, sinif) {
+    const d = document.createElement('div');
+    d.className = 'tc-msg ' + (sinif || '');
+    const renk = /^#[0-9a-f]{3,8}$/i.test(msg.color || '') ? msg.color : '#53fc18';
+    const saat = msg.createdAt ? new Date(msg.createdAt) : new Date();
+    const ss = Number.isNaN(saat.getTime()) ? '' : `${String(saat.getHours()).padStart(2, '0')}:${String(saat.getMinutes()).padStart(2, '0')}`;
+    const botEtiket = normNick(msg.sender) === BOT_ADI ? '<span class="tc-bot-etiket">BOT</span>' : '';
+    d.innerHTML = `${ss ? `<span class="tc-saat">${ss}</span>` : ''}${botEtiket}<span class="tc-ad" style="color:${esc(renk)}">${esc(msg.sender)}:</span><span class="tc-icerik">${icerikHtml(msg.content)}</span>`;
+    return d;
+  }
+
+  function tcYenidenCiz() {
+    const kutu = $('#tcMesajlar');
+    if (!kutu) return;
+    kutu.innerHTML = '';
+    tcDurum.gizli = 0;
+    let gorunen = 0;
+    for (const msg of tcDurum.mesajlar) {
+      const k = mesajDegerlendir(msg);
+      if (k.goster) {
+        kutu.appendChild(tcSatirOlustur(msg, k.sinif));
+        gorunen++;
+      } else {
+        tcDurum.gizli++;
+      }
+    }
+    if (!gorunen) {
+      const bos = document.createElement('div');
+      bos.className = 'tc-bos';
+      bos.textContent = tcDurum.mesajlar.length
+        ? 'Tüm mesajlar filtrelendi. Filtre ayarlarını düzenleyebilirsin.'
+        : `#${kanalTemiz(sohbetAyar.kanal)} sohbetinden yeni mesajlar bekleniyor…`;
+      kutu.appendChild(bos);
+    }
+    kutu.scrollTop = kutu.scrollHeight;
+    const gz = $('#tcGizliSayi');
+    if (gz) gz.textContent = tcDurum.gizli > 0 ? `${tcDurum.gizli} gizli` : '';
+  }
+
+  function tcMesajEkle(msg) {
+    tcDurum.mesajlar.push(msg);
+    if (tcDurum.mesajlar.length > 250) tcDurum.mesajlar.shift();
+    const kutu = $('#tcMesajlar');
+    if (!kutu) return;
+    const karar = mesajDegerlendir(msg);
+    if (!karar.goster) {
+      tcDurum.gizli++;
+      const gz = $('#tcGizliSayi');
+      if (gz) gz.textContent = `${tcDurum.gizli} gizli`;
+      return;
+    }
+    const bos = kutu.querySelector('.tc-bos');
+    if (bos) bos.remove();
+    const altta = kutu.scrollHeight - kutu.scrollTop - kutu.clientHeight < 64;
+    kutu.appendChild(tcSatirOlustur(msg, karar.sinif));
+    while (kutu.children.length > 180) kutu.firstChild.remove();
+    if (altta) kutu.scrollTop = kutu.scrollHeight;
+  }
+
+  function tcBaglantiKes() {
+    tcDurum.kapandi = true;
+    if (tcDurum.yenidenZaman) { clearTimeout(tcDurum.yenidenZaman); tcDurum.yenidenZaman = 0; }
+    if (tcDurum.ws) {
+      try { tcDurum.ws.onclose = null; tcDurum.ws.close(); } catch {}
+      tcDurum.ws = null;
+    }
+  }
+
+  async function tcBaglan(zorla = false) {
+    const oyunAcik = !$('#oyun')?.hidden;
+    const aktifMi = oyunAcik && panelMod === 'chat' && sohbetAyar.chatTur === 'native' && !sohbetAyar.yayinKapla;
+    if (!aktifMi) { tcBaglantiKes(); return; }
+    const kanal = kanalTemiz(sohbetAyar.kanal);
+    if (!zorla && tcDurum.ws && tcDurum.kanal === kanal && tcDurum.ws.readyState <= 1) return;
+
+    tcBaglantiKes();
+    tcDurum.kapandi = false;
+    if (tcDurum.kanal !== kanal) {
+      tcDurum.kanal = kanal;
+      tcDurum.mesajlar = [];
+      tcDurum.gizli = 0;
+      tcYenidenCiz();
+    }
+    if (location.protocol === 'file:' || typeof WebSocket === 'undefined') {
+      tcDurumYaz('● Canlı sohbet için siteyi Pages üzerinden aç', 'hata');
+      return;
+    }
+
+    tcDurumYaz(`● #${kanal} bağlanıyor…`);
+    try {
+      const r = await fetch(`/api/realtime?slug=${encodeURIComponent(kanal)}`, { cache: 'no-store' });
+      const bilgi = await r.json().catch(() => ({}));
+      if (tcDurum.kapandi || tcDurum.kanal !== kanal) return;
+      if (!r.ok || !bilgi.ok || !bilgi.wsUrl || !bilgi.token) {
+        throw new Error(bilgi.error || `HTTP ${r.status}`);
+      }
+      const ws = new WebSocket(bilgi.wsUrl);
+      tcDurum.ws = ws;
+      ws.onopen = () => {
+        if (tcDurum.ws !== ws) return;
+        ws.send(JSON.stringify({ id: 1, connect: { token: bilgi.token } }));
+      };
+      ws.onmessage = ev => {
+        if (tcDurum.ws !== ws) return;
+        const parcalar = String(ev.data || '').split('\n');
+        for (const satir of parcalar) {
+          const t = satir.trim();
+          if (!t) continue;
+          if (t === '{}') { try { ws.send('{}'); } catch {} continue; }
+          let paket;
+          try { paket = JSON.parse(t); } catch { continue; }
+          if (paket.connect?.client) {
+            ws.send(JSON.stringify({ id: 2, subscribe: { channel: bilgi.subscribe } }));
+            tcDurumYaz(`● #${kanal} canlı`, 'acik');
+            continue;
+          }
+          const pub = paket.push?.pub?.data;
+          if (!pub) continue;
+          if (pub.event === 'App\\Events\\ChatMessageEvent' && pub.data) {
+            let m;
+            try { m = typeof pub.data === 'string' ? JSON.parse(pub.data) : pub.data; } catch { continue; }
+            if (!m?.content) continue;
+            tcMesajEkle({
+              id: m.id,
+              sender: m.sender?.username || m.sender?.slug || '?',
+              color: m.sender?.identity?.color || '#53fc18',
+              content: m.content,
+              createdAt: m.created_at,
+            });
+          }
+        }
+      };
+      ws.onerror = () => {
+        if (tcDurum.ws === ws) tcDurumYaz('● Bağlantı hatası', 'hata');
+      };
+      ws.onclose = () => {
+        if (tcDurum.ws !== ws || tcDurum.kapandi) return;
+        tcDurum.ws = null;
+        tcDurumYaz('● Kopma oldu, tekrar bağlanıyor…', 'hata');
+        tcDurum.yenidenZaman = setTimeout(() => tcBaglan(true), 3500);
+      };
+    } catch (err) {
+      if (tcDurum.kapandi) return;
+      tcDurumYaz(`● ${err?.message || 'Bağlanamadı'}`, 'hata');
+      tcDurum.yenidenZaman = setTimeout(() => tcBaglan(true), 8000);
+    }
+  }
+
+  function filtreAyarAc() {
+    const ic = perde(`<div class="panel" style="text-align:left;max-width:460px;width:100%">
+      <h3>🧹 Sohbet Filtreleri</h3>
+      <p class="ack" style="margin-bottom:10px">Diğer oyuncuların spam komutlarını ve bot cevaplarını temizle. Kendi mesajların ve sana gelen cevaplar hep görünür.</p>
+      <div class="sohbet-alan">
+        <label for="fBenimNick">Senin Kick kullanıcı adın ${sunucuDurum.loggedIn ? '(OAuth ile otomatik)' : ''}</label>
+        <input id="fBenimNick" value="${esc(sunucuDurum.loggedIn && sunucuDurum.user?.name ? sunucuDurum.user.name : sohbetAyar.benimNick)}" placeholder="ör. benimnick" ${sunucuDurum.loggedIn ? 'disabled' : ''}>
+      </div>
+      <label class="filtre-satir"><input type="checkbox" id="fGizleBot" ${sohbetAyar.gizleDigerBot ? 'checked' : ''}><span><b>throwmadeni</b> diğer kişi cevaplarını gizle<small>Nick'in @etiketlenmiyorsa diğerlerinin (@swortyz, @tenasul, @pressthrow, @kado_06 vb.) bot cevaplarını saklar.</small></span></label>
+      <label class="filtre-satir"><input type="checkbox" id="fGizleKomut" ${sohbetAyar.gizleDigerKomut ? 'checked' : ''}><span>Diğerlerinin <b>!</b> komutlarını gizle<small>Sadece izinli komutlar ve kendi komutların görünür.</small></span></label>
+      <div class="sohbet-alan" style="margin-top:8px">
+        <label for="fIzinli">İzinli komutlar (! olmadan, virgülle)</label>
+        <input id="fIzinli" value="${esc(sohbetAyar.izinliKomutlar)}" placeholder="konus, throw, eleman">
+      </div>
+      <div class="sohbet-alan">
+        <label for="fIgnore">Ekstra gizlenecek nickler (isteğe bağlı, virgülle)</label>
+        <input id="fIgnore" value="${esc(sohbetAyar.ignoreListe)}" placeholder="ör. swortyz, tenasul, pressthrow, kado_06">
+      </div>
+      <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px">
+        <button class="btn kucuk" data-kapat type="button">Kapat</button>
+        <button class="btn kucuk altin" id="fKaydet" type="button">Uygula</button>
+      </div>
+    </div>`);
+    $('#fKaydet', ic).onclick = () => {
+      if (!sunucuDurum.loggedIn) sohbetAyar.benimNick = $('#fBenimNick', ic).value.trim().replace(/^@+/, '');
+      sohbetAyar.gizleDigerBot = $('#fGizleBot', ic).checked;
+      sohbetAyar.gizleDigerKomut = $('#fGizleKomut', ic).checked;
+      sohbetAyar.izinliKomutlar = $('#fIzinli', ic).value.trim();
+      sohbetAyar.ignoreListe = $('#fIgnore', ic).value.trim();
+      ayarKaydet();
+      tcGirisSeritGuncelle();
+      tcYenidenCiz();
+      perdeKapat();
+      tost('Filtreler uygulandı', 'iyi', 1800);
+    };
+  }
+
   function iframeGuncelle({ zorla = false } = {}) {
     const oyunAcik = !$('#oyun')?.hidden;
     const playerKutu = $('#yayinKutu'), playerFrame = $('#kickPlayerFrame');
     const chatKutu = $('#kickChatKutu'), chatFrame = $('#kickChatFrame');
+    const temizAlan = $('#temizChatAlan');
+    const telsizEl = $('#telsiz');
     const akis = $('#akis'), komutForm = $('#komutForm');
     const yBtn = $('#telsizYayinBtn');
     const modChatBtn = $('#modChatBtn'), modLogBtn = $('#modLogBtn');
+    const nativeChatMi = sohbetAyar.chatTur !== 'iframe';
 
     if (modChatBtn) modChatBtn.classList.toggle('aktif', panelMod === 'chat');
     if (modLogBtn) modLogBtn.classList.toggle('aktif', panelMod === 'log');
+    if (telsizEl) telsizEl.setAttribute('data-chat-tur', sohbetAyar.chatTur);
 
     // Canlı yayın oynatıcı
     if (playerKutu) playerKutu.hidden = !sohbetAyar.yayinAcik;
@@ -231,20 +559,29 @@ window.K = (() => {
       }
     }
 
-    // Sağ panel: Gömülü Kick Chat vs Komut Günlüğü
-    // Kick Chat açıkken alttaki ikinci komut kutusunu gizle (Kick'in kendi mesaj kutusu zaten var)
+    // Sağ panel: Native Temiz Chat vs Kick Iframe vs Komut Günlüğü
     const chatGoster = panelMod === 'chat';
     if (chatKutu) chatKutu.hidden = !chatGoster;
     if (akis) akis.hidden = chatGoster;
-    if (komutForm) komutForm.hidden = chatGoster;
+    if (komutForm) komutForm.hidden = chatGoster && !nativeChatMi;
+    if (temizAlan) temizAlan.hidden = !(chatGoster && nativeChatMi);
+    if (chatFrame) chatFrame.hidden = !(chatGoster && !nativeChatMi);
     duzenUygula();
+
     if (chatFrame) {
-      const hedef = oyunAcik && chatGoster ? kickChatUrl() : '';
+      const hedef = oyunAcik && chatGoster && !nativeChatMi ? kickChatUrl() : '';
       if (!hedef) {
         if (chatFrame.getAttribute('src')) chatFrame.removeAttribute('src');
       } else if (zorla || chatFrame.getAttribute('src') !== hedef) {
         chatFrame.setAttribute('src', hedef);
       }
+    }
+
+    if (chatGoster && nativeChatMi) {
+      tcGirisSeritGuncelle();
+      tcBaglan(zorla);
+    } else {
+      tcBaglantiKes();
     }
   }
   function yayinYuzenDegistir(zorlaYuzen) {
@@ -671,7 +1008,16 @@ window.K = (() => {
         <input id="ayarBroadcasterId" inputmode="numeric" value="${esc(sohbetAyar.broadcasterId)}" placeholder="ör. 12345678" autocomplete="off">
       </div>
       <label class="sohbet-onay"><input type="checkbox" id="ayarYayinAcik" ${sohbetAyar.yayinAcik ? 'checked' : ''}> Canlı yayını sağ panelde göster</label>` : ''}
+      <div class="sohbet-alan" style="margin-top:10px">
+        <label for="ayarChatTur">Sohbet görünümü</label>
+        <select id="ayarChatTur">
+          <option value="native" ${sohbetAyar.chatTur !== 'iframe' ? 'selected' : ''}>Temiz Chat (filtreli · yenilenmez · önerilen)</option>
+          <option value="iframe" ${sohbetAyar.chatTur === 'iframe' ? 'selected' : ''}>Kick Orijinal Iframe</option>
+        </select>
+      </div>
+      ${!sunucuDurum.oauthEnabled ? '<p class="sohbet-not">💡 Tek tıkla doğrudan Kick hesabından mesaj göndermek için Cloudflare Pages ayarlarına <code>KICK_CLIENT_ID</code> ve <code>KICK_CLIENT_SECRET</code> eklenmesi gerekir.</p>' : ''}
       <div style="display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap;margin-top:14px">
+        <button class="btn kucuk" id="ayarFiltre" type="button">🧹 Filtreler</button>
         <button class="btn kucuk" id="ayarYenile" type="button">↻ Yenile</button>
         <button class="btn kucuk" id="ayarKaynak" type="button">${sohbetAyar.chatKaynak === 'chatroom' ? 'popout dene' : 'chatroom dene'}</button>
         <button class="btn kucuk" id="ayarDuzenSifirla" type="button">Düzeni sıfırla</button>
@@ -684,6 +1030,7 @@ window.K = (() => {
 
     const sel = $('#ayarKanal', ic), ozel = $('#ayarKanalOzel', ic);
     sel.onchange = () => { ozel.hidden = sel.value !== '__ozel__'; if (!ozel.hidden) ozel.focus(); };
+    $('#ayarFiltre', ic).onclick = filtreAyarAc;
     $('#ayarYenile', ic).onclick = () => { iframeGuncelle({ zorla: true }); perdeKapat(); };
     $('#ayarKaynak', ic).onclick = () => {
       sohbetAyar.chatKaynak = sohbetAyar.chatKaynak === 'chatroom' ? 'popout' : 'chatroom';
@@ -712,6 +1059,7 @@ window.K = (() => {
     });
     $('#ayarKaydet', ic).onclick = () => {
       sohbetAyar.kanal = kanalTemiz(sel.value === '__ozel__' ? ozel.value : sel.value);
+      if ($('#ayarChatTur', ic)) sohbetAyar.chatTur = $('#ayarChatTur', ic).value === 'iframe' ? 'iframe' : 'native';
       if ($('#ayarToken', ic)) sohbetAyar.token = $('#ayarToken', ic).value.trim();
       if ($('#ayarBroadcasterId', ic)) sohbetAyar.broadcasterId = $('#ayarBroadcasterId', ic).value.trim();
       if ($('#ayarYayinAcik', ic)) sohbetAyar.yayinAcik = $('#ayarYayinAcik', ic).checked;
@@ -812,8 +1160,8 @@ window.K = (() => {
     const ad = sunucuDurum.loggedIn && sunucuDurum.user?.name ? sunucuDurum.user.name : sohbetAyar.kanal;
     D.ben = { ad, canli: [sohbetAyar.kanal], oyuncu: O() };
     D.guncel = Date.now();
-    // Giriş yapmadıysa sağ panel doğrudan gömülü Kick Chat olarak açılsın; giriş yaptıysa Komut Günlüğü
-    panelMod = sunucuDurum.loggedIn ? 'log' : 'chat';
+    // Kick girişinde veya misafir modunda sağ panel doğrudan Temiz Chat (filtreli, yenilenmez) açılır
+    panelMod = 'chat';
     $('#giris').hidden = true;
     $('#oyun').hidden = false;
     ustBilgiGuncelle();
@@ -822,7 +1170,7 @@ window.K = (() => {
     } else if (sohbetAyar.token) {
       telsiz(`🔑 Manuel Kick API Token aktif (#${kanalTemiz(sohbetAyar.kanal)}).`, 'iyi');
     } else {
-      telsiz(`📋 Pano modu açık (#${kanalTemiz(sohbetAyar.kanal)}). Her komut otomatik kopyalanır, sağdaki Kick sohbetine yapıştır.`, '');
+      telsiz(`📋 Pano modu açık (#${kanalTemiz(sohbetAyar.kanal)}). Komutlar kopyalanır; canlı sohbet sağda filtrelenerek akar.`, '');
     }
     git();
   }
@@ -873,6 +1221,7 @@ window.K = (() => {
     $('#cikis').onclick = cikis;
     $('#sohbetAyarBtn')?.addEventListener('click', sohbetAyarAc);
     $('#telsizAyar')?.addEventListener('click', sohbetAyarAc);
+    $('#tcFiltreBtn')?.addEventListener('click', filtreAyarAc);
     $('#telsizYayinBtn')?.addEventListener('click', () => yayinDegistir());
     $('#yayinYuzBtn')?.addEventListener('click', () => yayinYuzenDegistir());
     $('#yayinKaplaBtn')?.addEventListener('click', () => yayinKaplaDegistir());
@@ -919,7 +1268,7 @@ window.K = (() => {
     $('#komutForm').onsubmit = async e => {
       e.preventDefault();
       let m = $('#komut').value.trim(); if (!m) return;
-      if (!m.startsWith('!')) m = '!' + m;
+      if (panelMod !== 'chat' && !m.startsWith('!')) m = '!' + m;
       $('#komut').value = '';
       await komut(m, { tostYok: true });
     };
@@ -950,7 +1299,7 @@ window.K = (() => {
 
   return { V, $, $$, esc, para, kisa, sure, bekle, norm, ESYA, NAD, KASA_NAD, KAZMA, esyaRenk, esyaNad, D, O, kalan, api, gorsel, esyaGorsel,
     tost, telsiz, perde, perdeKapat, onayla, komut, sekme, ciz, bas, esyaKart, miktarAlan, miktar, hafiza, genelYenile, yenile, basla,
-    sohbetModu, sohbetAyar, sohbetAyarAc, sohbetPencereAc, panelModAyarla, yayinDegistir, yayinYuzenDegistir, yayinKaplaDegistir, kopyala, sunucuDurum,
+    sohbetModu, sohbetAyar, sohbetAyarAc, filtreAyarAc, mesajDegerlendir, sohbetPencereAc, panelModAyarla, yayinDegistir, yayinYuzenDegistir, yayinKaplaDegistir, kopyala, sunucuDurum,
     get KANAL_LISTESI() { return KANAL_LISTESI; },
     get aktif() { return aktif; } };
 })();
