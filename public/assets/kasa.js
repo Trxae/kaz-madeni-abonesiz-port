@@ -2,7 +2,43 @@
 (() => {
   const { V, $, esc, para, kisa, sure, bekle, ESYA, KASA_NAD, O, kalan, komut, esyaKart, esyaGorsel } = K;
   const KS = V.KASA;
-  let aciyor = false, acilanlar = [];
+  let aciyor = false, acilanlar = Array.isArray(O().acilanlar) ? [...O().acilanlar] : [];
+
+  K.olayDinle?.(olay => {
+    if (olay?.tip !== 'kasa' || !olay.esya) return;
+    const kazanan = ESYA.get(olay.esya);
+    if (!kazanan) return;
+    acilanlar.unshift(kazanan.id);
+    if (acilanlar.length > 12) acilanlar.length = 12;
+    if (K.aktif?.ad === 'kasa' && $('#kasaSerit')) {
+      kasaAnimasyonOynat(kazanan);
+    } else {
+      K.tost(`🔫 ${kazanan.ad} çıktı! (${para(kazanan.deger)})`, 'iyi');
+    }
+  });
+
+  async function kasaAnimasyonOynat(kazanan) {
+    $('#kasaKutu')?.classList.add('acik');
+    const l = Array.from({ length: 56 }, rastgeleSkin); const H = 46; l[H] = kazanan;
+    const serit = $('#kasaSerit'), alan = $('#seritAlan');
+    if (!serit || !alan) return;
+    serit.style.transition = 'none'; serit.style.transform = 'translateX(0)';
+    serit.innerHTML = l.map(skinHtml).join('');
+    serit.offsetHeight;
+    const gen = 138, kayma = H * gen + 65 - alan.clientWidth / 2 + (Math.random() * 90 - 45);
+    serit.style.transition = 'transform 6.2s cubic-bezier(.08,.75,.12,1)';
+    serit.style.transform = `translateX(-${kayma}px)`;
+    await bekle(6400);
+    const renk = KASA_NAD[kazanan.kasaNadirlik]?.renk;
+    K.perde(`<div class="bulunan-perde" style="--r:${renk}">
+      <div style="position:relative;display:inline-block"><div class="isin" style="--r:${renk}"></div>${esyaKart(kazanan.id, 1, { islem: false })}</div>
+      <div class="perde-baslik" style="color:${renk}">${esc(KASA_NAD[kazanan.kasaNadirlik]?.ad || '')}</div>
+      <div class="perde-alt">${esc(kazanan.ad)} · ${para(kazanan.deger)}</div>
+      <div style="display:flex;gap:8px;justify-content:center"><button class="btn" data-kapat>Envantere koy</button><button class="btn altin" id="skinSat">Sat (${kisa(kazanan.deger)})</button><button class="btn mor" id="tekrarAc">Bir daha aç</button></div></div>`);
+    $('#skinSat').onclick = async () => { K.perdeKapat(); await komut(`!sat ${kazanan.id} 1`); if (!K.sohbetModu) K.ciz(); };
+    $('#tekrarAc').onclick = () => { K.perdeKapat(); K.ciz(); setTimeout(kasaAc, 100); };
+    $('#kasaKutu')?.classList.remove('acik');
+  }
 
   // şeritte gösterilecek rastgele skin (gerçek oranlara yakın)
   function rastgeleSkin() {

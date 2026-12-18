@@ -81,6 +81,240 @@ window.K = (() => {
   let aktif = null;
   const hafiza = {};
 
+  // ---------- Canlı oyuncu durumu (throwmadeni cevaplarından otomatik dolar) ----------
+  const CANLI_ANAHTAR = 'kazCanliDurum';
+  const olayDinleyiciler = new Set();
+  const sonKomutlar = []; // [{ tip, zaman }]
+  const ESYA_ARAMA_LISTE = [...ESYA.values()].sort((a, b) => norm(b.ad).length - norm(a.ad).length);
+
+  function canliDurumYukle() {
+    try {
+      const h = JSON.parse(localStorage.getItem(CANLI_ANAHTAR) || '{}');
+      return {
+        nakit: Number.isFinite(h.nakit) ? Number(h.nakit) : null,
+        banka: Number.isFinite(h.banka) ? Number(h.banka) : null,
+        kazma: KAZMA[h.kazma] ? h.kazma : 'pasli',
+        bekleme: h.bekleme && typeof h.bekleme === 'object' ? h.bekleme : {},
+        beklemeToplam: h.beklemeToplam && typeof h.beklemeToplam === 'object' ? h.beklemeToplam : {},
+        bulunanlar: Array.isArray(h.bulunanlar) ? h.bulunanlar.slice(0, 12) : [],
+        acilanlar: Array.isArray(h.acilanlar) ? h.acilanlar.slice(0, 12) : [],
+      };
+    } catch {
+      return { nakit: null, banka: null, kazma: 'pasli', bekleme: {}, beklemeToplam: {}, bulunanlar: [], acilanlar: [] };
+    }
+  }
+  const canliDurum = canliDurumYukle();
+  function canliKaydet() {
+    try { localStorage.setItem(CANLI_ANAHTAR, JSON.stringify(canliDurum)); } catch {}
+  }
+  function olayYay(olay) {
+    olayDinleyiciler.forEach(fn => { try { fn(olay); } catch {} });
+  }
+  function olayDinle(fn) {
+    if (typeof fn === 'function') olayDinleyiciler.add(fn);
+    return () => olayDinleyiciler.delete(fn);
+  }
+  function beklemeAyarla(ad, sn, toplam = sn) {
+    const sureSn = Math.max(0, Math.ceil(Number(sn) || 0));
+    if (!sureSn) {
+      delete canliDurum.bekleme[ad];
+    } else {
+      canliDurum.bekleme[ad] = Date.now() + sureSn * 1000;
+      canliDurum.beklemeToplam[ad] = Math.max(sureSn, Math.ceil(Number(toplam) || sureSn));
+    }
+    canliKaydet();
+    aktif?.saniye?.();
+  }
+  function paraCoz(metin) {
+    const m = String(metin || '').match(/₺\s*([\d.,]+)\s*([KMBkmb])?/);
+    if (!m) return null;
+    let ham = m[1];
+    const ek = (m[2] || '').toUpperCase();
+    if (ek) {
+      ham = ham.replace(/\./g, '').replace(',', '.');
+      const v = parseFloat(ham);
+      if (!Number.isFinite(v)) return null;
+      return Math.round(v * (ek === 'B' ? 1e9 : ek === 'M' ? 1e6 : 1e3));
+    }
+    const v = parseInt(ham.replace(/\./g, '').replace(/,.*$/, ''), 10);
+    return Number.isFinite(v) ? v : null;
+  }
+  function sureCoz(metin) {
+    const s = String(metin || '').toLocaleLowerCase('tr-TR');
+    let toplam = 0;
+    const sa = s.match(/(\d+)\s*(?:saat|sa)\b/);
+    const dk = s.match(/(\d+)\s*(?:dakika|dk)\b/);
+    const sn = s.match(/(\d+)\s*(?:saniye|sn)\b/);
+    if (sa) toplam += Number(sa[1]) * 3600;
+    if (dk) toplam += Number(dk[1]) * 60;
+    if (sn) toplam += Number(sn[1]);
+    return toplam;
+  }
+  function komutTipiBul(metin) {
+    const t = normTr(metin);
+    if (/^!kaz\b/.test(t)) return 'kaz';
+    if (/^!kasa\b/.test(t)) return 'kasa';
+    if (/^!(patlat|bonanza|maden)\b/.test(t)) return 'patlat';
+    if (/^!(slot|rulet|yazitura|yt)\b/.test(t)) return 'kumar';
+    if (/^!calis\b/.test(t)) return 'calis';
+    if (/^!uret\b/.test(t)) return 'uret';
+    if (/^!bakiye\b/.test(t)) return 'bakiye';
+    return '';
+  }
+  function komutNotEt(metin) {
+    const tip = komutTipiBul(metin);
+    if (!tip) return;
+    sonKomutlar.unshift({ tip, zaman: Date.now() });
+    if (sonKomutlar.length > 8) sonKomutlar.pop();
+  }
+  function sonTipGetir() {
+    const yeni = sonKomutlar.find(x => Date.now() - x.zaman < 20_000);
+    return yeni ? yeni.tip : '';
+  }
+  function esyaAdiBul(metin, sadeceKasa = false) {
+    const hedef = norm(metin);
+    if (!hedef) return null;
+    for (const e of ESYA_ARAMA_LISTE) {
+      if (sadeceKasa && !e.kasa) continue;
+      const adNorm = norm(e.ad);
+      if (adNorm.length >= 3 && hedef.includes(adNorm)) return e;
+    }
+    return null;
+  }
+  function bakiyeBarGuncelle() {
+    const nEl = $('#hNakit'), bBtn = $('#hBankaBtn'), bEl = $('#hBanka');
+    if (nEl) {
+      if (canliDurum.nakit != null) {
+        nEl.textContent = kisa(canliDurum.nakit);
+        nEl.title = para(canliDurum.nakit);
+      } else {
+        nEl.textContent = '!bakiye';
+      }
+    }
+    if (bBtn && bEl) {
+      if (canliDurum.banka != null) {
+        bBtn.hidden = false;
+        bEl.textContent = kisa(canliDurum.banka);
+        bEl.title = para(canliDurum.banka);
+      } else {
+        bBtn.hidden = true;
+      }
+    }
+  }
+  function botCevabiIsle(msg) {
+    const ben = aktifBenimNick();
+    if (!ben) return;
+    if (normNick(msg.sender) !== BOT_ADI) return;
+    const metin = String(msg.content || '').trim();
+    const mentions = mentionlariBul(metin);
+    if (!mentions.includes(ben)) return;
+
+    const temizMetin = metin.replace(/@\S+\s?/g, '').trim();
+    const tLow = normTr(metin);
+
+    // 1) Bakiye güncellemesi (nakit / banka)
+    const nakitEsles = metin.match(/nakit[^₺\n]{0,16}(₺\s*[\d.,]+\s*[KMBkmb]?)/i);
+    const bankaEsles = metin.match(/banka[^₺\n]{0,16}(₺\s*[\d.,]+\s*[KMBkmb]?)/i);
+    let bakiyeDegisti = false;
+    if (nakitEsles) {
+      const v = paraCoz(nakitEsles[1]);
+      if (v != null) { canliDurum.nakit = v; bakiyeDegisti = true; }
+    }
+    if (bankaEsles) {
+      const v = paraCoz(bankaEsles[1]);
+      if (v != null) { canliDurum.banka = v; bakiyeDegisti = true; }
+    }
+    if (bakiyeDegisti) {
+      canliKaydet();
+      bakiyeBarGuncelle();
+      $('.para-hap.nakit')?.classList.add('zip');
+      setTimeout(() => $('.para-hap.nakit')?.classList.remove('zip'), 550);
+    }
+
+    // 2) Kazma yükseltme algıla
+    if (/aldi|aldin|satin al/i.test(tLow)) {
+      for (const kz of V.KAZMALAR) {
+        if (norm(metin).includes(norm(kz.ad))) {
+          canliDurum.kazma = kz.id;
+          canliKaydet();
+          tost(`⛏️ Kazman güncellendi: ${kz.ad} (${kz.bekleme} sn)`, 'iyi');
+          break;
+        }
+      }
+    }
+
+    // 3) Bekleme (cooldown) uyarısı
+    if (/(bekle|sonra)\b/.test(tLow) && /(\d+\s*(?:sa|dk|sn|saniye|dakika|saat))/.test(tLow)) {
+      const kSn = sureCoz(tLow);
+      if (kSn > 0) {
+        let tip = sonTipGetir();
+        if (/kaz/.test(tLow)) tip = 'kaz';
+        else if (/kasa/.test(tLow)) tip = 'kasa';
+        else if (/patlat|spin/.test(tLow)) tip = 'patlat';
+        else if (/slot|rulet|yazi|tura|oyun/.test(tLow)) tip = 'kumar';
+        else if (/mesai|calis/.test(tLow)) tip = 'calis';
+        else if (/uret/.test(tLow)) tip = 'uret';
+        if (tip) {
+          const varsayilanTop = tip === 'kaz' ? (KAZMA[canliDurum.kazma]?.bekleme || 20)
+            : tip === 'kasa' ? (V.KASA?.bekleme || 30)
+            : tip === 'patlat' ? (V.KUMAR?.patlat?.bekleme || 60)
+            : tip === 'kumar' ? (V.KUMAR?.bekleme || 10)
+            : tip === 'calis' ? ((V.MESLEK?.mesaiBekleme || 10) * 60)
+            : kSn;
+          beklemeAyarla(tip, kSn, Math.max(varsayilanTop, kSn));
+        }
+        tost(`⏳ ${temizMetin}`, 'kotu', 3200);
+        return;
+      }
+    }
+
+    // 4) Maden kazı sonucu: "⛏️ @Nick ... buldu! (Yaygın, ₺4.000)"
+    if (tLow.includes('buldu')) {
+      const e = esyaAdiBul(metin, false);
+      const top = KAZMA[canliDurum.kazma]?.bekleme || 20;
+      beklemeAyarla('kaz', top, top);
+      if (e) {
+        canliDurum.bulunanlar.unshift(e.id);
+        if (canliDurum.bulunanlar.length > 12) canliDurum.bulunanlar.length = 12;
+        canliKaydet();
+        olayYay({ tip: 'kaz', esya: e.id, cevap: [metin] });
+      } else {
+        tost(temizMetin, 'iyi', 3200);
+      }
+      return;
+    }
+
+    // 5) Kasa sonucu
+    if (sonTipGetir() === 'kasa' || /kasa|cikti|skin/i.test(tLow)) {
+      const sk = esyaAdiBul(metin, true);
+      if (sk) {
+        const top = V.KASA?.bekleme || 30;
+        beklemeAyarla('kasa', top, top);
+        canliDurum.acilanlar.unshift(sk.id);
+        if (canliDurum.acilanlar.length > 12) canliDurum.acilanlar.length = 12;
+        canliKaydet();
+        olayYay({ tip: 'kasa', esya: sk.id, cevap: [metin] });
+        return;
+      }
+    }
+
+    // 6) Kumar / patlatma / mesai cooldown başlatma + bildirim
+    const tip = sonTipGetir();
+    if (/slot|rulet|yazi|tura/.test(tLow) || tip === 'kumar') {
+      beklemeAyarla('kumar', V.KUMAR?.bekleme || 10, V.KUMAR?.bekleme || 10);
+    } else if (/patlat|bedava spin/.test(tLow) || tip === 'patlat') {
+      beklemeAyarla('patlat', V.KUMAR?.patlat?.bekleme || 60, V.KUMAR?.patlat?.bekleme || 60);
+    } else if (/mesai|maas/.test(tLow) || tip === 'calis') {
+      const s = (V.MESLEK?.mesaiBekleme || 10) * 60;
+      beklemeAyarla('calis', s, s);
+    }
+
+    if (temizMetin) {
+      const kotuMu = /kaybetti|yetmiyor|yok\b|olmali|lazim|hata|gecersiz/i.test(tLow);
+      tost(temizMetin.slice(0, 180), kotuMu ? 'kotu' : 'iyi', 3200);
+    }
+  }
+
   async function api() {
     return { kod: 200, sohbet: true };
   }
@@ -486,7 +720,7 @@ window.K = (() => {
     const rozetHtml = Array.isArray(msg.badges) && !botEtiket
       ? msg.badges.slice(0, 2).map(b => ROZET_IKON[b] ? `<span class="tc-rozet" title="${ROZET_IKON[b][1]}">${ROZET_IKON[b][0]}</span>` : '').join('')
       : '';
-    d.innerHTML = `${ss ? `<span class="tc-saat">${ss}</span>` : ''}${botEtiket}${rozetHtml}<span class="tc-ad" style="color:${esc(renk)}">${esc(msg.sender)}:</span><span class="tc-icerik">${icerikHtml(msg.content)}</span>`;
+    d.innerHTML = `${ss ? `<span class="tc-saat">${ss}</span> ` : ''}${botEtiket ? botEtiket + ' ' : ''}${rozetHtml}<span class="tc-ad" style="color:${esc(renk)}">${esc(msg.sender)}:</span> <span class="tc-icerik">${icerikHtml(msg.content)}</span>`;
     return d;
   }
 
@@ -519,6 +753,12 @@ window.K = (() => {
   }
 
   function tcMesajEkle(msg) {
+    // Kendi gönderdiğimiz komutları (sohbetten yazılanlar dahil) ve throwmadeni cevaplarını takip et
+    const ben = aktifBenimNick();
+    if (ben && normNick(msg.sender) === ben && String(msg.content || '').trim().startsWith('!')) {
+      komutNotEt(msg.content);
+    }
+    botCevabiIsle(msg);
     tcDurum.mesajlar.push(msg);
     if (tcDurum.mesajlar.length > 250) tcDurum.mesajlar.shift();
     const kutu = $('#tcMesajlar');
@@ -992,6 +1232,7 @@ window.K = (() => {
     if (gonderiyor) { tost('Bir saniye… ⏳'); return null; }
     gonderiyor = true;
     const kanal = kanalTemiz(sohbetAyar.kanal);
+    komutNotEt(metin);
     sonKomutGoster(metin);
     telsiz(`› ${metin}`, 'ben');
     try {
@@ -1090,6 +1331,7 @@ window.K = (() => {
     if (ka) ka.textContent = kullanici;
     const ks = $('#kimSira');
     if (ks) ks.hidden = true;
+    bakiyeBarGuncelle();
     telsizKanalDoldur();
     iframeGuncelle();
   }
@@ -1178,8 +1420,33 @@ window.K = (() => {
     };
   }
 
-  const O = () => D.ben?.oyuncu || { nakit: 0, banka: 0, envanter: {}, koleksiyon: [], kazma: 'pasli', etki: {}, bakkal: {}, kidem: {}, meslek: 'isci', diplomalar: ['isci'] };
-  const kalan = () => 0;
+  const O = () => ({
+    nakit: canliDurum.nakit ?? 0,
+    banka: canliDurum.banka ?? 0,
+    envanter: {},
+    koleksiyon: [],
+    kazma: canliDurum.kazma || 'pasli',
+    etki: {},
+    bakkal: {},
+    kidem: {},
+    meslek: 'isci',
+    diplomalar: ['isci'],
+    bulunanlar: canliDurum.bulunanlar || [],
+    acilanlar: canliDurum.acilanlar || [],
+    bekleme: {
+      kazToplam: canliDurum.beklemeToplam?.kaz || (KAZMA[canliDurum.kazma] || KAZMA.pasli).bekleme,
+    },
+  });
+  const kalan = ad => {
+    const bitis = Number(canliDurum.bekleme?.[ad] || 0);
+    if (!bitis) return 0;
+    const sn = Math.ceil((bitis - Date.now()) / 1000);
+    if (sn <= 0) {
+      delete canliDurum.bekleme[ad];
+      return 0;
+    }
+    return sn;
+  };
   async function yenile() { ustBilgiGuncelle(); }
   async function genelYenile() { return D.genel; }
 
@@ -1356,6 +1623,7 @@ window.K = (() => {
       tost(ok ? `📋 Kopyalandı: ${sonKomut}` : sonKomut, ok ? 'iyi' : 'kotu', 2000);
     });
     $('#hBakiyeBtn')?.addEventListener('click', () => komut('!bakiye'));
+    $('#hBankaBtn')?.addEventListener('click', () => komut('!bakiye'));
     $('#telsizKanal')?.addEventListener('change', e => {
       sohbetAyar.kanal = kanalTemiz(e.target.value);
       ayarKaydet();
@@ -1423,7 +1691,7 @@ window.K = (() => {
 
   return { V, $, $$, esc, para, kisa, sure, bekle, norm, ESYA, NAD, KASA_NAD, KAZMA, esyaRenk, esyaNad, D, O, kalan, api, gorsel, esyaGorsel,
     tost, telsiz, perde, perdeKapat, onayla, komut, sekme, ciz, bas, esyaKart, miktarAlan, miktar, hafiza, genelYenile, yenile, basla,
-    sohbetModu, sohbetAyar, sohbetAyarAc, filtreAyarAc, mesajDegerlendir, icerikHtml, emotePanelDegistir, sohbetPencereAc, panelModAyarla, yayinDegistir, yayinYuzenDegistir, yayinKaplaDegistir, kopyala, sunucuDurum,
+    sohbetModu, sohbetAyar, sohbetAyarAc, filtreAyarAc, mesajDegerlendir, botCevabiIsle, olayDinle, beklemeAyarla, icerikHtml, emotePanelDegistir, sohbetPencereAc, panelModAyarla, yayinDegistir, yayinYuzenDegistir, yayinKaplaDegistir, kopyala, sunucuDurum,
     get KANAL_LISTESI() { return KANAL_LISTESI; },
     get aktif() { return aktif; } };
 })();

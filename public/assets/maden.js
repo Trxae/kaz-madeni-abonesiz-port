@@ -1,8 +1,22 @@
 // ⛏️ MADEN: kazı sahnesi, madenci animasyonu, bulunan eşyanın açılışı
 (() => {
   const { V, $, esc, para, kisa, sure, bekle, ESYA, NAD, KAZMA, esyaRenk, esyaNad, O, kalan, komut, esyaKart, esyaGorsel } = K;
-  const bulunanlar = [];   // bu oturumda bulunanlar (en yeni başta)
+  const bulunanlar = Array.isArray(O().bulunanlar) ? [...O().bulunanlar] : [];   // son bulunanlar (en yeni başta)
   let kaziyor = false;
+
+  // Sohbet modunda throwmadeni'den gelen !kaz cevaplarını yakala: animasyon + kart + açılış perdesi
+  K.olayDinle?.(olay => {
+    if (olay?.tip !== 'kaz' || !olay.esya) return;
+    const e = ESYA.get(olay.esya); if (!e) return;
+    bulunanlar.unshift(olay.esya);
+    if (bulunanlar.length > 12) bulunanlar.length = 12;
+    const sira = NAD[e.nadirlik]?.sira || 0;
+    if (sira >= 3 && K.aktif?.ad === 'maden') acilis(e, olay.cevap);
+    else K.tost(`${e.emoji} ${e.ad} buldun! (${esyaNad(e)}, ${para(e.deger)})`, 'iyi');
+    const sb = $('#sonBulunan');
+    if (sb) sb.innerHTML = bulunanlar.slice(0, 8).map(id => esyaKart(id, 1, { islem: false })).join('');
+    if (K.aktif?.ad === 'maden') K.aktif.saniye?.();
+  });
 
   function etkiler() {
     const o = O(), s = Date.now(), l = [];
@@ -177,7 +191,7 @@
       <div style="display:flex;gap:8px;justify-content:center"><button class="btn" data-kapat>Sakla</button><button class="btn altin" data-sat-perde="${e.id}">Sat (${para(e.deger)})</button></div>
     </div>`);
     const b = document.querySelector('[data-sat-perde]');
-    if (b) b.onclick = async () => { K.perdeKapat(); await komut(`!sat ${e.id} 1`); K.ciz(); };
+    if (b) b.onclick = async () => { K.perdeKapat(); await komut(`!sat ${e.id} 1`); if (!K.sohbetModu) K.ciz(); };
   }
 
   document.addEventListener('keydown', e => {
