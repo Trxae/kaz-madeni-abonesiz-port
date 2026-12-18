@@ -120,6 +120,43 @@ window.K = (() => {
     if (typeof fn === 'function') olayDinleyiciler.add(fn);
     return () => olayDinleyiciler.delete(fn);
   }
+  function varsayilanCooldown(tip) {
+    if (tip === 'kaz') return (KAZMA[canliDurum.kazma] || KAZMA.pasli).bekleme || 20;
+    if (tip === 'uret') return (V.CIFTLIK?.uret?.beklemeDk || 3) * 60;
+    if (tip === 'calis') return (V.MESLEK?.mesaiBekleme || 10) * 60;
+    if (tip === 'kasa') return V.KASA?.bekleme || 30;
+    if (tip === 'patlat') return V.KUMAR?.patlat?.bekleme || 60;
+    if (tip === 'kumar') return V.KUMAR?.bekleme || 10;
+    return 0;
+  }
+  function iyimserCooldownBaslat(tip) {
+    const vars = varsayilanCooldown(tip);
+    if (!vars) return;
+    if (sonKomutlar[0]?.tip !== tip) {
+      sonKomutlar.unshift({ tip, zaman: Date.now() });
+      if (sonKomutlar.length > 8) sonKomutlar.pop();
+    }
+    if (kalan(tip) <= 0) {
+      beklemeAyarla(tip, vars, vars);
+    }
+  }
+  function cooldownBasariDogrula(tip) {
+    const vars = varsayilanCooldown(tip);
+    if (!vars) return;
+    // İyimser cooldown zaten çalışıyorsa geriye zıplatma; sadece hiç başlamadıysa başlat
+    if (kalan(tip) <= 0) {
+      beklemeAyarla(tip, vars, vars);
+    }
+  }
+  function cooldownRubberband(tip, botSn) {
+    if (!tip || botSn <= 0) return;
+    const vars = varsayilanCooldown(tip) || botSn;
+    const mevcut = kalan(tip);
+    // Botun söylediği kesin süreye hemen otur (özellikle daha düşükse rubberband gibi aşağı çek)
+    if (mevcut !== botSn) {
+      beklemeAyarla(tip, botSn, Math.max(vars, botSn));
+    }
+  }
   function beklemeAyarla(ad, sn, toplam = sn) {
     const sureSn = Math.max(0, Math.ceil(Number(sn) || 0));
     if (!sureSn) {
@@ -339,26 +376,18 @@ window.K = (() => {
       }
     }
 
-    // 3) Bekleme (cooldown) uyarısı
-    if (/(bekle|sonra)\b/.test(tLow) && /(\d+\s*(?:sa|dk|sn|saniye|dakika|saat))/.test(tLow)) {
+    // 3) Bekleme / dinleniyor (cooldown) uyarısı — rubberband ile botun kesin süresine otur
+    if (/(bekle|sonra|dinleniyor)\b/.test(tLow) && /(\d+\s*(?:sa|dk|sn|saniye|dakika|saat))/.test(tLow)) {
       const kSn = sureCoz(tLow);
       if (kSn > 0) {
         let tip = sonTipGetir();
-        if (/kaz/.test(tLow)) tip = 'kaz';
-        else if (/kasa/.test(tLow)) tip = 'kasa';
+        if (/!?\buret|ciftlik/.test(tLow)) tip = 'uret';
+        else if (/!?\bkaz/.test(tLow)) tip = 'kaz';
+        else if (/!?\bkasa/.test(tLow)) tip = 'kasa';
         else if (/patlat|spin/.test(tLow)) tip = 'patlat';
         else if (/slot|rulet|yazi|tura|oyun/.test(tLow)) tip = 'kumar';
         else if (/mesai|calis/.test(tLow)) tip = 'calis';
-        else if (/uret/.test(tLow)) tip = 'uret';
-        if (tip) {
-          const varsayilanTop = tip === 'kaz' ? (KAZMA[canliDurum.kazma]?.bekleme || 20)
-            : tip === 'kasa' ? (V.KASA?.bekleme || 30)
-            : tip === 'patlat' ? (V.KUMAR?.patlat?.bekleme || 60)
-            : tip === 'kumar' ? (V.KUMAR?.bekleme || 10)
-            : tip === 'calis' ? ((V.MESLEK?.mesaiBekleme || 10) * 60)
-            : kSn;
-          beklemeAyarla(tip, kSn, Math.max(varsayilanTop, kSn));
-        }
+        if (tip) cooldownRubberband(tip, kSn);
         tost(`⏳ ${temizMetin}`, 'kotu', 3200);
         return;
       }
@@ -367,8 +396,7 @@ window.K = (() => {
     // 4) Maden kazı sonucu: "⛏️ @Nick ... buldu! (Yaygın, ₺4.000)"
     if (tLow.includes('buldu')) {
       const e = esyaAdiBul(metin, false);
-      const top = KAZMA[canliDurum.kazma]?.bekleme || 20;
-      beklemeAyarla('kaz', top, top);
+      cooldownBasariDogrula('kaz');
       if (e) {
         canliDurum.bulunanlar.unshift(e.id);
         if (canliDurum.bulunanlar.length > 12) canliDurum.bulunanlar.length = 12;
@@ -380,12 +408,18 @@ window.K = (() => {
       return;
     }
 
-    // 5) Kasa sonucu
+    // 5) Çiftlik üretim sonucu: "⚙️ @Trxae (@Sh1lds) üretti: 🥛+37 🥚+1625 ..."
+    if (/\buretti\b/.test(tLow)) {
+      cooldownBasariDogrula('uret');
+      tost(temizMetin.slice(0, 180), 'iyi', 3600);
+      return;
+    }
+
+    // 6) Kasa sonucu
     if (sonTipGetir() === 'kasa' || /kasa|cikti|skin/i.test(tLow)) {
       const sk = esyaAdiBul(metin, true);
       if (sk) {
-        const top = V.KASA?.bekleme || 30;
-        beklemeAyarla('kasa', top, top);
+        cooldownBasariDogrula('kasa');
         canliDurum.acilanlar.unshift(sk.id);
         if (canliDurum.acilanlar.length > 12) canliDurum.acilanlar.length = 12;
         canliKaydet();
@@ -394,15 +428,17 @@ window.K = (() => {
       }
     }
 
-    // 6) Kumar / patlatma / mesai cooldown başlatma + bildirim
+    // 7) Hata / ret cevabında iyimser cooldown'ı geri al; başarıda doğrula
     const tip = sonTipGetir();
-    if (/slot|rulet|yazi|tura/.test(tLow) || tip === 'kumar') {
-      beklemeAyarla('kumar', V.KUMAR?.bekleme || 10, V.KUMAR?.bekleme || 10);
+    const sertRet = /yetmiyor|ciftligin yok|en az|kullanim:|yayin yok|para yetmiyor|bulunamadi/i.test(tLow);
+    if (sertRet && tip && ['kaz', 'uret', 'calis', 'kasa', 'patlat', 'kumar'].includes(tip)) {
+      beklemeAyarla(tip, 0);
+    } else if (/slot|rulet|yazi|tura/.test(tLow) || tip === 'kumar') {
+      cooldownBasariDogrula('kumar');
     } else if (/patlat|bedava spin/.test(tLow) || tip === 'patlat') {
-      beklemeAyarla('patlat', V.KUMAR?.patlat?.bekleme || 60, V.KUMAR?.patlat?.bekleme || 60);
+      cooldownBasariDogrula('patlat');
     } else if (/mesai|maas/.test(tLow) || tip === 'calis') {
-      const s = (V.MESLEK?.mesaiBekleme || 10) * 60;
-      beklemeAyarla('calis', s, s);
+      cooldownBasariDogrula('calis');
     }
 
     if (temizMetin) {
@@ -977,6 +1013,7 @@ window.K = (() => {
     const ben = aktifBenimNick();
     if (ben && normNick(msg.sender) === ben && String(msg.content || '').trim().startsWith('!')) {
       komutNotEt(msg.content);
+      iyimserCooldownBaslat(komutTipiBul(msg.content));
     }
     botCevabiIsle(msg);
     tcDurum.mesajlar.push(msg);
@@ -1461,6 +1498,7 @@ window.K = (() => {
         try {
           const sonuc = await sunucuChatGonder(kanal, metin);
           if (sonuc.ok) {
+            iyimserCooldownBaslat(komutTipiBul(metin));
             const mesaj = `✅ @${kanal} sohbetine gönderildi: ${metin}`;
             telsiz(mesaj, 'iyi');
             if (!sessiz && !tostYok) tost(mesaj, 'iyi');
@@ -1485,6 +1523,7 @@ window.K = (() => {
         try {
           const sonuc = await kickApiMesajGonder(metin);
           if (sonuc.ok) {
+            iyimserCooldownBaslat(komutTipiBul(metin));
             const mesaj = `✅ @${kanal} sohbetine gönderildi: ${metin}`;
             telsiz(mesaj, 'iyi');
             if (!sessiz && !tostYok) tost(mesaj, 'iyi');
@@ -1925,7 +1964,7 @@ window.K = (() => {
 
   return { V, $, $$, esc, para, kisa, sure, bekle, norm, ESYA, NAD, KASA_NAD, KAZMA, esyaRenk, esyaNad, D, O, kalan, api, gorsel, esyaGorsel,
     tost, telsiz, perde, perdeKapat, onayla, komut, sekme, ciz, bas, esyaKart, miktarAlan, miktar, hafiza, genelYenile, yenile, basla,
-    sohbetModu, sohbetAyar, sohbetAyarAc, filtreAyarAc, mesajDegerlendir, botCevabiIsle, olayDinle, beklemeAyarla, cooldownKontrol, cooldownBildir, icerikHtml, emotePanelDegistir, sohbetPencereAc, panelModAyarla, yayinDegistir, yayinYuzenDegistir, yayinKaplaDegistir, hizliBarYuzenDegistir, hizliBarGuncelle, kopyala, sunucuDurum,
+    sohbetModu, sohbetAyar, sohbetAyarAc, filtreAyarAc, mesajDegerlendir, botCevabiIsle, olayDinle, beklemeAyarla, iyimserCooldownBaslat, varsayilanCooldown, cooldownKontrol, cooldownBildir, icerikHtml, emotePanelDegistir, sohbetPencereAc, panelModAyarla, yayinDegistir, yayinYuzenDegistir, yayinKaplaDegistir, hizliBarYuzenDegistir, hizliBarGuncelle, kopyala, sunucuDurum,
     get KANAL_LISTESI() { return KANAL_LISTESI; },
     get aktif() { return aktif; } };
 })();
