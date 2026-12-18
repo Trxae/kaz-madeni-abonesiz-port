@@ -2,7 +2,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 
-module.exports = function chatFixture() {
+module.exports = function chatFixture(overrides = {}) {
 const els = new Map();
 function makeEl(id) {
   const attrs = {};
@@ -64,6 +64,7 @@ const sandbox = {
   requestAnimationFrame: cb => cb(), cancelAnimationFrame: () => {},
   console, URLSearchParams, encodeURIComponent, Date, Math, Object, Map, Set, Array, String, Number, Boolean, JSON, Promise, RegExp, Error,
 };
+Object.assign(sandbox, overrides);
 sandbox.window.document = sandbox.document;
 vm.createContext(sandbox);
 vm.runInContext(fs.readFileSync('public/assets/veri.js', 'utf8'), sandbox);

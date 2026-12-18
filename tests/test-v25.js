@@ -1,0 +1,27 @@
+const vm=require('node:vm'), fs=require('node:fs'), assert=require('node:assert/strict');
+const {K,getEl}=require('./chat-fixture')();
+(async()=>{
+  await K.basla();
+  let farm;
+  const ctx=vm.createContext({K:{...K,sekme:(key,tab)=>{if(key==='ciftlik')farm=tab}},window:{},document:{},matchMedia:()=>({matches:false}),setInterval(){},clearInterval(){}});
+  for(const f of ['assets/sahneler','beta-assets/ciftlik']) vm.runInContext(fs.readFileSync('public/'+f+'.js','utf8'),ctx);
+  const el=getEl('#sahne');
+  await farm.ciz(el);
+  assert.match(el.innerHTML,/Çiftlik kur/);
+  K.botCevabiIsle({sender:'throwmadeni',content:'⚙️ @Trxae (@Sh1lds) üretti: 🥛+37 🥚+2600 🐣+8 🧈+7 ≈₺3.225.000 · !deposat'});
+  await farm.ciz(el);
+  assert.doesNotMatch(el.innerHTML,/Çiftlik kur/);
+  assert.match(el.innerHTML,/@Sh1lds/);
+  assert.match(el.innerHTML,/🥚\+2600/);
+  const svg=getEl('#ciftlikCizim').innerHTML;
+  assert.match(svg,/@Trxae/);
+  assert.match(svg,/Möö/);
+  assert(!svg.includes('NaN'));
+  const panel=getEl('#emotePanel');
+  panel.dataset={aktar:JSON.stringify([{id:'987',name:'Good'},{id:'no',name:'Invalid'}])};
+  panel['on_kaz-aktar']();
+  assert.equal(panel.dataset.aktarmaSayisi,'1');
+  K.emotePanelDegistir(true);
+  assert.match(getEl('#emoteIzgara').innerHTML,/987/);
+  console.log('Farm and import OK');
+})().catch(e=>{console.error(e);process.exit(1)});

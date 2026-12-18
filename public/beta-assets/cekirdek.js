@@ -390,15 +390,36 @@ window.K = (() => {
     return roller.get(key);
   }
   const elemanMi = () => ['evet','tespit'].includes(rolOku());
+  const uretimler = new Map();
+  const uretimKey = () => 'kaz.uretim.' + aktifBenimNick();
+  function sonUretim() {
+    const key = uretimKey();
+    if (!uretimler.has(key)) {
+      try { uretimler.set(key, JSON.parse(localStorage.getItem(key))); } catch {}
+    }
+    return uretimler.get(key);
+  }
+  function uretimKaydet(metin) {
+    const m = metin.match(/@([\w-]+)\s+\(@([\w-]+)\)\s+üretti:\s*([^·\n]+)/iu);
+    if (!m || normNick(m[1]) !== aktifBenimNick() || normNick(m[2]) === aktifBenimNick()) return;
+    const veri = { ad:m[1], sahip:m[2], urun:m[3].trim(), zaman:Date.now() };
+    uretimler.set(uretimKey(),veri);
+    try { localStorage.setItem(uretimKey(),JSON.stringify(veri)); } catch {}
+  }
   function rolYaz(rol) {
     const key = rolAnahtar();
     roller.set(key, rol);
+    if (rol === 'oto' || rol === 'hayir') {
+      uretimler.delete(uretimKey());
+      try { localStorage.removeItem(uretimKey()); } catch {}
+    }
     try { localStorage.setItem(key, rol); } catch {}
     if (elemanMi()) {
       $('[data-cd-toast="calis"]')?.remove();
       beklemeAyarla('calis', 0);
     }
     hizliBarGuncelle();
+    if (aktif?.ad === 'ciftlik') ciz();
   }
   function hizliGonder(metin) {
     const ad = komutTipiBul(metin);
@@ -443,7 +464,47 @@ window.K = (() => {
     return ac;
   }
 
+  const siralamalar = new Map(), zenginIstegi = new Map();
+  const siraKey = () => 'kaz.zengin.' + kanalTemiz(sohbetAyar.kanal) + '.' + (aktifBenimNick() || 'misafir');
+  function zenginDurum() {
+    const key = siraKey();
+    if (!siralamalar.has(key)) {
+      let veri;
+      try { veri = JSON.parse(localStorage.getItem(key)); } catch {}
+      siralamalar.set(key, Array.isArray(veri?.liste) ? veri : { liste:[], pasif:true });
+    }
+    return siralamalar.get(key);
+  }
+  function zenginKaydet() {
+    try { localStorage.setItem(siraKey(), JSON.stringify(zenginDurum())); } catch {}
+    if (aktif?.ad === 'zenginler') ciz();
+  }
+  function zenginTakip(acik) {
+    zenginDurum().pasif = acik;
+    zenginKaydet();
+  }
+  function zenginYanit(msg) {
+    if (msg.kanal && msg.kanal !== kanalTemiz(sohbetAyar.kanal)) return false;
+    const metin = String(msg.content || '').trim();
+    if (!/^(?:🏆\s*)?(?:en\s+)?zenginler\s*:/iu.test(metin)) return false;
+    const d = zenginDurum();
+    if (!d.pasif && !(zenginIstegi.get(siraKey()) > Date.now())) return true;
+    const liste = [];
+    for (const m of metin.matchAll(/(\d+)[.)]\s*@?([\w-]+)\s+(₺\s*[\d.,]+\s*[KMB]?)/gi)) {
+      const servet = paraCoz(m[3]);
+      if (Number(m[1]) !== liste.length+1 || servet == null) return true;
+      liste.push({ad:m[2],servet});
+    }
+    if (liste.length) {
+      zenginIstegi.delete(siraKey());
+      d.liste = liste;
+      d.zaman = Date.now();
+      zenginKaydet();
+    }
+    return true;
+  }
   function botCevabiIsle(msg) {
+    if (normNick(msg.sender) === BOT_ADI && zenginYanit(msg)) return;
     if (normNick(msg.sender) === BOT_ADI && /^(⚽|📣|🏁)/u.test(msg.content || '')) {
       olayYay({ tip: 'ligDuyuru', kanal: msg.kanal || sohbetAyar.kanal, metin: msg.content, tarih: msg.createdAt });
     }
@@ -554,6 +615,10 @@ window.K = (() => {
 
     // 5) Çiftlik üretim sonucu: "⚙️ @Trxae (@Sh1lds) üretti: 🥛+37 🥚+1625 ..."
     if (/\buretti\b/.test(tLow)) {
+      if (mentions[0] === ben && elemanMi()) {
+        uretimKaydet(metin);
+        if (aktif?.ad === 'ciftlik') ciz();
+      }
       cooldownBasariDogrula('uret');
       tost(temizMetin.slice(0, 180), 'iyi', 3600);
       return;
@@ -672,6 +737,14 @@ window.K = (() => {
     $('#kickPlayerFrame')?.contentWindow?.postMessage({tip:'kaz-canli-ayar', acik:sohbetAyar.canliHiz !== false}, oynaticiKoken);
   }
   function yayinKontrolleri() {
+    $('#yayinMini')?.addEventListener('click', () => {
+      const w = window.open('about:blank','_blank','popup,width=920,height=650,resizable=yes,scrollbars=yes');
+      if (!w) return tost('Mini pencere için açılır pencerelere izin ver.', 'kotu');
+      w.opener = null;
+      w.location.replace('https://kick.com/' + encodeURIComponent(kanalTemiz(sohbetAyar.kanal)));
+      yayinDegistir(false);
+      tost('Kick ayrı pencerede açıldı. Buraya dönmek için 📺 düğmesini kullan.', 'iyi');
+    });
     const cerceve = $('#kickPlayerFrame'), dugme = $('#yayinHiz');
     $('#yayinKaynak')?.addEventListener('click', () => {
       window.open('https://kick.com/' + encodeURIComponent(kanalTemiz(sohbetAyar.kanal)), '_blank', 'noopener,noreferrer');
@@ -1057,6 +1130,34 @@ window.K = (() => {
     }
   }
 
+  function koleksiyonOku() {
+    try {
+      const l = JSON.parse(localStorage.getItem('kaz.koleksiyon.' + aktifBenimNick()));
+      return Array.isArray(l) ? l.filter(emoteGecerli) : [];
+    } catch { return []; }
+  }
+  function emoteGecerli(e) {
+    return typeof e?.id === 'string' && /^\d{1,15}$/.test(e.id) &&
+      typeof e.name === 'string' && /^[\p{L}\p{N}_.+-]{1,80}$/u.test(e.name);
+  }
+  function koleksiyonBagla() {
+    const panel = $('#emotePanel');
+    panel?.addEventListener('kaz-aktar', () => {
+      if (!aktifBenimNick() || !D.ben) return;
+      try {
+        const gelen = JSON.parse(panel.dataset.aktar).filter(emoteGecerli);
+        if (!gelen.length) return;
+        const tum = [...new Map([...gelen,...koleksiyonOku()].map(e=>[e.id,e])).values()].slice(0,1000);
+        localStorage.setItem('kaz.koleksiyon.' + aktifBenimNick(), JSON.stringify(tum));
+        panel.dataset.aktarmaSayisi = String(gelen.length);
+        emoteDepo.aktifGrup = 'koleksiyon';
+        emoteDepo.ara = '';
+        $('#emoteAra').value = '';
+        emotePanelCiz();
+        tost('Koleksiyon güncellendi · ' + tum.length + ' emote', 'iyi');
+      } catch { tost('Koleksiyon kaydedilemedi.', 'kotu'); }
+    });
+  }
   const sonEmoteler = new Map();
   function emoteGecmisi(metin = '') {
     const key = 'kaz.emote.1.' + (aktifBenimNick() || 'misafir');
@@ -1158,7 +1259,8 @@ window.K = (() => {
 
     const bilinen = new Set(emoteDepo.groups.flatMap(g => g.emotes.map(e => String(e.id))));
     const kayit = sonEmoteler.get('kaz.emote.1.' + (aktifBenimNick() || 'misafir')) || [];
-    const kisisel = kayit.filter(e => !bilinen.has(String(e.id)));
+    const aktarilan = koleksiyonOku();
+    const kisisel = [...aktarilan, ...kayit.filter(e => !bilinen.has(String(e.id)) && !aktarilan.some(a=>a.id===e.id))];
     const gruplar = [...emoteDepo.groups, {key:'koleksiyon', label:'Collectibles', emotes:kisisel}];
     sekmelerEl.innerHTML = gruplar.map(g =>
       `<button type="button" class="emote-sekme${g.key === emoteDepo.aktifGrup ? ' aktif' : ''}" data-ek="${esc(g.key)}">${esc(g.label)}</button>`
@@ -1175,20 +1277,19 @@ window.K = (() => {
       liste = (gruplar.find(g => g.key === emoteDepo.aktifGrup) || gruplar[0])?.emotes || [];
     }
 
-    if (!ara && emoteDepo.aktifGrup === 'koleksiyon') {
-      const not = 'Katalog dışındaki kendi emotelerin. Aynı kanalı burada açık tutup Kick’te bir koleksiyon emotesi gönder.';
-      if (!liste.length) { izgara.innerHTML = '<div class="emote-bos">' + not + '</div>'; return; }
-    }
+    const koleksiyon = !ara && emoteDepo.aktifGrup === 'koleksiyon';
+    const rehber = `<div class="emote-bos" style="padding:6px">
+      ${aktarilan.length ? aktarilan.length + ' emote aktarıldı. ' : ''}<a href="/kaz-kick.zip" download>Kick Köprüsü’nü indir</a>
+      <details ${kisisel.length ? '' : 'open'}><summary>Nasıl aktarırım?</summary>ZIP’i aç. Brave veya Chrome → Uzantılar → Geliştirici modu → Paketlenmemiş öğe yükle. Klasörü seçip Beta’yı yenile. Kick kanalında eklentiye tıkla, Koleksiyon Parçaları’nı açıp Beta’ya aktar. Diğer kanallarda kullandığın emoteler de listelenebilir.</details></div>`;
+    if (koleksiyon && !liste.length) { izgara.innerHTML = rehber; return; }
     if (!liste.length) {
       izgara.innerHTML = '<div class="emote-bos">Eşleşen emote yok.</div>';
       return;
     }
-    izgara.innerHTML = liste.slice(0, 120).map(e =>
+    izgara.innerHTML = liste.slice(0, koleksiyon ? 1000 : 120).map(e =>
       `<button type="button" class="emote-hucre${e.sub ? ' sub' : ''}" data-eid="${e.id}" data-ename="${esc(e.name)}" title="${esc(e.name)}${e.sub ? ' (abone)' : ''}"><img src="${emoteUrl(e.id)}" alt="${esc(e.name)}" loading="lazy" decoding="async"></button>`
     ).join('');
-    if (!ara && emoteDepo.aktifGrup === 'koleksiyon') {
-      izgara.insertAdjacentHTML('afterbegin','<div class="emote-bos">Kendi mesajlarındaki katalog dışı emoteler. Diğer kanal emoteleri de görünebilir.</div>');
-    }
+    if (koleksiyon) izgara.insertAdjacentHTML('afterbegin',rehber);
     $$('[data-eid]', izgara).forEach(b => {
       b.onclick = () => emoteEkle({ id: Number(b.dataset.eid), name: b.dataset.ename });
     });
@@ -1290,10 +1391,32 @@ window.K = (() => {
     if (gz) gz.textContent = tcDurum.gizli > 0 ? `${tcDurum.gizli} gizli` : '';
   }
 
+  function gecmisKey(kanal) {
+    return 'kaz.chat.20.' + kanal + '.' + (aktifBenimNick() || 'misafir');
+  }
+  function gecmisOku(key) {
+    try {
+      const l = JSON.parse(sessionStorage.getItem(key));
+      if (Array.isArray(l)) return l.filter(m => typeof m?.sender === 'string' && typeof m.content === 'string').slice(-20);
+    } catch {}
+    return [];
+  }
+  function gecmisKaydet() {
+    if (!tcDurum.key) return;
+    const son = [];
+    for (let i=tcDurum.mesajlar.length-1; i>=0 && son.length<20; i--) {
+      const msg = tcDurum.mesajlar[i];
+      if (mesajDegerlendir(msg).goster) son.unshift(msg);
+    }
+    try { sessionStorage.setItem(tcDurum.key,JSON.stringify(son)); } catch {}
+  }
   function tcMesajEkle(msg) {
+    if (msg.id && tcDurum.mesajlar.some(m => m.id === msg.id)) return;
+    msg.createdAt ||= new Date().toISOString();
     // Kendi gönderdiğimiz komutları (sohbetten yazılanlar dahil) ve throwmadeni cevaplarını takip et
     const ben = aktifBenimNick();
     if (ben && normNick(msg.sender) === ben && String(msg.content || '').trim().startsWith('!')) {
+      if (normTr(msg.content) === '!zenginler') zenginIstegi.set(siraKey(), Date.now()+20000);
       komutNotEt(msg.content);
       iyimserCooldownBaslat(komutTipiBul(msg.content));
     }
@@ -1310,6 +1433,7 @@ window.K = (() => {
       if (gz) gz.textContent = `${tcDurum.gizli} gizli`;
       return;
     }
+    gecmisKaydet();
     const bos = kutu.querySelector('.tc-bos');
     if (bos) bos.remove();
     const altta = kutu.scrollHeight - kutu.scrollTop - kutu.clientHeight < 64;
@@ -1332,13 +1456,16 @@ window.K = (() => {
     const aktifMi = oyunAcik && panelMod === 'chat' && sohbetAyar.chatTur === 'native' && !sohbetAyar.yayinKapla;
     if (!aktifMi) { tcBaglantiKes(); return; }
     const kanal = kanalTemiz(sohbetAyar.kanal);
-    if (!zorla && tcDurum.ws && tcDurum.kanal === kanal && tcDurum.ws.readyState <= 1) return;
+    const key = gecmisKey(kanal);
+    if (!zorla && tcDurum.ws && tcDurum.key === key && tcDurum.kanal === kanal && tcDurum.ws.readyState <= 1) return;
 
     tcBaglantiKes();
     tcDurum.kapandi = false;
-    if (tcDurum.kanal !== kanal) {
+    if (tcDurum.key !== key) {
+      tcDurum.key = key;
       tcDurum.kanal = kanal;
-      tcDurum.mesajlar = [];
+      tcDurum.mesajlar = gecmisOku(key);
+      if (aktif?.ad === 'zenginler') ciz();
       tcDurum.gizli = 0;
       tcYenidenCiz();
     }
@@ -1893,6 +2020,7 @@ window.K = (() => {
             tost('Tahmin süresi kapandı. Komut gönderilmedi.', 'kotu');
             continue;
           }
+          if (normTr(is.metin) === '!zenginler') zenginIstegi.set(siraKey(), Date.now()+20000);
           is.secenekler?.gonderimBasladi?.();
           is.resolve(await tekKomutGonder(is.metin, is.kanal, is.secenekler));
         } catch (err) {
@@ -2364,6 +2492,7 @@ window.K = (() => {
     $('#telsizAc').onclick = () => { document.body.classList.remove('telsiz-kapali'); document.body.classList.toggle('telsiz-acik'); };
     $('#telsizAc').hidden = false;
     mesajAlaniBagla();
+    koleksiyonBagla();
     $('#komutForm').onsubmit = async e => {
       e.preventDefault();
       let m = mesajOku($('#komut')).trim(); if (!m) return;
@@ -2415,7 +2544,7 @@ window.K = (() => {
 
   return { V, $, $$, esc, para, kisa, sure, bekle, norm, ESYA, NAD, KASA_NAD, KAZMA, esyaRenk, esyaNad, D, O, kalan, api, gorsel, esyaGorsel,
     tost, telsiz, perde, perdeKapat, onayla, komut, sekme, ciz, bas, esyaKart, miktarAlan, miktar, hafiza, genelYenile, yenile, basla,
-    elemanMi, hizliGonder, sohbetModu, sohbetAyar, sohbetAyarAc, filtreAyarAc, mesajDegerlendir, botCevabiIsle, olayDinle, beklemeAyarla, iyimserCooldownBaslat, varsayilanCooldown, cooldownKontrol, cooldownBildir, icerikHtml, emotePanelDegistir, sohbetPencereAc, panelModAyarla, yayinDegistir, yayinYuzenDegistir, yayinKaplaDegistir, hizliBarYuzenDegistir, hizliBarGuncelle, kopyala, sunucuDurum,
+    zenginDurum, zenginTakip, sonUretim, aktifBenimNick, elemanMi, hizliGonder, sohbetModu, sohbetAyar, sohbetAyarAc, filtreAyarAc, mesajDegerlendir, botCevabiIsle, olayDinle, beklemeAyarla, iyimserCooldownBaslat, varsayilanCooldown, cooldownKontrol, cooldownBildir, icerikHtml, emotePanelDegistir, sohbetPencereAc, panelModAyarla, yayinDegistir, yayinYuzenDegistir, yayinKaplaDegistir, hizliBarYuzenDegistir, hizliBarGuncelle, kopyala, sunucuDurum,
     get KANAL_LISTESI() { return KANAL_LISTESI; },
     get aktif() { return aktif; } };
 })();
