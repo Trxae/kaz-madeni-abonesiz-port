@@ -51,6 +51,8 @@ window.K = (() => {
         yuzenX: Number.isFinite(ham.yuzenX) ? Number(ham.yuzenX) : 24,
         yuzenY: Number.isFinite(ham.yuzenY) ? Number(ham.yuzenY) : 76,
         yuzenW: Number(ham.yuzenW) > 0 ? Number(ham.yuzenW) : 440,
+        hizliBarAcik: !!ham.hizliBarAcik,
+        cdBildirimAcik: ham.cdBildirimAcik !== false,
         hizliYuzen: !!ham.hizliYuzen,
         hizliX: Number.isFinite(ham.hizliX) ? Number(ham.hizliX) : 24,
         hizliY: Number.isFinite(ham.hizliY) ? Number(ham.hizliY) : 76,
@@ -62,7 +64,7 @@ window.K = (() => {
         chatTur: 'native', benimNick: '', gizleDigerBot: true, gizleDigerKomut: true,
         izinliKomutlar: 'konus, throw, eleman', ignoreListe: '',
         panelGen: 376, yayinYuk: 212, yayinYuzen: false, yayinKapla: false, yuzenX: 24, yuzenY: 76, yuzenW: 440,
-        hizliYuzen: false, hizliX: 24, hizliY: 76,
+        hizliBarAcik: false, cdBildirimAcik: true, hizliYuzen: false, hizliX: 24, hizliY: 76,
         broadcasterCache: {},
       };
     }
@@ -125,9 +127,70 @@ window.K = (() => {
     } else {
       canliDurum.bekleme[ad] = Date.now() + sureSn * 1000;
       canliDurum.beklemeToplam[ad] = Math.max(sureSn, Math.ceil(Number(toplam) || sureSn));
+      // Aynı komut için bekleyen eski "hazır" bildirimini kapat
+      const eski = $(`[data-cd-toast="${ad}"]`);
+      if (eski) eski.remove();
     }
     canliKaydet();
     aktif?.saniye?.();
+    hizliBarGuncelle();
+  }
+  const COOLDOWN_BILDIRIM = {
+    kaz: { yazi: '⛏️ Kazma hazır!', buton: 'Tekrar kaz', cmd: '!kaz' },
+    calis: { yazi: '💼 Mesai hazır!', buton: 'Tekrar çalış', cmd: '!çalış' },
+    uret: { yazi: '⚙️ Üretim hazır!', buton: 'Tekrar üret', cmd: '!üret' },
+    kasa: { yazi: '🔫 Kasa hazır!', buton: 'Kasa aç', cmd: '!kasa' },
+    patlat: { yazi: '💥 Maden patlatma hazır!' },
+    kumar: { yazi: '🎰 Şans oyunları hazır!' },
+  };
+  function cooldownBildir(ad) {
+    const t = COOLDOWN_BILDIRIM[ad];
+    if (!t) return;
+    if (!t.cmd) {
+      tost(t.yazi, 'iyi', 4500);
+      return;
+    }
+    const alan = $('#tost');
+    if (!alan) return;
+    const eski = $(`[data-cd-toast="${ad}"]`);
+    if (eski) eski.remove();
+    const d = document.createElement('div');
+    d.className = 'tost iyi aksiyonlu';
+    d.setAttribute('data-cd-toast', ad);
+    d.innerHTML = `<span class="t-yazi">${esc(t.yazi)}</span><button type="button" class="t-btn">${esc(t.buton)}</button><button type="button" class="t-kapa" title="Kapat">×</button>`;
+    const zamanlayici = setTimeout(() => d.remove(), 14000);
+    const btn = d.querySelector('.t-btn');
+    const kapa = d.querySelector('.t-kapa');
+    if (btn) {
+      btn.onclick = () => {
+        clearTimeout(zamanlayici);
+        d.remove();
+        komut(t.cmd);
+      };
+    }
+    if (kapa) {
+      kapa.onclick = () => {
+        clearTimeout(zamanlayici);
+        d.remove();
+      };
+    }
+    alan.appendChild(d);
+  }
+  function cooldownKontrol() {
+    const simdi = Date.now();
+    let degisti = false;
+    for (const [ad, bitisHam] of Object.entries(canliDurum.bekleme || {})) {
+      const bitis = Number(bitisHam || 0);
+      if (bitis > 0 && bitis <= simdi) {
+        delete canliDurum.bekleme[ad];
+        degisti = true;
+        // Sadece yeni biten cooldown'lar için bildir (uzun süre sonra site açılınca spam yapmasın)
+        if (sohbetAyar.cdBildirimAcik && D.ben && (simdi - bitis) < 30_000) {
+          cooldownBildir(ad);
+        }
+      }
+    }
+    if (degisti) canliKaydet();
   }
   function paraCoz(metin) {
     const m = String(metin || '').match(/₺\s*([\d.,]+)\s*([KMBkmb])?/);
@@ -444,6 +507,8 @@ window.K = (() => {
   function hizliBarDuzenUygula() {
     const bar = $('#hizliBar'), sabBtn = $('#hizliSabitle');
     if (!bar) return;
+    bar.hidden = !sohbetAyar.hizliBarAcik;
+    if (!sohbetAyar.hizliBarAcik) return;
     const yuzen = !!sohbetAyar.hizliYuzen;
     bar.classList.toggle('yuzen', yuzen);
     if (sabBtn) sabBtn.hidden = !yuzen;
@@ -1513,6 +1578,8 @@ window.K = (() => {
       </div>
       ${sunucuDurum.oauthEnabled && !sunucuDurum.loggedIn ? `<button type="button" class="kick-btn" id="ayarKickGiris" style="margin:8px 0 12px;padding:10px 16px;font-size:14.5px"><span class="kick-k">K</span> Kick ile giriş yap</button>` : ''}
       <label class="sohbet-onay"><input type="checkbox" id="ayarYayinAcik" ${sohbetAyar.yayinAcik ? 'checked' : ''}> Canlı yayını sağ panelde göster</label>
+      <label class="sohbet-onay"><input type="checkbox" id="ayarCdBildirim" ${sohbetAyar.cdBildirimAcik ? 'checked' : ''}> Cooldown bitince butonlu bildirim göster</label>
+      <label class="sohbet-onay"><input type="checkbox" id="ayarHizliBar" ${sohbetAyar.hizliBarAcik ? 'checked' : ''}> Üst barda hızlı komutları (!kaz !çalış !üret) göster</label>
       <div class="sohbet-alan" style="margin-top:10px">
         <label for="ayarChatTur">Sohbet görünümü</label>
         <select id="ayarChatTur">
@@ -1544,7 +1611,7 @@ window.K = (() => {
       tost(`Sohbet görünümü: ${sohbetAyar.chatKaynak}`, 'iyi', 2000);
     };
     $('#ayarDuzenSifirla', ic).onclick = () => {
-      Object.assign(sohbetAyar, { panelGen: 376, yayinYuk: 212, yayinYuzen: false, yayinKapla: false, yuzenX: 24, yuzenY: 76, yuzenW: 440, yayinAcik: true, hizliYuzen: false, hizliX: 24, hizliY: 76 });
+      Object.assign(sohbetAyar, { panelGen: 376, yayinYuk: 212, yayinYuzen: false, yayinKapla: false, yuzenX: 24, yuzenY: 76, yuzenW: 440, yayinAcik: true, hizliBarAcik: false, cdBildirimAcik: true, hizliYuzen: false, hizliX: 24, hizliY: 76 });
       ayarKaydet();
       iframeGuncelle();
       perdeKapat();
@@ -1567,7 +1634,10 @@ window.K = (() => {
       if ($('#ayarToken', ic)) sohbetAyar.token = $('#ayarToken', ic).value.trim();
       if ($('#ayarBroadcasterId', ic)) sohbetAyar.broadcasterId = $('#ayarBroadcasterId', ic).value.trim();
       if ($('#ayarYayinAcik', ic)) sohbetAyar.yayinAcik = $('#ayarYayinAcik', ic).checked;
+      if ($('#ayarCdBildirim', ic)) sohbetAyar.cdBildirimAcik = $('#ayarCdBildirim', ic).checked;
+      if ($('#ayarHizliBar', ic)) sohbetAyar.hizliBarAcik = $('#ayarHizliBar', ic).checked;
       ayarKaydet();
+      hizliBarDuzenUygula();
       perdeKapat();
       tost(`✅ Ayarlar kaydedildi · #${sohbetAyar.kanal}`, 'iyi');
       telsiz(`⚙️ Aktif kanal: #${sohbetAyar.kanal}`, 'iyi');
@@ -1847,6 +1917,7 @@ window.K = (() => {
 
   setInterval(() => {
     if (D.ben && !document.hidden) {
+      cooldownKontrol();
       aktif?.saniye?.();
       hizliBarGuncelle();
     }
@@ -1854,7 +1925,7 @@ window.K = (() => {
 
   return { V, $, $$, esc, para, kisa, sure, bekle, norm, ESYA, NAD, KASA_NAD, KAZMA, esyaRenk, esyaNad, D, O, kalan, api, gorsel, esyaGorsel,
     tost, telsiz, perde, perdeKapat, onayla, komut, sekme, ciz, bas, esyaKart, miktarAlan, miktar, hafiza, genelYenile, yenile, basla,
-    sohbetModu, sohbetAyar, sohbetAyarAc, filtreAyarAc, mesajDegerlendir, botCevabiIsle, olayDinle, beklemeAyarla, icerikHtml, emotePanelDegistir, sohbetPencereAc, panelModAyarla, yayinDegistir, yayinYuzenDegistir, yayinKaplaDegistir, hizliBarYuzenDegistir, hizliBarGuncelle, kopyala, sunucuDurum,
+    sohbetModu, sohbetAyar, sohbetAyarAc, filtreAyarAc, mesajDegerlendir, botCevabiIsle, olayDinle, beklemeAyarla, cooldownKontrol, cooldownBildir, icerikHtml, emotePanelDegistir, sohbetPencereAc, panelModAyarla, yayinDegistir, yayinYuzenDegistir, yayinKaplaDegistir, hizliBarYuzenDegistir, hizliBarGuncelle, kopyala, sunucuDurum,
     get KANAL_LISTESI() { return KANAL_LISTESI; },
     get aktif() { return aktif; } };
 })();

@@ -173,6 +173,13 @@ body.telsiz-kapali .sahne{padding-right:22px}
 .tost-alan{position:fixed;left:50%;top:calc(var(--ust) + 12px);transform:translateX(-50%);z-index:60;display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none;width:min(560px,92vw)}
 .tost{background:var(--panel2);border:1px solid var(--line2);border-radius:12px;padding:11px 16px;font-size:14px;box-shadow:0 14px 40px rgba(0,0,0,.55);animation:tostGel .25s ease-out;text-align:center;line-height:1.45}
 .tost.iyi{border-color:rgba(61,255,90,.5)}.tost.kotu{border-color:rgba(239,68,68,.55)}
+.tost.aksiyonlu{pointer-events:auto;display:flex;align-items:center;gap:10px;padding:9px 10px 9px 14px;border-color:rgba(83,252,24,.55);background:rgba(16,20,18,.97);box-shadow:0 16px 44px rgba(0,0,0,.68),0 0 0 1px rgba(83,252,24,.12) inset;max-width:100%}
+.tost.aksiyonlu .t-yazi{font-weight:700;font-size:13.5px;color:var(--fg);white-space:nowrap}
+.tost.aksiyonlu .t-btn{background:var(--kick);color:#041a06;border:0;border-radius:8px;padding:6px 12px;font-weight:800;font-size:12.5px;white-space:nowrap;cursor:pointer;transition:filter .12s,transform .1s}
+.tost.aksiyonlu .t-btn:hover{filter:brightness(1.08)}
+.tost.aksiyonlu .t-btn:active{transform:scale(.96)}
+.tost.aksiyonlu .t-kapa{background:transparent;border:0;color:var(--faint);font-size:16px;line-height:1;padding:2px 5px;border-radius:6px;cursor:pointer}
+.tost.aksiyonlu .t-kapa:hover{color:var(--fg);background:rgba(255,255,255,.08)}
 @keyframes tostGel{from{opacity:0;transform:translateY(-10px)}}
 .perde{position:fixed;inset:0;z-index:50;background:rgba(6,4,10,.86);display:grid;place-items:center;padding:20px;animation:gel .18s ease-out}
 .perde-ic{width:min(560px,100%);text-align:center}
