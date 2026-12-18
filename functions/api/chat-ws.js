@@ -76,7 +76,7 @@ export async function onRequestGet({ request }) {
           try { pkt = JSON.parse(line); } catch { continue; }
           if (pkt.connect?.client) {
             try { upstream.send(JSON.stringify({ id: 2, subscribe: { channel: info.subscribe } })); } catch {}
-            safeSend({ type: 'ready', slug, chatroomId: info.chatroomId });
+            safeSend({ type: 'ready', slug, chatroomId: info.chatroomId, slowMode: Number(info.slowMode || 0) });
             continue;
           }
           const pub = pkt.push?.pub?.data;

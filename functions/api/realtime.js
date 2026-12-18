@@ -2,8 +2,8 @@ import { cleanChannel, jsonResponse } from '../_lib/kick.js';
 
 // Known default channels as reliable fallback if Kick v2 API rate-limits edge IPs
 const KNOWN_CHANNELS = {
-  pressthrow: { channelId: 8670904, chatroomId: 8548946 },
-  sh1lds: { channelId: 25034342, chatroomId: 24746030 },
+  pressthrow: { channelId: 8670904, chatroomId: 8548946, slowMode: 3 },
+  sh1lds: { channelId: 25034342, chatroomId: 24746030, slowMode: 0 },
 };
 
 const channelMetaCache = new Map();
@@ -23,8 +23,13 @@ export async function fetchChannelMeta(slug) {
       const j = await res.json().catch(() => null);
       const channelId = Number(j?.id);
       const chatroomId = Number(j?.chatroom?.id);
+      const sm = j?.chatroom?.slow_mode;
+      const interval = Number(sm?.message_interval);
+      const slowMode = sm?.enabled === false ? 0
+        : (sm?.enabled && Number.isFinite(interval) && interval > 0)
+          ? interval : (KNOWN_CHANNELS[slug]?.slowMode ?? 3);
       if (channelId && chatroomId) {
-        const data = { channelId, chatroomId, slug };
+        const data = { channelId, chatroomId, slowMode, slug };
         channelMetaCache.set(slug, { data, exp: Date.now() + 10 * 60_000 });
         return data;
       }
@@ -82,6 +87,7 @@ export async function getRealtimeCredentials(slug) {
     slug,
     channelId: meta.channelId,
     chatroomId: meta.chatroomId,
+    slowMode: Number(meta.slowMode || 0),
     subscribe: `chatrooms.${meta.chatroomId}.v2`,
     wsUrl,
     token,
