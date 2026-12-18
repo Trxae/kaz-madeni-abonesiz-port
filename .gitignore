@@ -1,0 +1,12 @@
+.wrangler/
+.dev.vars
+.env
+.env.*
+node_modules/
+*.log
+.DS_Store
+Thumbs.db
+
+# Eski yerel kayıt (GitHub ve Cloudflare Pages public/ klasörünü kullanır)
+Kaz Madeni · Abonelere Özel.html
+Kaz Madeni · Abonelere Özel_files/

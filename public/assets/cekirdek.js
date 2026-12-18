@@ -1,0 +1,695 @@
+// Kaz Madeni — Abonesiz Kick Sohbet Modu (Cloudflare Pages + Pages Functions)
+// - Sunucuda KICK_CLIENT_ID / KICK_CLIENT_SECRET tanımlıysa: herkes tek tıkla "Kick ile giriş yap"
+//   diyebilir. Token'lar tarayıcıya verilmez, HttpOnly AES-GCM şifreli çerezde tutulur ve
+//   komutlar POST /api/chat üzerinden kullanıcının kendi Kick hesabından sohbete gönderilir.
+// - OAuth kapalıysa veya giriş yapılmadıysa: manuel token ya da otomatik pano + popout sohbet çalışır.
+window.K = (() => {
+  const V = window.KAZI_VERI;
+  const $ = (s, el = document) => el.querySelector(s);
+  const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const para = n => '₺' + Math.round(n || 0).toLocaleString('tr-TR');
+  const kisa = n => { n = Math.round(n || 0); const a = Math.abs(n);
+    return '₺' + (a >= 1e9 ? (n / 1e9).toLocaleString('tr-TR', { maximumFractionDigits: 2 }) + 'B' : a >= 1e6 ? (n / 1e6).toLocaleString('tr-TR', { maximumFractionDigits: 1 }) + 'M' : a >= 1e4 ? (n / 1e3).toLocaleString('tr-TR', { maximumFractionDigits: 0 }) + 'K' : n.toLocaleString('tr-TR')); };
+  const sure = s => s >= 3600 ? `${Math.floor(s / 3600)}sa ${Math.floor(s % 3600 / 60)}dk` : s >= 60 ? `${Math.floor(s / 60)}dk ${s % 60}sn` : `${s}sn`;
+  const bekle = ms => new Promise(r => setTimeout(r, ms));
+  const norm = s => String(s || '').toLocaleLowerCase('tr-TR').replace(/ı/g, 'i').replace(/ş/g, 's').replace(/ğ/g, 'g').replace(/ü/g, 'u').replace(/ö/g, 'o').replace(/ç/g, 'c').replace(/[^a-z0-9]/g, '');
+
+  // oyun verisi tabloları
+  const ESYA = new Map([...V.ESYALAR, ...V.KASA_ESYALAR].map(e => [e.id, e]));
+  const NAD = Object.fromEntries(V.NADIRLIK.map((n, i) => [n.id, { ...n, sira: i }]));
+  const KASA_NAD = Object.fromEntries(V.KASA.nadirlik.map(n => [n.id, n]));
+  const KAZMA = Object.fromEntries(V.KAZMALAR.map((k, i) => [k.id, { ...k, sira: i }]));
+  const esyaRenk = e => e?.kasa ? (KASA_NAD[e.kasaNadirlik]?.renk || '#4b69ff') : (NAD[e?.nadirlik]?.renk || '#9aa4b2');
+  const esyaNad = e => e?.kasa ? (KASA_NAD[e.kasaNadirlik]?.ad || '') : (NAD[e?.nadirlik]?.ad || '');
+
+  let KANAL_LISTESI = ['pressthrow', 'sh1lds'];
+  const SOHBET_ANAHTAR = 'kazSohbetAyar';
+  const sohbetModu = true;
+  const sunucuDurum = { oauthEnabled: false, loggedIn: false, user: null, hazir: false };
+
+  function ayarYukle() {
+    try {
+      const ham = JSON.parse(localStorage.getItem(SOHBET_ANAHTAR) || '{}');
+      return {
+        kanal: (ham.kanal || 'pressthrow').trim().toLowerCase(),
+        token: (ham.token || '').trim(),
+        broadcasterId: String(ham.broadcasterId || '').trim(),
+        otoAc: false,
+        yayinAcik: ham.yayinAcik !== false,
+        chatKaynak: ham.chatKaynak === 'chatroom' ? 'chatroom' : 'popout',
+        broadcasterCache: ham.broadcasterCache && typeof ham.broadcasterCache === 'object' ? ham.broadcasterCache : {},
+      };
+    } catch {
+      return { kanal: 'pressthrow', token: '', broadcasterId: '', otoAc: false, yayinAcik: true, chatKaynak: 'popout', broadcasterCache: {} };
+    }
+  }
+  const sohbetAyar = ayarYukle();
+  let panelMod = 'chat';
+  let sonKomut = '';
+  function ayarKaydet() {
+    try { localStorage.setItem(SOHBET_ANAHTAR, JSON.stringify(sohbetAyar)); } catch {}
+    ustBilgiGuncelle();
+  }
+
+  let sohbetPenceresi = null;
+  let ilkPencereAcildi = false;
+  const gorsel = yol => `./assets/${yol}`;
+  const esyaGorsel = id => gorsel(`gorseller/${id}.png`);
+
+  const D = { ben: null, genel: { yayinDk: 0, sezon: '-', puan1: [], puan2: [], takimlar: [], bankalar: [], zenginler: [], mac: null }, ayar: null, guncel: Date.now() };
+  const sekmeler = {};
+  let aktif = null;
+  const hafiza = {};
+
+  async function api() {
+    return { kod: 200, sohbet: true };
+  }
+
+  // ---------- bildirim, telsiz, perde ----------
+  function tost(m, tur = '', ms = 3200) {
+    const d = document.createElement('div'); d.className = 'tost ' + tur; d.textContent = m;
+    $('#tost').appendChild(d); setTimeout(() => d.remove(), ms);
+  }
+  function telsiz(metin, sinif = '') {
+    const d = document.createElement('div'); d.className = 'satir ' + sinif; d.textContent = metin;
+    const a = $('#akis'); if (!a) return;
+    a.appendChild(d);
+    while (a.children.length > 150) a.firstChild.remove();
+    a.scrollTop = a.scrollHeight;
+  }
+  function perde(html, { kapat = true } = {}) {
+    const p = $('#perde'); $('#perdeIc').innerHTML = html; p.hidden = false;
+    p.onclick = e => { if (kapat && (e.target === p || e.target.closest('[data-kapat]'))) perdeKapat(); };
+    return $('#perdeIc');
+  }
+  const perdeKapat = () => { $('#perde').hidden = true; $('#perdeIc').innerHTML = ''; };
+
+  function onayla(baslik, metin, km, evet = 'Evet, chate gönder') {
+    perde(`<div class="panel"><h3>${esc(baslik)}</h3><p class="ack">${esc(metin)}</p><p class="sohbet-not">Bu işlem Kick sohbetine <b>${esc(km)}</b> olarak gönderilecek.</p><div style="display:flex;gap:8px;justify-content:center;margin-top:12px"><button class="btn" data-kapat>Vazgeç</button><button class="btn kirmizi" id="onayEvet">${esc(evet)}</button></div></div>`);
+    $('#onayEvet').onclick = async () => { perdeKapat(); await komut(km); };
+  }
+
+  // ---------- pano ve Kick popout sohbet ----------
+  async function kopyala(metin) {
+    try {
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(metin);
+        return true;
+      }
+    } catch {}
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = metin;
+      ta.setAttribute('readonly', '');
+      ta.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0';
+      document.body.appendChild(ta);
+      ta.select();
+      const ok = document.execCommand('copy');
+      ta.remove();
+      return ok;
+    } catch {
+      return false;
+    }
+  }
+
+  function kanalTemiz(k) {
+    return String(k || '').trim().replace(/^@+/, '').replace(/^https?:\/\/(www\.)?kick\.com\//i, '').split(/[/?#]/)[0].toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 40) || KANAL_LISTESI[0] || 'pressthrow';
+  }
+
+  function sohbetPencereAc(kanal = sohbetAyar.kanal) {
+    const k = kanalTemiz(kanal);
+    const url = `https://kick.com/popout/${encodeURIComponent(k)}/chat`;
+    try {
+      sohbetPenceresi = window.open(url, 'kazKickChat_' + k, 'width=430,height=720,menubar=no,toolbar=no,location=yes,resizable=yes,scrollbars=yes');
+      if (sohbetPenceresi && sohbetPenceresi.focus) sohbetPenceresi.focus();
+      ilkPencereAcildi = true;
+      return !!sohbetPenceresi;
+    } catch {
+      return false;
+    }
+  }
+
+  function kickChatUrl(kanal = sohbetAyar.kanal) {
+    const k = kanalTemiz(kanal);
+    return sohbetAyar.chatKaynak === 'chatroom'
+      ? `https://kick.com/${encodeURIComponent(k)}/chatroom`
+      : `https://kick.com/popout/${encodeURIComponent(k)}/chat`;
+  }
+  function kickPlayerUrl(kanal = sohbetAyar.kanal) {
+    return `https://player.kick.com/${encodeURIComponent(kanalTemiz(kanal))}`;
+  }
+  function iframeGuncelle({ zorla = false } = {}) {
+    const oyunAcik = !$('#oyun')?.hidden;
+    const playerKutu = $('#yayinKutu'), playerFrame = $('#kickPlayerFrame');
+    const chatKutu = $('#kickChatKutu'), chatFrame = $('#kickChatFrame');
+    const akis = $('#akis');
+    const yBtn = $('#telsizYayinBtn'), hBtn = $('#yayinToggleBtn');
+    const modChatBtn = $('#modChatBtn'), modLogBtn = $('#modLogBtn');
+    const kaynakBtn = $('#chatKaynakBtn');
+
+    if (modChatBtn) modChatBtn.classList.toggle('aktif', panelMod === 'chat');
+    if (modLogBtn) modLogBtn.classList.toggle('aktif', panelMod === 'log');
+    if (kaynakBtn) kaynakBtn.textContent = sohbetAyar.chatKaynak === 'chatroom' ? 'popout dene' : 'chatroom dene';
+
+    // Canlı yayın oynatıcı
+    if (playerKutu) playerKutu.hidden = !sohbetAyar.yayinAcik;
+    if (yBtn) yBtn.classList.toggle('yayin-acik', sohbetAyar.yayinAcik);
+    if (hBtn) hBtn.style.borderColor = sohbetAyar.yayinAcik ? 'var(--kick)' : '';
+    if (playerFrame) {
+      const hedef = oyunAcik && sohbetAyar.yayinAcik ? kickPlayerUrl() : '';
+      if (!hedef) {
+        if (playerFrame.getAttribute('src')) playerFrame.removeAttribute('src');
+      } else if (zorla || playerFrame.getAttribute('src') !== hedef) {
+        playerFrame.setAttribute('src', hedef);
+      }
+    }
+
+    // Sağ panel: Gömülü Kick Chat vs Komut Günlüğü
+    const chatGoster = panelMod === 'chat';
+    if (chatKutu) chatKutu.hidden = !chatGoster;
+    if (akis) akis.hidden = chatGoster;
+    if (chatFrame) {
+      const hedef = oyunAcik && chatGoster ? kickChatUrl() : '';
+      if (!hedef) {
+        if (chatFrame.getAttribute('src')) chatFrame.removeAttribute('src');
+      } else if (zorla || chatFrame.getAttribute('src') !== hedef) {
+        chatFrame.setAttribute('src', hedef);
+      }
+    }
+  }
+  function panelModAyarla(mod) {
+    panelMod = mod === 'log' ? 'log' : 'chat';
+    iframeGuncelle();
+  }
+  function yayinDegistir(zorlaAcik) {
+    sohbetAyar.yayinAcik = typeof zorlaAcik === 'boolean' ? zorlaAcik : !sohbetAyar.yayinAcik;
+    if (sohbetAyar.yayinAcik && document.body.classList.contains('telsiz-kapali')) {
+      document.body.classList.remove('telsiz-kapali');
+    }
+    if (sohbetAyar.yayinAcik) document.body.classList.add('telsiz-acik');
+    ayarKaydet();
+    iframeGuncelle();
+  }
+  function sonKomutGoster(metin) {
+    sonKomut = metin;
+    const bar = $('#sonKomutBar'), txt = $('#sonKomutMetin');
+    if (bar && txt) {
+      txt.textContent = metin;
+      bar.hidden = !metin;
+    }
+  }
+
+  // ---------- Cloudflare Pages Functions üzerinden gönderim ----------
+  async function sunucuChatGonder(kanal, content) {
+    const payload = { channel: kanal, content };
+    if (sohbetAyar.broadcasterId && /^\d+$/.test(sohbetAyar.broadcasterId)) {
+      payload.broadcaster_user_id = Number(sohbetAyar.broadcasterId);
+    }
+    const r = await fetch('/api/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'same-origin',
+      body: JSON.stringify(payload),
+    });
+    const veri = await r.json().catch(() => ({}));
+    if (r.ok && veri.ok) return { ok: true, kanal, veri };
+    if (r.status === 401) {
+      sunucuDurum.loggedIn = false;
+      sunucuDurum.user = null;
+      ustBilgiGuncelle();
+    }
+    return { ok: false, status: r.status, mesaj: veri.error || `HTTP ${r.status}` };
+  }
+
+  // ---------- Manuel Token ile doğrudan Kick Public API (opsiyonel yedek) ----------
+  async function broadcasterIdBul(kanal, token) {
+    const k = kanalTemiz(kanal);
+    if (sohbetAyar.broadcasterId && /^\d+$/.test(sohbetAyar.broadcasterId) && sohbetAyar.kanal === k) {
+      return Number(sohbetAyar.broadcasterId);
+    }
+    if (sohbetAyar.broadcasterCache?.[k] && /^\d+$/.test(String(sohbetAyar.broadcasterCache[k]))) {
+      return Number(sohbetAyar.broadcasterCache[k]);
+    }
+    const r = await fetch(`https://api.kick.com/public/v1/channels?slug=${encodeURIComponent(k)}`, {
+      method: 'GET',
+      headers: { Authorization: 'Bearer ' + token, Accept: 'application/json' },
+    });
+    if (!r.ok) {
+      throw new Error(`Kanal ID alınamadı (HTTP ${r.status}). Ayarlardan broadcaster_user_id değerini elle gir.`);
+    }
+    const veri = await r.json().catch(() => ({}));
+    const id = veri?.data?.[0]?.broadcaster_user_id;
+    if (!id) throw new Error(`@${k} kanalı için broadcaster_user_id bulunamadı.`);
+    sohbetAyar.broadcasterCache[k] = Number(id);
+    ayarKaydet();
+    return Number(id);
+  }
+
+  async function kickApiMesajGonder(metin) {
+    const kanal = kanalTemiz(sohbetAyar.kanal);
+    const token = sohbetAyar.token.trim();
+    if (!token) return { ok: false, neden: 'token-yok' };
+    const broadcasterUserId = await broadcasterIdBul(kanal, token);
+    const r = await fetch('https://api.kick.com/public/v1/chat', {
+      method: 'POST',
+      headers: {
+        Authorization: 'Bearer ' + token,
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify({
+        broadcaster_user_id: broadcasterUserId,
+        type: 'user',
+        content: metin,
+      }),
+    });
+    if (r.ok) {
+      const veri = await r.json().catch(() => ({}));
+      return { ok: true, kanal, veri };
+    }
+    let hataMesaj = `HTTP ${r.status}`;
+    try {
+      const j = await r.json();
+      if (j?.message) hataMesaj += ` · ${j.message}`;
+    } catch {}
+    if (r.status === 401 || r.status === 403) hataMesaj = `Token geçersiz veya chat:write izni yok (${hataMesaj})`;
+    else if (r.status === 429) hataMesaj = `Çok hızlı mesaj gönderildi (${hataMesaj})`;
+    return { ok: false, neden: 'api-hata', mesaj: hataMesaj };
+  }
+
+  // ---------- komut gönderme ----------
+  let gonderiyor = false;
+  async function komut(metin, { sessiz = false, tostYok = false } = {}) {
+    metin = String(metin || '').trim();
+    if (!metin) return null;
+    if (gonderiyor) { tost('Bir saniye… ⏳'); return null; }
+    gonderiyor = true;
+    const kanal = kanalTemiz(sohbetAyar.kanal);
+    sonKomutGoster(metin);
+    telsiz(`› ${metin}`, 'ben');
+    try {
+      // 1) Öncelik: Cloudflare Pages Kick OAuth oturumu (/api/chat)
+      if (sunucuDurum.loggedIn) {
+        try {
+          const sonuc = await sunucuChatGonder(kanal, metin);
+          if (sonuc.ok) {
+            const mesaj = `✅ @${kanal} sohbetine gönderildi: ${metin}`;
+            telsiz(mesaj, 'iyi');
+            if (!sessiz && !tostYok) tost(mesaj, 'iyi');
+            return { cevap: [mesaj], olaylar: [], basarili: true, sohbet: true, api: true };
+          }
+          const kopyalandi = await kopyala(metin);
+          const uyari = `⚠️ Gönderilemedi (${sonuc.mesaj})${kopyalandi ? ' — panoya kopyalandı' : ''}`;
+          telsiz(uyari, 'uyari');
+          if (!sessiz) tost(uyari, 'kotu', 4500);
+          return { cevap: [uyari], olaylar: [], basarili: false, sohbet: true, api: false, kopyalandi };
+        } catch (err) {
+          const kopyalandi = await kopyala(metin);
+          const uyari = `⚠️ Bağlantı hatası: ${err?.message || 'ulaşılamadı'}${kopyalandi ? ' — panoya kopyalandı' : ''}`;
+          telsiz(uyari, 'uyari');
+          if (!sessiz) tost(uyari, 'kotu', 4500);
+          return { cevap: [uyari], olaylar: [], basarili: false, sohbet: true, api: false, kopyalandi };
+        }
+      }
+
+      // 2) Yedek: Kullanıcı elle token girdiyse
+      if (sohbetAyar.token.trim()) {
+        try {
+          const sonuc = await kickApiMesajGonder(metin);
+          if (sonuc.ok) {
+            const mesaj = `✅ @${kanal} sohbetine gönderildi: ${metin}`;
+            telsiz(mesaj, 'iyi');
+            if (!sessiz && !tostYok) tost(mesaj, 'iyi');
+            return { cevap: [mesaj], olaylar: [], basarili: true, sohbet: true, api: true };
+          }
+          const kopyalandi = await kopyala(metin);
+          const uyari = `⚠️ API gönderemedi (${sonuc.mesaj || sonuc.neden})${kopyalandi ? ' — panoya kopyalandı' : ''}`;
+          telsiz(uyari, 'uyari');
+          if (!sessiz) tost(uyari, 'kotu', 4500);
+          return { cevap: [uyari], olaylar: [], basarili: false, sohbet: true, api: false, kopyalandi };
+        } catch (err) {
+          const kopyalandi = await kopyala(metin);
+          const uyari = `⚠️ Kick API hatası: ${err?.message || 'Ağ/CORS hatası'}${kopyalandi ? ' — komut panoya kopyalandı' : ''}`;
+          telsiz(uyari, 'uyari');
+          if (!sessiz) tost(uyari, 'kotu', 4800);
+          return { cevap: [uyari], olaylar: [], basarili: false, sohbet: true, api: false, kopyalandi };
+        }
+      }
+
+      // 3) Varsayılan: Panoya kopyala (sağdaki gömülü Kick sohbetine doğrudan yapıştırılır, popout açılmaz)
+      const kopyalandi = await kopyala(metin);
+      if (panelMod === 'chat' && document.body.classList.contains('telsiz-kapali')) {
+        document.body.classList.remove('telsiz-kapali');
+      }
+      const mesaj = kopyalandi
+        ? `📋 Kopyalandı! Sağdaki Kick sohbetine yapıştır (Ctrl+V): ${metin}`
+        : `ℹ️ Kick sohbetine (@${kanal}) şunu yaz: ${metin}`;
+      telsiz(mesaj, kopyalandi ? 'iyi' : 'uyari');
+      if (!sessiz && !tostYok) tost(mesaj, kopyalandi ? 'iyi' : 'kotu', 3200);
+      return { cevap: [mesaj], olaylar: [], basarili: true, sohbet: true, api: false, kopyalandi };
+    } finally {
+      gonderiyor = false;
+    }
+  }
+
+  // ---------- durum ----------
+  function kanalSelectDoldur(sel, secili) {
+    if (!sel) return;
+    const tum = [...new Set([...KANAL_LISTESI, kanalTemiz(secili)])];
+    sel.innerHTML = tum.map((k, i) => `<option value="${esc(k)}">${esc(k)}${i < KANAL_LISTESI.length ? ` (Kick yayını ${i + 1})` : ''}</option>`).join('')
+      + '<option value="__ozel__">Başka kanal…</option>';
+    sel.value = tum.includes(kanalTemiz(secili)) ? kanalTemiz(secili) : '__ozel__';
+  }
+
+  function telsizKanalDoldur() {
+    const sel = $('#telsizKanal');
+    if (!sel) return;
+    const tumKanallar = [...new Set([...KANAL_LISTESI, kanalTemiz(sohbetAyar.kanal)])];
+    sel.innerHTML = tumKanallar.map(k => `<option value="${esc(k)}">#${esc(k)}</option>`).join('');
+    sel.value = kanalTemiz(sohbetAyar.kanal);
+  }
+
+  function ustBilgiGuncelle() {
+    const kanal = kanalTemiz(sohbetAyar.kanal);
+    const kickAktif = sunucuDurum.loggedIn || !!sohbetAyar.token.trim();
+    const kullanici = sunucuDurum.loggedIn && sunucuDurum.user?.name ? '@' + sunucuDurum.user.name : '#' + kanal;
+    const y = $('#yayin');
+    if (y) {
+      y.className = 'yayin acik';
+      y.textContent = sunucuDurum.loggedIn ? `Kick · #${kanal}` : kickAktif ? `API · #${kanal}` : `Pano · #${kanal}`;
+    }
+    const rz = $('#sohbetAyarBtn');
+    if (rz) rz.textContent = sunucuDurum.loggedIn ? 'KICK GİRİŞLİ' : kickAktif ? 'API MODU' : 'PANO MODU';
+    const td = $('#telsizDurum');
+    if (td) td.textContent = sunucuDurum.loggedIn ? `Doğrudan (#${kanal})` : kickAktif ? `Kick API (#${kanal})` : `Pano yedeği (#${kanal})`;
+    const ms = $('#mServet');
+    if (ms) ms.textContent = sunucuDurum.loggedIn ? 'Doğrudan Kick Girişi' : kickAktif ? 'Kick API Token' : 'Pano + Sohbet';
+    const ka = $('#kimAd');
+    if (ka) ka.textContent = kullanici;
+    const ks = $('#kimSira');
+    if (ks) ks.hidden = true;
+    telsizKanalDoldur();
+    iframeGuncelle();
+  }
+
+  function sohbetAyarAc() {
+    const kanal = kanalTemiz(sohbetAyar.kanal);
+    const secenek = KANAL_LISTESI.includes(kanal) ? kanal : '__ozel__';
+    const ic = perde(`<div class="panel" style="text-align:left;max-width:480px;width:100%">
+      <h3>⚙️ Kick Sohbet Ayarları</h3>
+      <p class="ack" style="margin-bottom:12px">${sunucuDurum.loggedIn
+        ? `✅ <b>@${esc(sunucuDurum.user?.name || 'kick')}</b> hesabıyla giriş yaptın. Komutlar doğrudan seçtiğin kanalın sohbetine gönderilir.`
+        : sunucuDurum.oauthEnabled
+          ? 'Kick ile giriş yaparak komutları tek tıkla doğrudan sohbete gönderebilirsin.'
+          : 'Token boşsa her tıklamada komut panoya kopyalanır ve sohbet penceresinde Ctrl+V ile yapıştırılır.'}</p>
+      <div class="sohbet-alan">
+        <label for="ayarKanal">Hedef Kick kanalı</label>
+        <div style="display:flex;gap:6px">
+          <select id="ayarKanal">
+            ${KANAL_LISTESI.map((k, i) => `<option value="${esc(k)}" ${secenek === k ? 'selected' : ''}>${esc(k)} (Kick yayını ${i + 1})</option>`).join('')}
+            <option value="__ozel__" ${secenek === '__ozel__' ? 'selected' : ''}>Başka kanal…</option>
+          </select>
+          <input id="ayarKanalOzel" placeholder="kanal adı" maxlength="40" value="${secenek === '__ozel__' ? esc(kanal) : ''}" ${secenek === '__ozel__' ? '' : 'hidden'}>
+        </div>
+      </div>
+      ${sunucuDurum.oauthEnabled && !sunucuDurum.loggedIn ? `<button type="button" class="kick-btn" id="ayarKickGiris" style="margin:8px 0 12px;padding:10px 16px;font-size:14.5px"><span class="kick-k">K</span> Kick ile giriş yap</button>` : ''}
+      ${!sunucuDurum.loggedIn ? `
+      <div class="sohbet-alan">
+        <label for="ayarToken">İsteğe bağlı: Manuel Kick API Token (<code>chat:write</code>)</label>
+        <input id="ayarToken" type="password" value="${esc(sohbetAyar.token)}" placeholder="Boş = panoya kopyalama modu" autocomplete="off">
+      </div>
+      <div class="sohbet-alan">
+        <label for="ayarBroadcasterId">Yayıncı ID (<code>broadcaster_user_id</code> — boşsa otomatik denenir)</label>
+        <input id="ayarBroadcasterId" inputmode="numeric" value="${esc(sohbetAyar.broadcasterId)}" placeholder="ör. 12345678" autocomplete="off">
+      </div>
+      <label class="sohbet-onay"><input type="checkbox" id="ayarYayinAcik" ${sohbetAyar.yayinAcik ? 'checked' : ''}> Canlı yayını sağ panelde göster</label>` : ''}
+      <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:14px">
+        <button class="btn kucuk" id="ayarSohbetAc" type="button">🪟 Sohbeti Aç</button>
+        ${sunucuDurum.loggedIn ? '<button class="btn kucuk kirmizi" id="ayarOturumKapat" type="button">Kick Çıkış</button>' : '<button class="btn kucuk kirmizi" id="ayarTokenSil" type="button">Token\'ı Sil</button>'}
+        <button class="btn kucuk" data-kapat type="button">Kapat</button>
+        <button class="btn kucuk altin" id="ayarKaydet" type="button">Kaydet</button>
+      </div>
+    </div>`);
+
+    const sel = $('#ayarKanal', ic), ozel = $('#ayarKanalOzel', ic);
+    sel.onchange = () => { ozel.hidden = sel.value !== '__ozel__'; if (!ozel.hidden) ozel.focus(); };
+    $('#ayarSohbetAc', ic).onclick = () => sohbetPencereAc(sel.value === '__ozel__' ? ozel.value : sel.value);
+    $('#ayarKickGiris', ic)?.addEventListener('click', () => {
+      const k = kanalTemiz(sel.value === '__ozel__' ? ozel.value : sel.value);
+      sohbetAyar.kanal = k; ayarKaydet();
+      location.href = `/api/oauth/login?kanal=${encodeURIComponent(k)}`;
+    });
+    $('#ayarOturumKapat', ic)?.addEventListener('click', () => { perdeKapat(); cikis(); });
+    $('#ayarTokenSil', ic)?.addEventListener('click', () => {
+      if ($('#ayarToken', ic)) $('#ayarToken', ic).value = '';
+      if ($('#ayarBroadcasterId', ic)) $('#ayarBroadcasterId', ic).value = '';
+    });
+    $('#ayarKaydet', ic).onclick = () => {
+      sohbetAyar.kanal = kanalTemiz(sel.value === '__ozel__' ? ozel.value : sel.value);
+      if ($('#ayarToken', ic)) sohbetAyar.token = $('#ayarToken', ic).value.trim();
+      if ($('#ayarBroadcasterId', ic)) sohbetAyar.broadcasterId = $('#ayarBroadcasterId', ic).value.trim();
+      if ($('#ayarYayinAcik', ic)) sohbetAyar.yayinAcik = $('#ayarYayinAcik', ic).checked;
+      ayarKaydet();
+      perdeKapat();
+      tost(`✅ Ayarlar kaydedildi · #${sohbetAyar.kanal}`, 'iyi');
+      telsiz(`⚙️ Aktif kanal: #${sohbetAyar.kanal}`, 'iyi');
+      ciz();
+    };
+  }
+
+  const O = () => D.ben?.oyuncu || { nakit: 0, banka: 0, envanter: {}, koleksiyon: [], kazma: 'pasli', etki: {}, bakkal: {}, kidem: {}, meslek: 'isci', diplomalar: ['isci'] };
+  const kalan = () => 0;
+  async function yenile() { ustBilgiGuncelle(); }
+  async function genelYenile() { return D.genel; }
+
+  // ---------- sekmeler ----------
+  function sekme(ad, tanim) { sekmeler[ad] = { ad, ...tanim }; }
+  function git() {
+    const ad = (location.hash.slice(1) || 'maden').split('/')[0];
+    const s = sekmeler[ad] || sekmeler.maden;
+    aktif?.cik?.();
+    aktif = s;
+    $$('#menu a').forEach(a => a.classList.toggle('aktif', a.dataset.s === s.ad));
+    document.body.classList.remove('menu-acik');
+    ciz();
+    window.scrollTo({ top: 0 });
+  }
+  function ciz() {
+    if (!aktif) return;
+    const el = $('#sahne');
+    el.innerHTML = '';
+    const s = aktif;
+    Promise.resolve(s.ciz(el)).then(() => {
+      if (aktif !== s) return;
+      $$('input[data-h]', el).forEach(i => { if (hafiza[i.dataset.h] != null) i.value = hafiza[i.dataset.h]; i.addEventListener('input', () => hafiza[i.dataset.h] = i.value); });
+    });
+  }
+
+  // ---------- ortak parçalar ----------
+  const bas = (emoji, baslik, aciklama, sag = '') => `<div class="sayfa-bas"><div><h2><i>${emoji}</i>${esc(baslik)}</h2>${aciklama ? `<p>${aciklama}</p>` : ''}</div>${sag ? `<div class="sag">${sag}</div>` : ''}</div>`;
+  function esyaKart(id, n = 1, { islem = true } = {}) {
+    const e = ESYA.get(+id); if (!e) return '';
+    return `<div class="esya" style="--r:${esyaRenk(e)}" data-esya="${e.id}">
+      ${n > 1 ? `<span class="adet">×${n}</span>` : ''}
+      <div class="gor"><img src="${esyaGorsel(e.id)}" alt="" onerror="this.replaceWith(Object.assign(document.createElement('span'),{textContent:'${e.emoji}'}))"></div>
+      <div class="ad">${esc(e.ad)}</div><div class="nd">${esc(esyaNad(e))}</div><div class="dg">${para(e.deger)}</div>
+      ${islem ? `<div class="islem"><button class="btn kucuk" data-sat="${e.id}" data-adet="1">Sat 1</button>${n > 1 ? `<button class="btn kucuk" data-sat="${e.id}" data-adet="${n}">Hepsi</button>` : ''}</div>` : ''}
+    </div>`;
+  }
+  function miktarAlan(h, { varsayilan = '', ipucu = 'miktar (100k, 5m, hepsi)', hizli = ['10k', '100k', '1m', '10m', 'yarısı', 'hepsi'] } = {}) {
+    if (hafiza[h] == null && varsayilan) hafiza[h] = varsayilan;
+    return `<div class="giris-alan"><input data-h="${h}" placeholder="${ipucu}" style="flex:1;min-width:140px"></div>
+      <div class="hizli-miktar">${hizli.map(m => `<button data-hizli="${h}" data-m="${m}">${m}</button>`).join('')}</div>`;
+  }
+  const miktar = h => (hafiza[h] || '').trim();
+  function bagla(el) {
+    el.addEventListener('click', async e => {
+      const hz = e.target.closest('[data-hizli]');
+      if (hz) { hafiza[hz.dataset.hizli] = hz.dataset.m; const i = el.querySelector(`input[data-h="${hz.dataset.hizli}"]`); if (i) i.value = hz.dataset.m; return; }
+      const st = e.target.closest('[data-sat]');
+      if (st) { await komut(`!sat ${st.dataset.sat} ${st.dataset.adet}`); return; }
+      const on = e.target.closest('[data-onay]');
+      if (on) { onayla('Chate gönderilsin mi?', on.dataset.onaym || on.dataset.onay, on.dataset.onay); return; }
+      const km = e.target.closest('[data-komut]');
+      if (km) { await komut(km.dataset.komut); }
+    });
+  }
+
+  // ---------- giriş / çıkış ----------
+  function girisHata(m) {
+    const e = $('#girisHata');
+    if (!e) return;
+    e.textContent = m;
+    e.hidden = false;
+  }
+
+  function girisFormunuDoldur() {
+    const sel = $('#girisKanal'), ozel = $('#girisKanalOzel');
+    const kanal = kanalTemiz(sohbetAyar.kanal);
+    kanalSelectDoldur(sel, kanal);
+    if (ozel) {
+      const ozelMi = !KANAL_LISTESI.includes(kanal);
+      ozel.hidden = !ozelMi;
+      if (ozelMi) ozel.value = kanal;
+    }
+    if ($('#kanalLinkleri')) {
+      $('#kanalLinkleri').innerHTML = KANAL_LISTESI.map((k, i) => `<a href="https://kick.com/${encodeURIComponent(k)}" target="_blank" rel="noopener">Kick yayını ${i + 1} (${esc(k)})</a>`).join(' · ');
+    }
+    if ($('#girisToken')) $('#girisToken').value = sohbetAyar.token;
+    if ($('#girisBroadcasterId')) $('#girisBroadcasterId').value = sohbetAyar.broadcasterId;
+    if ($('#girisYayinAcik')) $('#girisYayinAcik').checked = sohbetAyar.yayinAcik;
+    if ($('#kickOAuthBtn')) $('#kickOAuthBtn').hidden = !sunucuDurum.oauthEnabled;
+    if ($('#manuelDetay')) $('#manuelDetay').hidden = sunucuDurum.oauthEnabled;
+  }
+
+  function oyunAc() {
+    const ad = sunucuDurum.loggedIn && sunucuDurum.user?.name ? sunucuDurum.user.name : sohbetAyar.kanal;
+    D.ben = { ad, canli: [sohbetAyar.kanal], oyuncu: O() };
+    D.guncel = Date.now();
+    // Giriş yapmadıysa sağ panel doğrudan gömülü Kick Chat olarak açılsın; giriş yaptıysa Komut Günlüğü
+    panelMod = sunucuDurum.loggedIn ? 'log' : 'chat';
+    $('#giris').hidden = true;
+    $('#oyun').hidden = false;
+    ustBilgiGuncelle();
+    if (sunucuDurum.loggedIn) {
+      telsiz(`👋 Hoş geldin @${ad}! Düğmelere basınca komutlar doğrudan #${kanalTemiz(sohbetAyar.kanal)} sohbetine gönderilir.`, 'iyi');
+    } else if (sohbetAyar.token) {
+      telsiz(`🔑 Manuel Kick API Token aktif (#${kanalTemiz(sohbetAyar.kanal)}).`, 'iyi');
+    } else {
+      telsiz(`📋 Pano modu açık (#${kanalTemiz(sohbetAyar.kanal)}). Her komut otomatik kopyalanır, sağdaki Kick sohbetine yapıştır.`, '');
+    }
+    git();
+  }
+
+  async function cikis() {
+    if (sunucuDurum.loggedIn) {
+      await fetch('/api/logout', { method: 'POST', credentials: 'same-origin' }).catch(() => {});
+      sunucuDurum.loggedIn = false;
+      sunucuDurum.user = null;
+    }
+    D.ben = null;
+    girisFormunuDoldur();
+    $('#oyun').hidden = true;
+    $('#giris').hidden = false;
+    iframeGuncelle();
+  }
+
+  async function sunucuKontrol() {
+    if (location.protocol === 'file:') return;
+    try {
+      const [cfgRes, meRes] = await Promise.all([
+        fetch('/api/config', { cache: 'no-store' }),
+        fetch('/api/me', { cache: 'no-store', credentials: 'same-origin' }),
+      ]);
+      if (cfgRes.ok) {
+        const cfg = await cfgRes.json();
+        sunucuDurum.oauthEnabled = !!cfg.oauthEnabled;
+        if (Array.isArray(cfg.kanallar) && cfg.kanallar.length) {
+          KANAL_LISTESI = cfg.kanallar.map(k => String(k).trim().toLowerCase()).filter(Boolean);
+          if (!sohbetAyar.kanal || !localStorage.getItem(SOHBET_ANAHTAR)) sohbetAyar.kanal = KANAL_LISTESI[0];
+        }
+      }
+      if (meRes.ok) {
+        const me = await meRes.json();
+        sunucuDurum.loggedIn = !!me.loggedIn;
+        sunucuDurum.user = me.user || null;
+      }
+    } catch {
+      // Statik / yerel modda sessizce pano moduna devam et
+    } finally {
+      sunucuDurum.hazir = true;
+    }
+  }
+
+  async function basla() {
+    window.addEventListener('hashchange', git);
+    $('#menuBtn').onclick = () => document.body.classList.toggle('menu-acik');
+    $('#cikis').onclick = cikis;
+    $('#sohbetAyarBtn')?.addEventListener('click', sohbetAyarAc);
+    $('#telsizAyar')?.addEventListener('click', sohbetAyarAc);
+    $('#yayinToggleBtn')?.addEventListener('click', () => yayinDegistir());
+    $('#telsizYayinBtn')?.addEventListener('click', () => yayinDegistir());
+    $('#telsizYenileBtn')?.addEventListener('click', () => iframeGuncelle({ zorla: true }));
+    $('#modChatBtn')?.addEventListener('click', () => panelModAyarla('chat'));
+    $('#modLogBtn')?.addEventListener('click', () => panelModAyarla('log'));
+    $('#chatKaynakBtn')?.addEventListener('click', () => {
+      sohbetAyar.chatKaynak = sohbetAyar.chatKaynak === 'chatroom' ? 'popout' : 'chatroom';
+      ayarKaydet();
+      iframeGuncelle({ zorla: true });
+    });
+    $('#sonKomutKopyala')?.addEventListener('click', async () => {
+      if (!sonKomut) return;
+      const ok = await kopyala(sonKomut);
+      tost(ok ? `📋 Kopyalandı: ${sonKomut}` : sonKomut, ok ? 'iyi' : 'kotu', 2000);
+    });
+    $('#telsizSohbetAc')?.addEventListener('click', () => sohbetPencereAc());
+    $('#hBakiyeBtn')?.addEventListener('click', () => komut('!bakiye'));
+    $('#telsizKanal')?.addEventListener('change', e => {
+      sohbetAyar.kanal = kanalTemiz(e.target.value);
+      ayarKaydet();
+      tost(`Kanal değiştirildi: #${sohbetAyar.kanal}`, 'iyi');
+      telsiz(`📺 Hedef kanal: #${sohbetAyar.kanal}`, 'iyi');
+    });
+
+    const gSel = $('#girisKanal'), gOzel = $('#girisKanalOzel');
+    gSel?.addEventListener('change', () => {
+      if (gOzel) gOzel.hidden = gSel.value !== '__ozel__';
+      if (gOzel && !gOzel.hidden) gOzel.focus();
+    });
+    $('#kickOAuthBtn')?.addEventListener('click', () => {
+      const k = kanalTemiz(gSel?.value === '__ozel__' ? gOzel?.value : gSel?.value);
+      sohbetAyar.kanal = k;
+      ayarKaydet();
+      location.href = `/api/oauth/login?kanal=${encodeURIComponent(k)}`;
+    });
+    $('#kickGiris').onclick = () => {
+      sohbetAyar.kanal = kanalTemiz(gSel?.value === '__ozel__' ? gOzel?.value : gSel?.value);
+      sohbetAyar.token = ($('#girisToken')?.value || '').trim();
+      sohbetAyar.broadcasterId = ($('#girisBroadcasterId')?.value || '').trim();
+      sohbetAyar.yayinAcik = $('#girisYayinAcik')?.checked !== false;
+      ayarKaydet();
+      oyunAc();
+    };
+
+    $('#telsizKapa').onclick = () => { document.body.classList.add('telsiz-kapali'); document.body.classList.remove('telsiz-acik'); $('#telsizAc').hidden = false; };
+    $('#telsizAc').onclick = () => { document.body.classList.remove('telsiz-kapali'); document.body.classList.toggle('telsiz-acik'); };
+    $('#telsizAc').hidden = false;
+    $('#komutForm').onsubmit = async e => {
+      e.preventDefault();
+      let m = $('#komut').value.trim(); if (!m) return;
+      if (!m.startsWith('!')) m = '!' + m;
+      $('#komut').value = '';
+      await komut(m, { tostYok: true });
+    };
+    bagla($('#sahne'));
+
+    // URL'den kanal / hata parametresi oku
+    const q = new URLSearchParams(location.search);
+    if (q.get('kanal')) {
+      sohbetAyar.kanal = kanalTemiz(q.get('kanal'));
+      ayarKaydet();
+    }
+    const hata = q.get('hata');
+    if (q.get('kanal') || hata) {
+      history.replaceState(null, '', location.pathname + location.hash);
+    }
+
+    await sunucuKontrol();
+    girisFormunuDoldur();
+    if (hata) girisHata(hata);
+
+    if (sunucuDurum.loggedIn) {
+      return oyunAc();
+    }
+    $('#giris').hidden = false;
+  }
+
+  setInterval(() => { if (D.ben && !document.hidden) aktif?.saniye?.(); }, 500);
+
+  return { V, $, $$, esc, para, kisa, sure, bekle, norm, ESYA, NAD, KASA_NAD, KAZMA, esyaRenk, esyaNad, D, O, kalan, api, gorsel, esyaGorsel,
+    tost, telsiz, perde, perdeKapat, onayla, komut, sekme, ciz, bas, esyaKart, miktarAlan, miktar, hafiza, genelYenile, yenile, basla,
+    sohbetModu, sohbetAyar, sohbetAyarAc, sohbetPencereAc, panelModAyarla, yayinDegistir, kopyala, sunucuDurum,
+    get KANAL_LISTESI() { return KANAL_LISTESI; },
+    get aktif() { return aktif; } };
+})();
