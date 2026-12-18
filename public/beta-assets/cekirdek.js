@@ -300,6 +300,9 @@ window.K = (() => {
     if (msg.id) veri.mesajlar = [msg.id, ...veri.mesajlar].slice(0, 250);
     veri.adet[e.id] = Math.max(0, (veri.adet[e.id] || 0) + fark);
     if (fark > 0 && !veri.album.includes(e.id)) veri.album.push(e.id);
+    return cantaKaydet(key, veri);
+  }
+  function cantaKaydet(key, veri) {
     try { localStorage.setItem(key, JSON.stringify(veri)); } catch {}
     if (aktif?.ad === 'envanter') {
       const ara = $('#envAra');
@@ -307,6 +310,32 @@ window.K = (() => {
       ciz();
       if (imlec != null) { $('#envAra')?.focus(); $('#envAra')?.setSelectionRange(imlec, imlec); }
     }
+    return true;
+  }
+  const esyaAdlari = new Map(ESYA_ARAMA_LISTE.map(e => [norm(e.ad), e.id]));
+  function envanterYaniti(msg, metin) {
+    const baslik = metin.match(/^🎒\s*@\S+\s+([\d.]+)\s+eşya,\s*değeri\s*(₺[\d.,]+)\s*·\s*Nakit\s*₺[\d.,]+\s*(?:·\s*(.*))?$/iu);
+    if (!baslik) return false;
+    const { key, veri } = canta();
+    if (msg.id && veri.mesajlar.includes(msg.id)) return true;
+    const toplam = Number(baslik[1].replace(/\./g,''));
+    if (!Number.isSafeInteger(toplam)) return false;
+    const satir = baslik[3] || '';
+    const gorulen = {};
+    for (const parca of satir.split(/,\s*/)) {
+      const adet = parca.match(/(?:×|\s+x)\s*(\d+)\s*$/i);
+      const id = esyaAdlari.get(norm(adet ? parca.slice(0, adet.index) : parca));
+      const n = adet ? Number(adet[1]) : 1;
+      if (id != null && n > 0 && n <= toplam) gorulen[id] = n;
+    }
+    const sayi = Object.values(gorulen).reduce((a,b)=>a+b,0);
+    const tam = sayi === toplam && !/…|\.\.\./.test(satir);
+    if (msg.id) veri.mesajlar = [msg.id, ...veri.mesajlar].slice(0,250);
+    veri.adet = tam ? gorulen : {...veri.adet, ...gorulen};
+    veri.album = [...new Set([...veri.album, ...Object.keys(gorulen).map(Number)])];
+    veri.ozet = { toplam, deger:paraCoz(baslik[2]), sayi, tam };
+    cantaKaydet(key, veri);
+    tost(tam ? 'Envanter güncellendi' : 'Botun gösterdiği ' + sayi + ' / ' + toplam + ' eşya işlendi.', 'iyi');
     return true;
   }
   function esyaAdiBul(metin, sadeceKasa = false) {
@@ -463,6 +492,8 @@ window.K = (() => {
         setTimeout(() => $('.para-hap.nakit')?.classList.remove('zip'), 550);
       }
     }
+
+    if (mentions[0] === ben && envanterYaniti(msg, metin)) return;
 
     // 2) Kazma algıla (yükseltme + "zaten Elmas Kazma kullanıyorsun" doğrulaması)
     const metinNorm = norm(metin);
@@ -1014,7 +1045,7 @@ window.K = (() => {
         for (const g of j.groups) {
           for (const e of g.emotes) emoteDepo.adHarita.set(e.name.toLowerCase(), e);
         }
-        if (!j.groups.some(g => g.key === emoteDepo.aktifGrup)) {
+        if (emoteDepo.aktifGrup !== 'koleksiyon' && !j.groups.some(g => g.key === emoteDepo.aktifGrup)) {
           emoteDepo.aktifGrup = j.groups[0]?.key || 'kanal';
         }
       }
@@ -1034,18 +1065,19 @@ window.K = (() => {
     if (!sonEmoteler.has(key)) {
       let eski;
       try { eski = JSON.parse(localStorage.getItem(key)); } catch {}
-      sonEmoteler.set(key, Array.isArray(eski) ? eski.filter(e => /^\d+$/.test(e?.id) && typeof e.name === 'string').slice(0,16) : []);
+      sonEmoteler.set(key, Array.isArray(eski) ? eski.filter(e => /^\d+$/.test(e?.id) && typeof e.name === 'string').slice(0,120) : []);
     }
     let liste = sonEmoteler.get(key);
     for (const [,id,name] of metin.matchAll(/\[emote:(\d+):([^\]]+)\]/g)) {
-      liste = [{id,name}, ...liste.filter(e => e.id !== id)].slice(0,16);
+      liste = [{id,name}, ...liste.filter(e => e.id !== id)].slice(0,120);
     }
     if (liste !== sonEmoteler.get(key)) {
       sonEmoteler.set(key, liste);
+      if (emoteDepo.aktifGrup === 'koleksiyon') emotePanelCiz();
       try { localStorage.setItem(key, JSON.stringify(liste)); } catch {}
     } else if (metin) return;
     bar.hidden = !liste.length || !!$('#komutForm')?.hidden;
-    bar.innerHTML = liste.map(e => `<button type="button" title="${esc(e.name)}"><img src="${emoteUrl(e.id)}" alt="${esc(e.name)}"></button>`).join('');
+    bar.innerHTML = liste.slice(0,16).map(e => `<button type="button" title="${esc(e.name)}"><img src="${emoteUrl(e.id)}" alt="${esc(e.name)}"></button>`).join('');
     $$('button',bar).forEach((btn,i) => {
       btn.onmousedown = e => e.preventDefault();
       btn.onclick = () => emoteEkle(liste[i]);
@@ -1124,18 +1156,11 @@ window.K = (() => {
     const panel = $('#emotePanel'), sekmelerEl = $('#emoteSekmeler'), izgara = $('#emoteIzgara');
     if (!panel || panel.hidden || !sekmelerEl || !izgara) return;
 
-    if (emoteDepo.yukleniyor && !emoteDepo.groups.length) {
-      sekmelerEl.innerHTML = '';
-      izgara.innerHTML = '<div class="emote-bos">Emoteler yükleniyor…</div>';
-      return;
-    }
-    if (!emoteDepo.groups.length) {
-      sekmelerEl.innerHTML = '';
-      izgara.innerHTML = '<div class="emote-bos">Emote listesi alınamadı.</div>';
-      return;
-    }
-
-    sekmelerEl.innerHTML = emoteDepo.groups.map(g =>
+    const bilinen = new Set(emoteDepo.groups.flatMap(g => g.emotes.map(e => String(e.id))));
+    const kayit = sonEmoteler.get('kaz.emote.1.' + (aktifBenimNick() || 'misafir')) || [];
+    const kisisel = kayit.filter(e => !bilinen.has(String(e.id)));
+    const gruplar = [...emoteDepo.groups, {key:'koleksiyon', label:'Collectibles', emotes:kisisel}];
+    sekmelerEl.innerHTML = gruplar.map(g =>
       `<button type="button" class="emote-sekme${g.key === emoteDepo.aktifGrup ? ' aktif' : ''}" data-ek="${esc(g.key)}">${esc(g.label)}</button>`
     ).join('');
     $$('[data-ek]', sekmelerEl).forEach(b => {
@@ -1145,11 +1170,15 @@ window.K = (() => {
     const ara = emoteDepo.ara.trim().toLowerCase();
     let liste;
     if (ara) {
-      liste = emoteDepo.groups.flatMap(g => g.emotes).filter(e => e.name.toLowerCase().includes(ara));
+      liste = gruplar.flatMap(g => g.emotes).filter(e => e.name.toLowerCase().includes(ara));
     } else {
-      liste = (emoteDepo.groups.find(g => g.key === emoteDepo.aktifGrup) || emoteDepo.groups[0])?.emotes || [];
+      liste = (gruplar.find(g => g.key === emoteDepo.aktifGrup) || gruplar[0])?.emotes || [];
     }
 
+    if (!ara && emoteDepo.aktifGrup === 'koleksiyon') {
+      const not = 'Katalog dışındaki kendi emotelerin. Aynı kanalı burada açık tutup Kick’te bir koleksiyon emotesi gönder.';
+      if (!liste.length) { izgara.innerHTML = '<div class="emote-bos">' + not + '</div>'; return; }
+    }
     if (!liste.length) {
       izgara.innerHTML = '<div class="emote-bos">Eşleşen emote yok.</div>';
       return;
@@ -1157,6 +1186,9 @@ window.K = (() => {
     izgara.innerHTML = liste.slice(0, 120).map(e =>
       `<button type="button" class="emote-hucre${e.sub ? ' sub' : ''}" data-eid="${e.id}" data-ename="${esc(e.name)}" title="${esc(e.name)}${e.sub ? ' (abone)' : ''}"><img src="${emoteUrl(e.id)}" alt="${esc(e.name)}" loading="lazy" decoding="async"></button>`
     ).join('');
+    if (!ara && emoteDepo.aktifGrup === 'koleksiyon') {
+      izgara.insertAdjacentHTML('afterbegin','<div class="emote-bos">Kendi mesajlarındaki katalog dışı emoteler. Diğer kanal emoteleri de görünebilir.</div>');
+    }
     $$('[data-eid]', izgara).forEach(b => {
       b.onclick = () => emoteEkle({ id: Number(b.dataset.eid), name: b.dataset.ename });
     });
@@ -2077,6 +2109,7 @@ window.K = (() => {
     nakit: canliDurum.nakit ?? 0,
     banka: canliDurum.banka ?? 0,
     envanter: canta().veri.adet,
+    envanterOzet: canta().veri.ozet,
     koleksiyon: canta().veri.album,
     kazma: canliDurum.kazma || 'pasli',
     etki: {},

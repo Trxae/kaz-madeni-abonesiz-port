@@ -5,16 +5,17 @@
 
   K.sekme('envanter', {
     ciz(el) {
-      const o = O();
+      const o = O(), son = o.envanterOzet;
       const l = Object.entries(o.envanter || {}).filter(([, n]) => n > 0).map(([id, n]) => ({ e: ESYA.get(+id), n })).filter(x => x.e);
       const toplam = l.reduce((t, x) => t + x.e.deger * x.n, 0), adet = l.reduce((t, x) => t + x.n, 0);
       const kopya = l.reduce((t, x) => t + (x.n > 1 ? (x.n - 1) * x.e.deger : 0), 0);
       const kol = new Set(o.koleksiyon || []), tumu = [...ESYA.values()];
-      el.innerHTML = K.bas('🎒', 'Envanter', K.sohbetModu ? 'Bu tarayıcıda gördüğün kazı ve kasa sonuçları kaydedilir. Önceki eşyalar ve toplu satışlar için !envanter ile kontrol et.' : 'Kazdığın ve kasadan çıkan her şey. Tıkla, sat; ya da hepsini tek seferde boşalt.',
+      el.innerHTML = K.bas('🎒', 'Envanter', K.sohbetModu ? 'Botun gösterdiği eski eşyaları almak için !envanter gönder. Kazı ve kasa sonuçları bu tarayıcıda saklanır.' : 'Kazdığın ve kasadan çıkan her şey. Tıkla, sat; ya da hepsini tek seferde boşalt.',
         `<button class="btn" data-komut="!envanter">📋 !envanter</button><button class="btn" data-komut="!sat kopyalar">♻️ Kopyaları sat</button><button class="btn altin" id="hepsiniSat">🏷️ Hepsini sat</button>`) + `
+      ${son ? `<p class="ack" style="margin:0 0 14px">Son bot yanıtı · <b>${Number(son.toplam)} eşya · ${para(son.deger)}</b> · ${son.tam ? 'Tam liste' : `${Number(son.sayi)} adet gösterildi. Bot listeyi kısalttığı için diğer kayıtlar korundu.`}</p>` : ''}
       <div class="ozet-kutular">
-        <div class="ozet-kutu"><span>Eşya</span><b>${adet}</b></div>
-        <div class="ozet-kutu"><span>Envanter değeri</span><b class="para">${para(toplam)}</b></div>
+        <div class="ozet-kutu"><span>Kayıtlı eşya</span><b>${adet}</b></div>
+        <div class="ozet-kutu"><span>Kayıtlı değer</span><b class="para">${para(toplam)}</b></div>
         <div class="ozet-kutu"><span>Kopyaların değeri</span><b class="yesil-y">${para(kopya)}</b></div>
         <div class="ozet-kutu"><span>Koleksiyon</span><b>${kol.size} / ${tumu.length}</b><div class="cubuk yesil" style="margin-top:6px"><b style="width:${(kol.size / tumu.length * 100).toFixed(1)}%"></b></div></div>
       </div>
