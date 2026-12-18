@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 160" width="200" height="160">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a5c8ee"/><stop offset="1" stop-color="#e6f0fb"/></linearGradient>
+    <clipPath id="k"><rect width="200" height="160" rx="18"/></clipPath>
+  </defs>
+  <g clip-path="url(#k)">
+    <rect width="200" height="160" fill="url(#g)"/>
+    <g fill="#fff" opacity=".85"><ellipse cx="46" cy="26" rx="17" ry="6"/><ellipse cx="58" cy="22" rx="11" ry="6"/></g><circle cx="168" cy="26" r="11" fill="#fde68a"/>
+    <rect y="122" width="200" height="38" fill="#4b5563"/><path d="M0 122 H200" stroke="#9ca3af" stroke-width="2.5"/>
+    <path d="M4 148 H200" stroke="#fde047" stroke-width="3" stroke-dasharray="18 12"/>
+  </g>
+  
+  <path d="M14 122 V62 L100 36 L186 62 V122 Z" fill="#cbd5e1" stroke="#334155" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M8 64 L100 35 L192 64" fill="none" stroke="#b91c1c" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="58" y="54" width="84" height="16" rx="3" fill="#1e293b"/><text x="100" y="66" text-anchor="middle" font-family="Arial,sans-serif" font-size="11.500" font-weight="900" fill="#fde047">TIR GARAJI</text>
+  <rect x="24" y="76" width="70" height="46" fill="#1f2937" stroke="#334155" stroke-width="2"/><rect x="106" y="76" width="70" height="46" fill="#94a3b8" stroke="#334155" stroke-width="2"/>
+  <path d="M106 85 H176 M106 94 H176 M106 103 H176 M106 112 H176" stroke="#475569" stroke-width="2"/>
+  <path d="M36 120 V92 Q36 86 42 86 H76 Q82 86 82 92 V120 Z" fill="#dc2626" stroke="#450a0a" stroke-width="2"/><rect x="42" y="90" width="34" height="12" rx="2" fill="#dbeafe" stroke="#450a0a" stroke-width="1.5"/>
+  <path d="M50 108 H68 M50 112 H68" stroke="#450a0a" stroke-width="2"/><circle cx="42" cy="110" r="3" fill="#fde047"/><circle cx="76" cy="110" r="3" fill="#fde047"/>
+  <rect x="38" y="119" width="9" height="8" rx="2" fill="#111827"/><rect x="71" y="119" width="9" height="8" rx="2" fill="#111827"/>
+</svg>

@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 160" width="200" height="160">
+  <!-- 08.12.2026: Kıvırcık koyunu (krem rengi kıvır kıvır yün, kahverengi kafa) -->
+  <defs><linearGradient id="gk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fed7aa"/><stop offset="1" stop-color="#fff7ed"/></linearGradient></defs>
+  <rect width="200" height="160" rx="18" fill="url(#gk)"/>
+  <path d="M0 118 Q50 108 100 116 T200 112 V160 H0Z" fill="#65a30d"/>
+  <path d="M0 128 Q60 120 120 127 T200 124 V160 H0Z" fill="#4d7c0f"/>
+  <circle cx="170" cy="28" r="12" fill="#fb923c" opacity=".9"/>
+  <ellipse cx="100" cy="143" rx="52" ry="6" fill="#000" opacity=".22"/>
+  <!-- bacaklar -->
+  <g fill="#78350f"><rect x="70" y="110" width="8" height="30" rx="3"/><rect x="86" y="112" width="8" height="28" rx="3"/><rect x="112" y="112" width="8" height="28" rx="3"/><rect x="126" y="110" width="8" height="30" rx="3"/></g>
+  <!-- kıvırcık yün gövde -->
+  <ellipse cx="100" cy="92" rx="46" ry="26" fill="#fde9c4"/>
+  <g fill="#fef3c7" stroke="#d6a95c" stroke-width="1.5">
+    <circle cx="64" cy="94" r="12"/><circle cx="74" cy="78" r="12"/><circle cx="90" cy="70" r="12"/><circle cx="108" cy="68" r="12"/><circle cx="124" cy="76" r="12"/><circle cx="136" cy="90" r="12"/>
+    <circle cx="132" cy="106" r="12"/><circle cx="114" cy="112" r="12"/><circle cx="96" cy="112" r="12"/><circle cx="78" cy="110" r="12"/>
+  </g>
+  <!-- kıvrımlar -->
+  <g fill="none" stroke="#d6a95c" stroke-width="1.8" stroke-linecap="round">
+    <path d="M82 88 a4 4 0 1 1 6 3"/><path d="M98 84 a4 4 0 1 1 6 3"/><path d="M114 90 a4 4 0 1 1 6 3"/>
+    <path d="M90 100 a4 4 0 1 1 6 3"/><path d="M106 100 a4 4 0 1 1 6 3"/><path d="M74 96 a4 4 0 1 1 6 3"/>
+  </g>
+  <!-- kafa -->
+  <ellipse cx="154" cy="80" rx="14" ry="18" fill="#92400e"/>
+  <g fill="#fef3c7" stroke="#d6a95c" stroke-width="1"><circle cx="146" cy="62" r="7"/><circle cx="155" cy="59" r="7"/><circle cx="163" cy="64" r="6"/></g>
+  <ellipse cx="139" cy="74" rx="9" ry="4.5" fill="#92400e" transform="rotate(-25 139 74)"/>
+  <ellipse cx="169" cy="74" rx="9" ry="4.5" fill="#92400e" transform="rotate(25 169 74)"/>
+  <circle cx="148" cy="78" r="3.2" fill="#fff"/><circle cx="160" cy="78" r="3.2" fill="#fff"/>
+  <circle cx="148.6" cy="78.5" r="1.8" fill="#111"/><circle cx="160.6" cy="78.5" r="1.8" fill="#111"/>
+  <ellipse cx="154" cy="92" rx="5" ry="3" fill="#451a03"/>
+  <path d="M150 96 q4 3 8 0" stroke="#fde68a" stroke-width="1.5" fill="none"/>
+  <!-- yün yumağı -->
+  <circle cx="34" cy="132" r="10" fill="#fcd34d" stroke="#b45309" stroke-width="1.5"/>
+  <path d="M26 128 q8 -4 16 2 M25 134 q8 -4 17 1 M28 139 q6 -3 12 0" stroke="#b45309" stroke-width="1.2" fill="none"/>
+  <path d="M44 134 q10 6 18 2" stroke="#fcd34d" stroke-width="2" fill="none"/>
+</svg>

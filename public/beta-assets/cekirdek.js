@@ -75,7 +75,7 @@ window.K = (() => {
   }
   const sohbetAyar = ayarYukle();
   let panelMod = 'chat';
-  let sonKomut = '';
+
   function ayarKaydet() {
     try { localStorage.setItem(SOHBET_ANAHTAR, JSON.stringify(sohbetAyar)); } catch {}
     ustBilgiGuncelle();
@@ -281,6 +281,34 @@ window.K = (() => {
     const yeni = sonKomutlar.find(x => Date.now() - x.zaman < 20_000);
     return yeni ? yeni.tip : '';
   }
+  const cantalar = new Map();
+  function canta() {
+    const key = 'kaz.env.1.' + (aktifBenimNick() || 'misafir');
+    if (!cantalar.has(key)) {
+      const veri = { adet: {}, album: [], mesajlar: [] };
+      try {
+        const eski = JSON.parse(localStorage.getItem(key));
+        if (eski?.adet && Array.isArray(eski.album) && Array.isArray(eski.mesajlar)) Object.assign(veri, eski);
+      } catch {}
+      cantalar.set(key, veri);
+    }
+    return { key, veri: cantalar.get(key) };
+  }
+  function esyaKaydet(msg, e, fark) {
+    const { key, veri } = canta();
+    if (msg.id && veri.mesajlar.includes(msg.id)) return false;
+    if (msg.id) veri.mesajlar = [msg.id, ...veri.mesajlar].slice(0, 250);
+    veri.adet[e.id] = Math.max(0, (veri.adet[e.id] || 0) + fark);
+    if (fark > 0 && !veri.album.includes(e.id)) veri.album.push(e.id);
+    try { localStorage.setItem(key, JSON.stringify(veri)); } catch {}
+    if (aktif?.ad === 'envanter') {
+      const ara = $('#envAra');
+      const imlec = document.activeElement === ara ? ara?.selectionStart : null;
+      ciz();
+      if (imlec != null) { $('#envAra')?.focus(); $('#envAra')?.setSelectionRange(imlec, imlec); }
+    }
+    return true;
+  }
   function esyaAdiBul(metin, sadeceKasa = false) {
     const hedef = norm(metin);
     if (!hedef) return null;
@@ -468,11 +496,21 @@ window.K = (() => {
       }
     }
 
+    // Yalnızca botun onayladığı, adı belirtilmiş satışları düş.
+    if (mentions[0] === ben && /\bsatti(?:n)?\b/.test(tLow)) {
+      const ad = temizMetin.split(/\s+satt[ıi]n?(?=[:!\s]|$)/iu)[0];
+      const satilan = esyaAdiBul(ad);
+      const adet = normTr(ad).match(/(?:[x×]\s*(\d+)|(\d+)\s*(?:adet|[×x]))\s*$/);
+      if (satilan) esyaKaydet(msg, satilan, -Number(adet?.[1] || adet?.[2] || 1));
+      return;
+    }
+
     // 4) Maden kazı sonucu: "⛏️ @Nick ... buldu! (Yaygın, ₺4.000)"
-    if (tLow.includes('buldu')) {
-      const e = esyaAdiBul(metin, false);
+    if (mentions[0] === ben && tLow.includes('buldu')) {
+      const e = esyaAdiBul(temizMetin.split(/buldu/i)[0], false);
       cooldownBasariDogrula('kaz');
       if (e) {
+        if (!esyaKaydet(msg, e, 1)) return;
         canliDurum.bulunanlar.unshift(e.id);
         if (canliDurum.bulunanlar.length > 12) canliDurum.bulunanlar.length = 12;
         canliKaydet();
@@ -491,10 +529,12 @@ window.K = (() => {
     }
 
     // 6) Kasa sonucu
-    if (sonTipGetir() === 'kasa' || /kasa|cikti|skin/i.test(tLow)) {
-      const sk = esyaAdiBul(metin, true);
+    if (mentions[0] === ben && !/envanter|satildi|satamadi|satilamadi/.test(tLow) &&
+        (sonTipGetir() === 'kasa' || /kasa|cikti|skin/i.test(tLow))) {
+      const sk = esyaAdiBul(temizMetin, true);
       if (sk) {
         cooldownBasariDogrula('kasa');
+        if (!esyaKaydet(msg, sk, 1)) return;
         canliDurum.acilanlar.unshift(sk.id);
         if (canliDurum.acilanlar.length > 12) canliDurum.acilanlar.length = 12;
         canliKaydet();
@@ -650,12 +690,12 @@ window.K = (() => {
     const bar = $('#hizliBar'), sabBtn = $('#hizliSabitle');
     if (!bar) return;
     const altta = sohbetAyar.hizliBarAcik && !!sohbetAyar.sohbetBar;
-    const hedef = altta ? $('#sonKomutBar') : $('#hizliUstYer');
+    const hedef = altta ? $('#akis') : $('#hizliUstYer');
     if (hedef?.parentNode && bar.previousElementSibling !== hedef) hedef.after(bar);
     bar.classList.toggle('sohbet-konum', altta);
     if ($('#hizliTut')) $('#hizliTut').hidden = altta;
     bar.hidden = !sohbetAyar.hizliBarAcik;
-    sonKomutGoster(sonKomut);
+
     hizliBarGuncelle();
     if (!sohbetAyar.hizliBarAcik) return;
     const yuzen = !altta && !!sohbetAyar.hizliYuzen;
@@ -986,13 +1026,98 @@ window.K = (() => {
     }
   }
 
+  const sonEmoteler = new Map();
+  function emoteGecmisi(metin = '') {
+    const key = 'kaz.emote.1.' + (aktifBenimNick() || 'misafir');
+    const bar = $('#sonEmoteler');
+    if (!bar) return;
+    if (!sonEmoteler.has(key)) {
+      let eski;
+      try { eski = JSON.parse(localStorage.getItem(key)); } catch {}
+      sonEmoteler.set(key, Array.isArray(eski) ? eski.filter(e => /^\d+$/.test(e?.id) && typeof e.name === 'string').slice(0,16) : []);
+    }
+    let liste = sonEmoteler.get(key);
+    for (const [,id,name] of metin.matchAll(/\[emote:(\d+):([^\]]+)\]/g)) {
+      liste = [{id,name}, ...liste.filter(e => e.id !== id)].slice(0,16);
+    }
+    if (liste !== sonEmoteler.get(key)) {
+      sonEmoteler.set(key, liste);
+      try { localStorage.setItem(key, JSON.stringify(liste)); } catch {}
+    } else if (metin) return;
+    bar.hidden = !liste.length || !!$('#komutForm')?.hidden;
+    bar.innerHTML = liste.map(e => `<button type="button" title="${esc(e.name)}"><img src="${emoteUrl(e.id)}" alt="${esc(e.name)}"></button>`).join('');
+    $$('button',bar).forEach((btn,i) => {
+      btn.onmousedown = e => e.preventDefault();
+      btn.onclick = () => emoteEkle(liste[i]);
+    });
+  }
+  function mesajOku(el) {
+    if (el.nodeType === 3) return el.textContent;
+    if (el.dataset?.token) return el.dataset.token;
+    return Array.from(el.childNodes || [], mesajOku).join('');
+  }
+  let sonAralik;
   function emoteEkle(em) {
     const inp = $('#komut');
     if (!inp) return;
     const token = `[emote:${em.id}:${em.name}]`;
-    const cur = inp.value;
-    inp.value = cur && !cur.endsWith(' ') ? `${cur} ${token} ` : `${cur}${token} `;
+    const r = sonAralik && inp.contains(sonAralik.commonAncestorContainer) ? sonAralik : document.createRange();
+    if (r !== sonAralik) { r.selectNodeContents(inp); r.collapse(false); }
+    const img = document.createElement('img');
+    img.src = emoteUrl(em.id);
+    img.alt = ':' + em.name + ':';
+    img.title = em.name;
+    img.dataset.token = token;
+    img.draggable = false;
+    const bos = document.createTextNode(' ');
+    const parca = document.createDocumentFragment();
+    const once = document.createRange();
+    once.selectNodeContents(inp);
+    once.setEnd(r.startContainer,r.startOffset);
+    if (/\S$/.test(once.toString())) parca.append(' ');
+    parca.append(img,bos);
+    r.deleteContents();
+    r.insertNode(parca);
+    r.setStartAfter(bos);
+    r.collapse(true);
     inp.focus();
+    const sec = window.getSelection();
+    sec.removeAllRanges();
+    sec.addRange(r);
+    sonAralik = r.cloneRange();
+    inp.scrollTop = inp.scrollHeight;
+  }
+  function mesajAlaniBagla() {
+    const inp = $('#komut');
+    document.addEventListener('selectionchange', () => {
+      const sec = window.getSelection();
+      if (sec?.rangeCount && inp.contains(sec.getRangeAt(0).commonAncestorContainer)) sonAralik = sec.getRangeAt(0).cloneRange();
+    });
+    inp.addEventListener('keydown', e => {
+      if (e.key === 'Enter' && !e.isComposing) {
+        e.preventDefault();
+        $('#komutForm').requestSubmit();
+      }
+    });
+    inp.addEventListener('drop', e => e.preventDefault());
+    inp.addEventListener('paste', e => {
+      e.preventDefault();
+      document.execCommand('insertText', false, e.clipboardData.getData('text/plain').replace(/[\r\n]+/g,' '));
+    });
+    inp.addEventListener('input', e => {
+      if (!mesajOku(inp)) inp.replaceChildren();
+      if (e.isComposing || !emoteDepo.adHarita.size) return;
+      const sel = window.getSelection();
+      if (!sel?.isCollapsed || sel.anchorNode?.nodeType !== 3) return;
+      const once = sel.anchorNode.textContent.slice(0, sel.anchorOffset);
+      const kod = once.match(/(?:^|\s)(:[a-zA-Z0-9_]{2,40}:)$/);
+      if (!kod) return;
+      const em = emoteDepo.adHarita.get(kod[1].slice(1,-1).toLowerCase());
+      if (!em) return;
+      sonAralik = sel.getRangeAt(0).cloneRange();
+      sonAralik.setStart(sel.anchorNode, sel.anchorOffset-kod[1].length);
+      emoteEkle(em);
+    });
   }
 
   function emotePanelCiz() {
@@ -1140,6 +1265,7 @@ window.K = (() => {
       komutNotEt(msg.content);
       iyimserCooldownBaslat(komutTipiBul(msg.content));
     }
+    if (ben && normNick(msg.sender) === ben) emoteGecmisi(String(msg.content || ''));
     botCevabiIsle(msg);
     tcDurum.mesajlar.push(msg);
     if (tcDurum.mesajlar.length > 250) tcDurum.mesajlar.shift();
@@ -1300,6 +1426,7 @@ window.K = (() => {
     if (chatKutu) chatKutu.hidden = !chatGoster;
     if (akis) akis.hidden = chatGoster;
     if (komutForm) komutForm.hidden = chatGoster && !nativeChatMi;
+    emoteGecmisi();
     if (temizAlan) temizAlan.hidden = !(chatGoster && nativeChatMi);
     if (chatFrame) chatFrame.hidden = !(chatGoster && !nativeChatMi);
     duzenUygula();
@@ -1520,15 +1647,7 @@ window.K = (() => {
     ayarKaydet();
     iframeGuncelle();
   }
-  function sonKomutGoster(metin) {
-    sonKomut = metin;
-    const bar = $('#sonKomutBar'), txt = $('#sonKomutMetin');
-    if (bar && txt) {
-      txt.textContent = metin;
-      const altta = sohbetAyar.hizliBarAcik && sohbetAyar.sohbetBar;
-      bar.hidden = !metin || (altta && (sunucuDurum.loggedIn || sohbetAyar.token.trim()));
-    }
-  }
+
 
   // ---------- Cloudflare Pages Functions üzerinden gönderim ----------
   async function sunucuChatGonder(kanal, content) {
@@ -1632,7 +1751,7 @@ window.K = (() => {
 
   async function tekKomutGonder(metin, kanal, { sessiz = false, tostYok = false } = {}) {
     komutNotEt(metin);
-    sonKomutGoster(metin);
+
     telsiz(`› ${metin}`, 'ben');
     // 1) Öncelik: Cloudflare Pages Kick OAuth oturumu (/api/chat)
     if (sunucuDurum.loggedIn) {
@@ -1957,8 +2076,8 @@ window.K = (() => {
   const O = () => ({
     nakit: canliDurum.nakit ?? 0,
     banka: canliDurum.banka ?? 0,
-    envanter: {},
-    koleksiyon: [],
+    envanter: canta().veri.adet,
+    koleksiyon: canta().veri.album,
     kazma: canliDurum.kazma || 'pasli',
     etki: {},
     bakkal: {},
@@ -2013,7 +2132,7 @@ window.K = (() => {
     const e = ESYA.get(+id); if (!e) return '';
     return `<div class="esya" style="--r:${esyaRenk(e)}" data-esya="${e.id}">
       ${n > 1 ? `<span class="adet">×${n}</span>` : ''}
-      <div class="gor"><img src="${esyaGorsel(e.id)}" alt="" onerror="this.replaceWith(Object.assign(document.createElement('span'),{textContent:'${e.emoji}'}))"></div>
+      <div class="gor"><img src="${esyaGorsel(e.id)}" loading="lazy" decoding="async" alt="" onerror="this.replaceWith(Object.assign(document.createElement('span'),{textContent:'${e.emoji}'}))"></div>
       <div class="ad">${esc(e.ad)}</div><div class="nd">${esc(esyaNad(e))}</div><div class="dg">${para(e.deger)}</div>
       ${islem ? `<div class="islem"><button class="btn kucuk" data-sat="${e.id}" data-adet="1">Sat 1</button>${n > 1 ? `<button class="btn kucuk" data-sat="${e.id}" data-adet="${n}">Hepsi</button>` : ''}</div>` : ''}
     </div>`;
@@ -2177,11 +2296,7 @@ window.K = (() => {
     hizliBarBagla();
     hizliBarDuzenUygula();
     hizliBarGuncelle();
-    $('#sonKomutKopyala')?.addEventListener('click', async () => {
-      if (!sonKomut) return;
-      const ok = await kopyala(sonKomut);
-      tost(ok ? `📋 Kopyalandı: ${sonKomut}` : sonKomut, ok ? 'iyi' : 'kotu', 2000);
-    });
+
     $('#hBakiyeBtn')?.addEventListener('click', () => komut('!bakiye'));
     $('#hBankaBtn')?.addEventListener('click', () => komut('!bakiye'));
     $('#telsizKanal')?.addEventListener('change', e => {
@@ -2215,14 +2330,18 @@ window.K = (() => {
     $('#telsizKapa').onclick = () => { document.body.classList.add('telsiz-kapali'); document.body.classList.remove('telsiz-acik'); $('#telsizAc').hidden = false; };
     $('#telsizAc').onclick = () => { document.body.classList.remove('telsiz-kapali'); document.body.classList.toggle('telsiz-acik'); };
     $('#telsizAc').hidden = false;
+    mesajAlaniBagla();
     $('#komutForm').onsubmit = async e => {
       e.preventDefault();
-      let m = $('#komut').value.trim(); if (!m) return;
+      let m = mesajOku($('#komut')).trim(); if (!m) return;
       if (panelMod !== 'chat' && !m.startsWith('!')) m = '!' + m;
       m = emoteMetinGenislet(m);
-      $('#komut').value = '';
+      if (m.length > 300) return tost('Mesaj 300 karakteri geçemez.', 'kotu');
+      $('#komut').replaceChildren();
+      sonAralik = null;
       emotePanelDegistir(false);
-      await komut(m, { tostYok: true });
+      const sonuc = await komut(m, { tostYok: true });
+      if (sonuc?.api) emoteGecmisi(m);
     };
     bagla($('#sahne'));
 

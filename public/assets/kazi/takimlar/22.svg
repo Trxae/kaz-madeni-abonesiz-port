@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 240">
+  <!-- 22 · Zümrüt FK (2. Lig, 07.12.2026) -->
+  <defs>
+    <clipPath id="ic"><path d="M100 20 L176 44 V120 C176 170 142 204 100 218 C58 204 24 170 24 120 V44 Z"/></clipPath>
+    <linearGradient id="gl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".25"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/></linearGradient>
+  </defs>
+  <path d="M100 6 L190 34 V120 C190 182 148 222 100 236 C52 222 10 182 10 120 V34 Z" fill="#111111"/>
+  <path d="M100 20 L176 44 V120 C176 170 142 204 100 218 C58 204 24 170 24 120 V44 Z" fill="#064e3b"/>
+  <g clip-path="url(#ic)">
+    <path d="M0 40 L200 140 V160 L0 60 Z" fill="#065f46" opacity=".7"/>
+    <rect x="0" y="150" width="200" height="90" fill="#022c22"/>
+    <rect x="0" y="146" width="200" height="4" fill="#e5e7eb"/>
+  </g>
+  <!-- parlama ışınları -->
+  <g stroke="#a7f3d0" stroke-width="3" stroke-linecap="round" opacity=".8">
+    <path d="M100 46 V38 M58 62 L52 56 M142 62 L148 56 M46 100 H38 M154 100 H162"/>
+  </g>
+  <!-- zümrüt taşı (kesimli) -->
+  <path d="M70 66 H130 L150 88 L100 142 L50 88 Z" fill="#10b981" stroke="#111111" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M70 66 L82 88 H118 L130 66" fill="#34d399" stroke="#064e3b" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M50 88 H150" stroke="#064e3b" stroke-width="2"/>
+  <path d="M82 88 L100 142 L118 88" fill="#059669" stroke="#064e3b" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M82 88 L100 66 L118 88" fill="#6ee7b7" stroke="#064e3b" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M60 86 L72 70" stroke="#ecfdf5" stroke-width="4" stroke-linecap="round" opacity=".8"/>
+  <rect x="24" y="164" width="152" height="26" rx="6" fill="#111111"/>
+  <text x="100" y="183" text-anchor="middle" font-family="Arial Black, Impact, Arial, sans-serif" font-weight="900" font-size="17" fill="#6ee7b7" letter-spacing="2">ZÜMRÜT</text>
+  <path d="M100 20 L176 44 V120 C176 170 142 204 100 218 C58 204 24 170 24 120 V44 Z" fill="url(#gl)"/>
+</svg>

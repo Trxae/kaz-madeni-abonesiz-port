@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 160" width="200" height="160">
+  <defs><clipPath id="b3k"><rect width="200" height="160" rx="18"/></clipPath>
+    <linearGradient id="b3g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#14532d"/><stop offset="1" stop-color="#15803d"/></linearGradient></defs>
+  <g clip-path="url(#b3k)">
+    <rect width="200" height="160" fill="url(#b3g)"/>
+    <!-- saha çizgileri -->
+    <path d="M0 130 H200 M100 120 v40" stroke="#fff" stroke-width="2" opacity=".25"/>
+    <circle cx="100" cy="150" r="20" fill="none" stroke="#fff" stroke-width="2" opacity=".25"/>
+    <!-- lacivert takım + altın kravat -->
+    <path d="M50 160 Q54 116 100 110 Q146 116 150 160 Z" fill="#1e293b"/>
+    <path d="M86 112 L100 140 L114 112 Z" fill="#f8fafc"/>
+    <path d="M97 116 L100 112 L103 116 L101 140 L99 140 Z" fill="#eab308"/>
+    <!-- cep mendili + rozet -->
+    <path d="M124 128 l8 -4 l2 6 z" fill="#ef4444"/>
+    <circle cx="74" cy="128" r="4" fill="#facc15" stroke="#a16207" stroke-width="1"/>
+    <!-- boyun + yüz -->
+    <rect x="91" y="94" width="18" height="18" rx="6" fill="#f1c9a5"/>
+    <ellipse cx="100" cy="72" rx="26" ry="30" fill="#f1c9a5"/>
+    <!-- gümüş fönlü saç -->
+    <path d="M72 70 Q66 34 102 36 Q136 38 128 72 Q126 54 112 48 Q94 56 76 52 Q72 60 72 70 Z" fill="#e5e7eb"/>
+    <!-- gözlük -->
+    <circle cx="90" cy="72" r="7" fill="none" stroke="#a16207" stroke-width="2"/><circle cx="110" cy="72" r="7" fill="none" stroke="#a16207" stroke-width="2"/>
+    <path d="M97 72 h6" stroke="#a16207" stroke-width="2"/>
+    <circle cx="90" cy="72" r="2.5" fill="#1f2937"/><circle cx="110" cy="72" r="2.5" fill="#1f2937"/>
+    <path d="M90 90 Q100 98 110 90" fill="none" stroke="#7f1d1d" stroke-width="2.5" stroke-linecap="round"/>
+    <!-- elde kupa -->
+    <path d="M150 112 h20 v6 q0 12 -10 14 q-10 -2 -10 -14 z" fill="#facc15" stroke="#a16207" stroke-width="1.5"/>
+    <rect x="157" y="132" width="6" height="8" fill="#a16207"/><rect x="152" y="140" width="16" height="4" rx="1" fill="#a16207"/>
+  </g>
+</svg>

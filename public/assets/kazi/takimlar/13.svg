@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 240">
+  <defs>
+    <clipPath id="ic"><path d="M100 20 L176 44 V120 C176 170 142 204 100 218 C58 204 24 170 24 120 V44 Z"/></clipPath>
+    <linearGradient id="gl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".28"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/></linearGradient>
+  </defs>
+  <path d="M100 6 L190 34 V120 C190 182 148 222 100 236 C52 222 10 182 10 120 V34 Z" fill="#fef3c7"/>
+  <path d="M100 20 L176 44 V120 C176 170 142 204 100 218 C58 204 24 170 24 120 V44 Z" fill="#92400e"/>
+  <g clip-path="url(#ic)"><rect x="0" y="150" width="200" height="90" fill="#78350f"/></g>
+  <!-- pati -->
+  <ellipse cx="100" cy="122" rx="30" ry="25" fill="#fef3c7"/>
+  <ellipse cx="66" cy="88" rx="12" ry="16" fill="#fef3c7" transform="rotate(-20 66 88)"/>
+  <ellipse cx="88" cy="70" rx="12" ry="16" fill="#fef3c7" transform="rotate(-6 88 70)"/>
+  <ellipse cx="112" cy="70" rx="12" ry="16" fill="#fef3c7" transform="rotate(6 112 70)"/>
+  <ellipse cx="134" cy="88" rx="12" ry="16" fill="#fef3c7" transform="rotate(20 134 88)"/>
+  <rect x="24" y="162" width="152" height="26" rx="6" fill="#451a03"/>
+  <text x="100" y="181" text-anchor="middle" font-family="Arial Black, Impact, Arial, sans-serif" font-weight="900" font-size="16" fill="#fef3c7" letter-spacing="2">BULLDOG</text>
+  <path d="M100 20 L176 44 V120 C176 170 142 204 100 218 C58 204 24 170 24 120 V44 Z" fill="url(#gl)"/>
+</svg>

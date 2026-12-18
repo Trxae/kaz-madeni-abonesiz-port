@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 160" width="200" height="160">
+  <defs><linearGradient id="gk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9ad0f5"/><stop offset="1" stop-color="#d9f0ff"/></linearGradient></defs>
+  <rect width="200" height="160" rx="18" fill="url(#gk)"/>
+  <path d="M0 118 Q50 108 100 116 T200 112 V160 H0Z" fill="#4d8a3a"/>
+  <path d="M0 128 Q60 120 120 127 T200 124 V160 H0Z" fill="#3f7a30"/>
+  <circle cx="30" cy="28" r="12" fill="#fde68a" opacity=".9"/>
+  <g transform="translate(-10 4) scale(.97)">
+  <ellipse cx="100" cy="142" rx="66" ry="7" fill="#000" opacity=".22"/>
+  <path d="M44 66 Q30 85 34 118" stroke="#c98d4b" stroke-width="5" fill="none" stroke-linecap="round"/>
+  <ellipse cx="34" cy="121" rx="5" ry="8" fill="#2f2620"/>
+  <rect x="52" y="92" width="13" height="48" rx="5" fill="#c98d4b"/><rect x="72" y="92" width="13" height="46" rx="5" fill="#c98d4b" opacity=".85"/>
+  <rect x="124" y="92" width="13" height="48" rx="5" fill="#c98d4b"/><rect x="144" y="92" width="13" height="46" rx="5" fill="#c98d4b" opacity=".85"/>
+  <rect x="52" y="134" width="13" height="7" rx="2" fill="#2b2118"/><rect x="72" y="132" width="13" height="7" rx="2" fill="#2b2118"/>
+  <rect x="124" y="134" width="13" height="7" rx="2" fill="#2b2118"/><rect x="144" y="132" width="13" height="7" rx="2" fill="#2b2118"/>
+  <rect x="40" y="48" width="122" height="58" rx="28" fill="#c98d4b"/>
+  <ellipse cx="100" cy="60" rx="44" ry="9" fill="#e7b57a" opacity=".55"/>
+  <ellipse cx="92" cy="106" rx="14" ry="9" fill="#f4a7b9"/>
+  <rect x="84" y="110" width="4" height="7" rx="2" fill="#e88aa0"/><rect x="96" y="110" width="4" height="7" rx="2" fill="#e88aa0"/>
+  
+  <ellipse cx="148" cy="48" rx="11" ry="6" fill="#a86c33" transform="rotate(-25 148 48)"/>
+  <ellipse cx="190" cy="46" rx="11" ry="6" fill="#a86c33" transform="rotate(25 190 46)"/>
+  <ellipse cx="169" cy="62" rx="20" ry="24" fill="#b97b3e"/>
+  <ellipse cx="171" cy="82" rx="17" ry="12" fill="#2f2620"/>
+  <ellipse cx="164" cy="83" rx="2.6" ry="3.4" fill="#3a2a2a"/><ellipse cx="178" cy="83" rx="2.6" ry="3.4" fill="#3a2a2a"/>
+  <circle cx="160" cy="58" r="4.2" fill="#fff"/><circle cx="161" cy="58" r="2.6" fill="#111"/>
+  <circle cx="180" cy="58" r="4.2" fill="#fff"/><circle cx="181" cy="58" r="2.6" fill="#111"/>
+  </g>
+</svg>

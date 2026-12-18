@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 160" width="200" height="160">
+  <!-- 08.12.2026: Brahma (dev, tüylü ayaklı, açık gövde + siyah yaka) -->
+  <defs><linearGradient id="gb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c7d2fe"/><stop offset="1" stop-color="#f5f3ff"/></linearGradient></defs>
+  <rect width="200" height="160" rx="18" fill="url(#gb)"/>
+  <path d="M0 118 Q50 108 100 116 T200 112 V160 H0Z" fill="#4d8a3a"/>
+  <path d="M0 128 Q60 120 120 127 T200 124 V160 H0Z" fill="#3f7a30"/>
+  <circle cx="30" cy="28" r="12" fill="#fde68a" opacity=".9"/>
+  <!-- taç: altın yumurta değeri -->
+  <ellipse cx="170" cy="132" rx="9" ry="11" fill="#facc15" stroke="#b45309" stroke-width="1.5"/>
+  <ellipse cx="167" cy="128" rx="2.5" ry="3.5" fill="#fff" opacity=".7"/>
+  <ellipse cx="100" cy="145" rx="54" ry="6" fill="#000" opacity=".22"/>
+  <!-- tüylü ayaklar -->
+  <g stroke="#e0a21b" stroke-width="5" stroke-linecap="round" fill="none">
+    <path d="M90 124 L86 142 M86 142 l-9 2 M86 142 l8 1"/><path d="M114 124 L116 142 M116 142 l-8 2 M116 142 l9 1"/>
+  </g>
+  <g fill="#f8fafc" stroke="#cbd5e1" stroke-width="1">
+    <path d="M80 122 Q86 140 98 136 Q94 126 92 118 Z"/><path d="M104 120 Q110 140 124 134 Q118 126 116 118 Z"/>
+  </g>
+  <!-- siyah kuyruk -->
+  <path d="M60 96 Q26 72 36 36 Q54 58 66 76 Q50 46 62 26 Q76 54 80 78 Z" fill="#111827"/>
+  <path d="M50 64 Q56 70 62 74" stroke="#4b5563" stroke-width="2" fill="none"/>
+  <!-- iri gövde -->
+  <ellipse cx="102" cy="96" rx="52" ry="38" fill="#f8fafc"/>
+  <ellipse cx="102" cy="96" rx="52" ry="38" fill="none" stroke="#cbd5e1" stroke-width="1.5"/>
+  <!-- kanat (siyah uçlu) -->
+  <path d="M74 92 Q100 70 128 94 Q106 122 76 106 Z" fill="#e2e8f0"/>
+  <path d="M86 108 Q104 114 122 98 Q110 120 88 114 Z" fill="#111827"/>
+  <path d="M84 96 Q100 88 116 96 M86 103 Q100 96 112 102" stroke="#000" stroke-opacity=".15" stroke-width="2" fill="none"/>
+  <!-- siyah benekli yaka -->
+  <path d="M122 70 Q126 92 140 96 Q152 76 146 60 Z" fill="#111827"/>
+  <g fill="#f8fafc"><circle cx="132" cy="78" r="2"/><circle cx="139" cy="86" r="2"/><circle cx="142" cy="74" r="2"/><circle cx="130" cy="88" r="1.8"/></g>
+  <!-- kafa -->
+  <path d="M132 44 q3 -8 6 -1 q4 -8 7 0 q3 -6 5 2 Z" fill="#e11d2e"/>
+  <circle cx="141" cy="60" r="16" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1"/>
+  <path d="M155 56 L169 62 L155 67 Z" fill="#f5b026"/>
+  <ellipse cx="152" cy="74" rx="4.5" ry="7" fill="#e11d2e"/>
+  <circle cx="146" cy="56" r="4" fill="#fff" stroke="#e2e8f0"/><circle cx="147" cy="56" r="2.4" fill="#b45309"/><circle cx="147.5" cy="55.5" r="1" fill="#111"/>
+</svg>

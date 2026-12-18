@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 160" width="200" height="160">
+  <defs>
+    <linearGradient id="mg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9fd3f0"/><stop offset="1" stop-color="#eaf7ee"/></linearGradient>
+    <clipPath id="mk"><rect width="200" height="160" rx="18"/></clipPath>
+  </defs>
+  <g clip-path="url(#mk)">
+    <rect width="200" height="160" fill="url(#mg)"/>
+    <circle cx="30" cy="26" r="12" fill="#fde68a" opacity=".9"/>
+    <path d="M0 118 Q50 110 100 116 T200 112 V160 H0Z" fill="#5fa046"/>
+    <path d="M0 130 Q60 122 120 128 T200 126 V160 H0Z" fill="#4d8a3a"/>
+  </g>
+  <ellipse cx="100" cy="134" rx="66" ry="5" fill="#000" opacity=".18"/>
+  <!-- ev gövdesi -->
+  <rect x="50" y="70" width="100" height="62" rx="2" fill="#fff4e0" stroke="#b08850" stroke-width="2.5"/>
+  <!-- çatı -->
+  <path d="M40 74 L100 30 L160 74 Z" fill="#c2410c" stroke="#7c2d12" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M60 60 L100 31 L140 60" stroke="#9a3412" stroke-width="2" fill="none" opacity=".6"/>
+  <rect x="126" y="38" width="12" height="22" fill="#9a3412"/>
+  <path d="M132 34 q4 -6 0 -12 q-4 -6 2 -12" stroke="#cbd5e1" stroke-width="3" fill="none" opacity=".8" stroke-linecap="round"/>
+  <!-- çatı penceresi -->
+  <circle cx="100" cy="56" r="8" fill="#bfe0ff" stroke="#7c2d12" stroke-width="2"/>
+  <path d="M100 48 v16 M92 56 h16" stroke="#7c2d12" stroke-width="1.5"/>
+  <!-- pencereler -->
+  <g stroke="#7c5a2a" stroke-width="2">
+    <rect x="60" y="82" width="22" height="20" rx="2" fill="#fde68a"/><path d="M71 82 v20 M60 92 h22"/>
+    <rect x="118" y="82" width="22" height="20" rx="2" fill="#bfe0ff"/><path d="M129 82 v20 M118 92 h22"/>
+  </g>
+  <rect x="56" y="102" width="30" height="5" rx="2" fill="#16a34a"/><circle cx="62" cy="101" r="2.5" fill="#f472b6"/><circle cx="71" cy="100" r="2.5" fill="#facc15"/><circle cx="80" cy="101" r="2.5" fill="#f472b6"/>
+  <!-- kapı -->
+  <rect x="89" y="96" width="22" height="36" rx="3" fill="#15803d" stroke="#14532d" stroke-width="2"/>
+  <circle cx="106" cy="115" r="1.8" fill="#fcd34d"/>
+  <!-- bahçe çiti -->
+  <g fill="#fff" stroke="#a3a3a3" stroke-width="1">
+    <path d="M8 120 h6 v20 h-6Z M18 120 h6 v20 h-6Z M28 120 h6 v20 h-6Z M38 120 h6 v20 h-6Z"/>
+    <path d="M156 120 h6 v20 h-6Z M166 120 h6 v20 h-6Z M176 120 h6 v20 h-6Z M186 120 h6 v20 h-6Z"/>
+  </g>
+  <path d="M6 126 h40 M6 134 h40 M154 126 h40 M154 134 h40" stroke="#fff" stroke-width="3"/>
+  <!-- yol -->
+  <path d="M90 132 L80 160 H120 L110 132 Z" fill="#d6c4a8"/>
+  <!-- ağaç -->
+  <rect x="166" y="86" width="6" height="34" fill="#6b4423"/>
+  <circle cx="169" cy="80" r="16" fill="#3f7a30"/><circle cx="178" cy="90" r="9" fill="#4d8a3a"/>
+</svg>

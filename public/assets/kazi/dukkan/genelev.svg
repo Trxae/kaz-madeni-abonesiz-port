@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 160" width="200" height="160">
+  <defs>
+    <linearGradient id="gg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1e1b4b"/><stop offset="1" stop-color="#4c1d95"/></linearGradient>
+    <linearGradient id="gd" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7f1d1d"/><stop offset="1" stop-color="#581c1c"/></linearGradient>
+    <clipPath id="gk"><rect width="200" height="160" rx="18"/></clipPath>
+  </defs>
+  <g clip-path="url(#gk)">
+    <rect width="200" height="160" fill="url(#gg)"/>
+    <circle cx="166" cy="24" r="10" fill="#fef3c7"/><circle cx="170" cy="21" r="9" fill="url(#gg)"/>
+    <g fill="#fff" opacity=".8"><circle cx="24" cy="20" r="1.2"/><circle cx="60" cy="14" r="1"/><circle cx="130" cy="30" r="1"/><circle cx="96" cy="10" r="1.2"/></g>
+    <rect x="0" y="136" width="200" height="24" fill="#374151"/>
+    <path d="M0 136 H200" stroke="#6b7280" stroke-width="3"/>
+  </g>
+  <!-- bina -->
+  <rect x="40" y="44" width="120" height="94" rx="3" fill="url(#gd)" stroke="#2a0a0a" stroke-width="2.5"/>
+  <path d="M34 46 L100 18 L166 46 Z" fill="#3f0f0f" stroke="#2a0a0a" stroke-width="2"/>
+  <!-- neon tabela -->
+  <rect x="62" y="52" width="76" height="20" rx="5" fill="#1f0a1f" stroke="#f472b6" stroke-width="2"/>
+  <text x="100" y="67" text-anchor="middle" font-family="Arial,sans-serif" font-size="12" font-weight="900" fill="#f9a8d4">GENEL EV</text>
+  <!-- pembe ışıklı pencereler, perdeli -->
+  <g stroke="#2a0a0a" stroke-width="2">
+    <rect x="52" y="80" width="26" height="22" rx="2" fill="#f472b6"/>
+    <rect x="122" y="80" width="26" height="22" rx="2" fill="#f472b6"/>
+  </g>
+  <g fill="#9d174d" opacity=".85">
+    <path d="M52 80 h9 q-3 11 0 22 h-9 z M78 80 h-9 q3 11 0 22 h9 z"/>
+    <path d="M122 80 h9 q-3 11 0 22 h-9 z M148 80 h-9 q3 11 0 22 h9 z"/>
+  </g>
+  <!-- kapı -->
+  <rect x="88" y="104" width="24" height="34" rx="12" fill="#3f0f0f" stroke="#2a0a0a" stroke-width="2"/>
+  <circle cx="106" cy="122" r="1.8" fill="#fcd34d"/>
+  <!-- kırmızı fenerler -->
+  <path d="M80 100 v6 M120 100 v6" stroke="#111" stroke-width="1.5"/>
+  <ellipse cx="80" cy="112" rx="6" ry="8" fill="#ef4444" stroke="#7f1d1d" stroke-width="1.5"/>
+  <ellipse cx="120" cy="112" rx="6" ry="8" fill="#ef4444" stroke="#7f1d1d" stroke-width="1.5"/>
+  <circle cx="80" cy="112" r="10" fill="#ef4444" opacity=".25"/><circle cx="120" cy="112" r="10" fill="#ef4444" opacity=".25"/>
+</svg>

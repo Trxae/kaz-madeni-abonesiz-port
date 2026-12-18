@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 160" width="200" height="160">
+  <defs><clipPath id="nk"><rect width="200" height="160" rx="18"/></clipPath>
+    <linearGradient id="ng" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#831843"/><stop offset="1" stop-color="#db2777"/></linearGradient></defs>
+  <g clip-path="url(#nk)">
+    <rect width="200" height="160" fill="url(#ng)"/>
+    <g fill="#fbcfe8" opacity=".35"><circle cx="28" cy="40" r="6"/><circle cx="172" cy="36" r="5"/><circle cx="166" cy="110" r="4"/></g>
+    <!-- gövde: balıkçı yaka kazak -->
+    <path d="M58 160 Q60 118 100 112 Q140 118 142 160 Z" fill="#0f172a"/>
+    <rect x="88" y="104" width="24" height="12" rx="5" fill="#1e293b"/>
+    <!-- boyun + yüz -->
+    <rect x="92" y="96" width="16" height="12" rx="6" fill="#f5d0b5"/>
+    <!-- sarı saç arka -->
+    <path d="M70 78 Q66 38 100 38 Q134 38 130 78 Q136 100 130 116 L118 108 L82 108 L70 116 Q64 100 70 78 Z" fill="#facc15"/>
+    <ellipse cx="100" cy="74" rx="25" ry="29" fill="#f5d0b5"/>
+    <!-- kahkül -->
+    <path d="M74 66 Q78 42 100 44 Q122 42 126 66 Q118 54 108 58 Q100 50 92 58 Q82 54 74 66 Z" fill="#eab308"/>
+    <!-- güneş gözlüğü saçta -->
+    <rect x="82" y="46" width="14" height="6" rx="3" fill="#111827"/><rect x="104" y="46" width="14" height="6" rx="3" fill="#111827"/>
+    <path d="M96 49 h8" stroke="#111827" stroke-width="2"/>
+    <!-- yüz -->
+    <circle cx="90" cy="76" r="3" fill="#1f2937"/><circle cx="110" cy="76" r="3" fill="#1f2937"/>
+    <path d="M92 89 Q100 96 108 89" fill="none" stroke="#be123c" stroke-width="2.5" stroke-linecap="round"/>
+    <circle cx="84" cy="86" r="4" fill="#fda4af" opacity=".55"/><circle cx="116" cy="86" r="4" fill="#fda4af" opacity=".55"/>
+  </g>
+</svg>

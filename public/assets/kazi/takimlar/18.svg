@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 240">
+  <defs>
+    <clipPath id="ic"><path d="M100 20 L176 44 V120 C176 170 142 204 100 218 C58 204 24 170 24 120 V44 Z"/></clipPath>
+    <linearGradient id="gl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".25"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/></linearGradient>
+    <radialGradient id="kurk" cx=".5" cy=".35" r=".7"><stop offset="0" stop-color="#a16207"/><stop offset=".7" stop-color="#78350f"/><stop offset="1" stop-color="#451a03"/></radialGradient>
+  </defs>
+  <path d="M100 6 L190 34 V120 C190 182 148 222 100 236 C52 222 10 182 10 120 V34 Z" fill="#052e16"/>
+  <path d="M100 20 L176 44 V120 C176 170 142 204 100 218 C58 204 24 170 24 120 V44 Z" fill="#15803d"/>
+  <!-- orman yaprakları -->
+  <g clip-path="url(#ic)">
+    <rect x="0" y="156" width="200" height="90" fill="#14532d"/>
+    <g fill="#22c55e" opacity=".35">
+      <path d="M24 40 Q50 50 40 80 Q22 66 24 40 Z"/><path d="M176 40 Q150 50 160 80 Q178 66 176 40 Z"/>
+      <path d="M30 140 Q50 128 62 150 Q40 156 30 140 Z"/><path d="M170 140 Q150 128 138 150 Q160 156 170 140 Z"/>
+    </g>
+  </g>
+  <!-- maymun: kulaklar -->
+  <circle cx="54" cy="96" r="16" fill="url(#kurk)" stroke="#1c0a00" stroke-width="3"/>
+  <circle cx="146" cy="96" r="16" fill="url(#kurk)" stroke="#1c0a00" stroke-width="3"/>
+  <circle cx="54" cy="96" r="9" fill="#fdba74"/><circle cx="146" cy="96" r="9" fill="#fdba74"/>
+  <!-- kafa -->
+  <circle cx="100" cy="98" r="46" fill="url(#kurk)" stroke="#1c0a00" stroke-width="3"/>
+  <path d="M88 54 L92 44 L98 54 L104 42 L110 54 L116 46 L114 58" fill="#78350f" stroke="#1c0a00" stroke-width="2" stroke-linejoin="round"/>
+  <!-- yüz maskesi -->
+  <path d="M100 70 Q78 62 70 80 Q62 100 74 116 Q84 140 100 142 Q116 140 126 116 Q138 100 130 80 Q122 62 100 70 Z" fill="#fed7aa" stroke="#1c0a00" stroke-width="2"/>
+  <!-- sert gözler + kaşlar -->
+  <polygon points="72,88 96,96 94,103 74,99" fill="#ffffff" stroke="#1c0a00" stroke-width="2" stroke-linejoin="round"/>
+  <polygon points="128,88 104,96 106,103 126,99" fill="#ffffff" stroke="#1c0a00" stroke-width="2" stroke-linejoin="round"/>
+  <circle cx="86" cy="98" r="3.5" fill="#1c0a00"/><circle cx="114" cy="98" r="3.5" fill="#1c0a00"/>
+  <polygon points="66,82 98,91 98,96 68,88" fill="#451a03"/>
+  <polygon points="134,82 102,91 102,96 132,88" fill="#451a03"/>
+  <!-- burun + ağız -->
+  <ellipse cx="95" cy="114" rx="2.5" ry="3.5" fill="#451a03"/><ellipse cx="105" cy="114" rx="2.5" ry="3.5" fill="#451a03"/>
+  <path d="M84 128 Q100 120 116 128" fill="none" stroke="#451a03" stroke-width="3" stroke-linecap="round"/>
+  <path d="M80 124 L84 128 M120 124 L116 128" stroke="#451a03" stroke-width="2" stroke-linecap="round"/>
+  <rect x="24" y="166" width="152" height="26" rx="6" fill="#052e16"/>
+  <text x="100" y="185" text-anchor="middle" font-family="Arial Black, Impact, Arial, sans-serif" font-weight="900" font-size="18" fill="#bbf7d0" letter-spacing="2">MAYMUN</text>
+  <path d="M100 20 L176 44 V120 C176 170 142 204 100 218 C58 204 24 170 24 120 V44 Z" fill="url(#gl)"/>
+</svg>

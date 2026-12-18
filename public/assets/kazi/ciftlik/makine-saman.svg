@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 160" width="200" height="160">
+  <!-- 08.12.2026: Saman Makinesi (balya makinesi + saman balyaları) -->
+  <defs>
+    <linearGradient id="sz" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fde68a"/><stop offset="1" stop-color="#fffbeb"/></linearGradient>
+    <linearGradient id="sg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ef4444"/><stop offset="1" stop-color="#991b1b"/></linearGradient>
+    <linearGradient id="sb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fcd34d"/><stop offset="1" stop-color="#ca8a04"/></linearGradient>
+    <clipPath id="sk"><rect width="200" height="160" rx="18"/></clipPath>
+  </defs>
+  <g clip-path="url(#sk)">
+    <rect width="200" height="160" fill="url(#sz)"/>
+    <path d="M0 116 Q50 106 100 114 T200 110 V160 H0Z" fill="#a3a635"/>
+    <path d="M0 128 Q60 120 120 127 T200 124 V160 H0Z" fill="#84862a"/>
+    <!-- tarladaki saman çizgileri -->
+    <g stroke="#d9b84a" stroke-width="2" opacity=".8"><path d="M10 136 l8 -6 M30 140 l8 -6 M150 138 l8 -6 M172 142 l8 -6"/></g>
+    <circle cx="30" cy="28" r="12" fill="#fb923c" opacity=".9"/>
+  </g>
+  <ellipse cx="96" cy="140" rx="72" ry="6" fill="#000" opacity=".22"/>
+  <!-- balya makinesi gövdesi -->
+  <rect x="40" y="62" width="88" height="48" rx="8" fill="url(#sg)" stroke="#7f1d1d" stroke-width="3"/>
+  <rect x="50" y="70" width="34" height="18" rx="3" fill="#fecaca" opacity=".55"/>
+  <path d="M40 98 L20 112 L40 112 Z" fill="#7f1d1d"/>
+  <!-- toplayıcı tırmık -->
+  <rect x="16" y="108" width="34" height="8" rx="3" fill="#374151"/>
+  <g stroke="#9ca3af" stroke-width="2"><path d="M20 116 v8 M26 116 v8 M32 116 v8 M38 116 v8 M44 116 v8"/></g>
+  <!-- baca / kol -->
+  <path d="M110 62 V44 h14" stroke="#374151" stroke-width="6" fill="none" stroke-linecap="round"/>
+  <!-- tekerlekler -->
+  <circle cx="64" cy="114" r="15" fill="#1f2937"/><circle cx="64" cy="114" r="6" fill="#facc15"/>
+  <circle cx="110" cy="114" r="15" fill="#1f2937"/><circle cx="110" cy="114" r="6" fill="#facc15"/>
+  <!-- çıkan balya -->
+  <g>
+    <rect x="128" y="84" width="30" height="24" rx="3" fill="url(#sb)" stroke="#a16207" stroke-width="2"/>
+    <path d="M136 84 v24 M150 84 v24" stroke="#78350f" stroke-width="2"/>
+    <g stroke="#a16207" stroke-width="1" opacity=".7"><path d="M130 90 h26 M130 96 h26 M130 102 h26"/></g>
+  </g>
+  <!-- yığılmış balyalar -->
+  <g>
+    <rect x="150" y="112" width="34" height="24" rx="3" fill="url(#sb)" stroke="#a16207" stroke-width="2"/>
+    <path d="M159 112 v24 M175 112 v24" stroke="#78350f" stroke-width="2"/>
+    <rect x="160" y="90" width="30" height="22" rx="3" fill="url(#sb)" stroke="#a16207" stroke-width="2"/>
+    <path d="M168 90 v22 M182 90 v22" stroke="#78350f" stroke-width="2"/>
+  </g>
+  <!-- uçuşan saman -->
+  <g stroke="#eab308" stroke-width="2" stroke-linecap="round"><path d="M140 72 l6 -4 M150 66 l5 -5 M132 70 l3 -6"/></g>
+</svg>

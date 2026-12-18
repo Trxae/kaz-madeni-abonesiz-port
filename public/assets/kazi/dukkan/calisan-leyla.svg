@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 160" width="200" height="160">
+  <defs><clipPath id="lk"><rect width="200" height="160" rx="18"/></clipPath>
+    <linearGradient id="lg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4c1d95"/><stop offset="1" stop-color="#7c3aed"/></linearGradient></defs>
+  <g clip-path="url(#lk)">
+    <rect width="200" height="160" fill="url(#lg)"/>
+    <g fill="#fff" opacity=".35"><circle cx="30" cy="30" r="2"/><circle cx="170" cy="24" r="2"/><circle cx="160" cy="70" r="1.5"/><circle cx="40" cy="96" r="1.5"/></g>
+    <!-- gövde: ceket -->
+    <path d="M58 160 Q60 118 100 112 Q140 118 142 160 Z" fill="#1e3a8a"/>
+    <path d="M100 114 L88 160 M100 114 L112 160" stroke="#172554" stroke-width="3"/>
+    <path d="M90 114 L100 132 L110 114 Z" fill="#f8fafc"/>
+    <!-- boyun + yüz -->
+    <rect x="92" y="96" width="16" height="18" rx="6" fill="#e0ac84"/>
+    <!-- kumral saç arka -->
+    <path d="M70 80 Q66 40 100 38 Q134 40 130 80 Q134 104 124 112 L76 112 Q66 104 70 80 Z" fill="#92400e"/>
+    <ellipse cx="100" cy="74" rx="25" ry="29" fill="#e0ac84"/>
+    <!-- perçem -->
+    <path d="M75 70 Q80 44 104 46 Q126 48 126 70 Q112 56 96 58 Q84 60 75 70 Z" fill="#a16207"/>
+    <!-- yüz -->
+    <circle cx="90" cy="76" r="3" fill="#1f2937"/><circle cx="110" cy="76" r="3" fill="#1f2937"/>
+    <path d="M92 90 Q100 95 108 90" fill="none" stroke="#9f1239" stroke-width="2.5" stroke-linecap="round"/>
+    <!-- küpe -->
+    <circle cx="75" cy="84" r="2.5" fill="#fcd34d"/><circle cx="125" cy="84" r="2.5" fill="#fcd34d"/>
+  </g>
+</svg>

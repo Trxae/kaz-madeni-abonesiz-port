@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 160" width="200" height="160">
+  <defs>
+    <linearGradient id="kz" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fcd9a8"/><stop offset="1" stop-color="#fff3dc"/></linearGradient>
+    <linearGradient id="kg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f8fafc"/><stop offset="1" stop-color="#cbd5e1"/></linearGradient>
+    <radialGradient id="ki" cx=".5" cy=".5" r=".6"><stop offset="0" stop-color="#ffd27a"/><stop offset="1" stop-color="#f59e0b"/></radialGradient>
+    <clipPath id="kk"><rect width="200" height="160" rx="18"/></clipPath>
+  </defs>
+  <g clip-path="url(#kk)">
+    <rect width="200" height="160" fill="url(#kz)"/>
+    <rect y="120" width="200" height="40" fill="#b9874f"/>
+    <rect y="120" width="200" height="5" fill="#9c6e3c"/>
+    <circle cx="30" cy="28" r="12" fill="#fde68a" opacity=".9"/>
+  </g>
+  <ellipse cx="96" cy="140" rx="64" ry="6" fill="#000" opacity=".22"/>
+  <!-- kasa -->
+  <rect x="34" y="34" width="124" height="98" rx="14" fill="url(#kg)" stroke="#64748b" stroke-width="3"/>
+  <rect x="34" y="34" width="124" height="18" rx="10" fill="#e2e8f0" stroke="#64748b" stroke-width="3"/>
+  <!-- ekran ve ısı -->
+  <rect x="44" y="39" width="34" height="9" rx="3" fill="#1e293b"/>
+  <text x="61" y="46.5" font-family="monospace" font-size="7" fill="#4ade80" text-anchor="middle">37.8°</text>
+  <circle cx="140" cy="43" r="4" fill="#ef4444"/><circle cx="128" cy="43" r="4" fill="#22c55e"/>
+  <!-- cam kapak, içi sıcak ışık -->
+  <rect x="46" y="60" width="100" height="62" rx="8" fill="url(#ki)" stroke="#475569" stroke-width="3"/>
+  <!-- raf -->
+  <rect x="50" y="98" width="92" height="4" rx="2" fill="#92400e" opacity=".6"/>
+  <!-- yumurtalar -->
+  <ellipse cx="62" cy="90" rx="8" ry="10" fill="#fff7ed"/>
+  <ellipse cx="80" cy="90" rx="8" ry="10" fill="#fde7cf"/>
+  <!-- kırık yumurta + civciv -->
+  <path d="M93 96 l4 -6 l4 5 l4 -6 l4 6 l4 -5 l2 6 v4 h-22 Z" fill="#fff7ed"/>
+  <circle cx="104" cy="82" r="9" fill="#fde047"/>
+  <circle cx="101" cy="80" r="1.6" fill="#111"/><circle cx="107" cy="80" r="1.6" fill="#111"/>
+  <path d="M102 84 l2 3 l2 -3 Z" fill="#f97316"/>
+  <!-- ikinci civciv -->
+  <ellipse cx="128" cy="91" rx="10" ry="8" fill="#facc15"/>
+  <circle cx="133" cy="83" r="6.5" fill="#fde047"/>
+  <circle cx="135" cy="82" r="1.4" fill="#111"/>
+  <path d="M139 83 l4 1 l-4 2 Z" fill="#f97316"/>
+  <!-- parlama -->
+  <path d="M52 66 L64 66 L54 80 Z" fill="#fff" opacity=".35"/>
+  <!-- ayaklar -->
+  <rect x="44" y="130" width="12" height="8" rx="2" fill="#475569"/><rect x="136" y="130" width="12" height="8" rx="2" fill="#475569"/>
+</svg>

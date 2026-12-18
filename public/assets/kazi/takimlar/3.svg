@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 240">
+  <defs>
+    <clipPath id="ic"><path d="M100 20 L176 44 V120 C176 170 142 204 100 218 C58 204 24 170 24 120 V44 Z"/></clipPath>
+    <linearGradient id="gl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".25"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/></linearGradient>
+    <radialGradient id="pul" cx=".5" cy=".35" r=".75"><stop offset="0" stop-color="#d9f99d"/><stop offset=".6" stop-color="#84cc16"/><stop offset="1" stop-color="#3f6212"/></radialGradient>
+  </defs>
+  <path d="M100 6 L190 34 V120 C190 182 148 222 100 236 C52 222 10 182 10 120 V34 Z" fill="#facc15"/>
+  <path d="M100 20 L176 44 V120 C176 170 142 204 100 218 C58 204 24 170 24 120 V44 Z" fill="#7c4a1e"/>
+  <g clip-path="url(#ic)"><rect x="0" y="160" width="200" height="90" fill="#4a2c12"/>
+    <path d="M0 140 Q40 120 80 140 T160 140 T240 140" fill="none" stroke="#d6a35c" stroke-width="3" opacity=".45"/></g>
+  <!-- çatal dil -->
+  <path d="M100 136 V156 L92 166 M100 156 L108 166" fill="none" stroke="#dc2626" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- yılan başı -->
+  <path d="M100 52 Q142 58 148 94 Q148 120 124 134 Q110 140 100 140 Q90 140 76 134 Q52 120 52 94 Q58 58 100 52 Z" fill="url(#pul)" stroke="#1a2e05" stroke-width="3"/>
+  <!-- pullar -->
+  <g fill="#3f6212" opacity=".55">
+    <polygon points="100,58 110,66 100,74 90,66"/><polygon points="84,66 92,72 84,80 76,72"/><polygon points="116,66 124,72 116,80 108,72"/>
+    <polygon points="100,78 108,84 100,90 92,84"/><polygon points="70,82 76,88 70,94 64,88"/><polygon points="130,82 136,88 130,94 124,88"/>
+  </g>
+  <!-- sert gözler (dikey göz bebeği) -->
+  <polygon points="64,92 90,100 88,108 66,104" fill="#facc15" stroke="#1a2e05" stroke-width="2.5" stroke-linejoin="round"/>
+  <polygon points="136,92 110,100 112,108 134,104" fill="#facc15" stroke="#1a2e05" stroke-width="2.5" stroke-linejoin="round"/>
+  <ellipse cx="79" cy="101" rx="1.8" ry="5" fill="#1a2e05"/><ellipse cx="121" cy="101" rx="1.8" ry="5" fill="#1a2e05"/>
+  <polygon points="60,88 92,96 92,100 62,93" fill="#1a2e05"/>
+  <polygon points="140,88 108,96 108,100 138,93" fill="#1a2e05"/>
+  <!-- burun delikleri + ağız -->
+  <ellipse cx="94" cy="118" rx="2" ry="3" fill="#1a2e05"/><ellipse cx="106" cy="118" rx="2" ry="3" fill="#1a2e05"/>
+  <path d="M76 126 Q100 136 124 126" fill="none" stroke="#1a2e05" stroke-width="2.5" stroke-linecap="round"/>
+  <polygon points="84,128 88,128 86,136" fill="#ffffff" stroke="#1a2e05" stroke-width="1"/>
+  <polygon points="112,128 116,128 114,136" fill="#ffffff" stroke="#1a2e05" stroke-width="1"/>
+  <rect x="24" y="170" width="152" height="26" rx="6" fill="#2b1a0b" stroke="#facc15" stroke-width="2"/>
+  <text x="100" y="189" text-anchor="middle" font-family="Arial Black, Impact, Arial, sans-serif" font-weight="900" font-size="18" fill="#fde047" letter-spacing="2">YILAN</text>
+  <path d="M100 20 L176 44 V120 C176 170 142 204 100 218 C58 204 24 170 24 120 V44 Z" fill="url(#gl)"/>
+</svg>

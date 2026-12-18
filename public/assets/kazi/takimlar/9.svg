@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 240">
+  <defs>
+    <clipPath id="ic"><path d="M100 20 L176 44 V120 C176 170 142 204 100 218 C58 204 24 170 24 120 V44 Z"/></clipPath>
+    <linearGradient id="gl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".25"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/></linearGradient>
+  </defs>
+  <path d="M100 6 L190 34 V120 C190 182 148 222 100 236 C52 222 10 182 10 120 V34 Z" fill="#042f2e"/>
+  <path d="M100 20 L176 44 V120 C176 170 142 204 100 218 C58 204 24 170 24 120 V44 Z" fill="#0f766e"/>
+  <g clip-path="url(#ic)"><rect x="0" y="154" width="200" height="90" fill="#134e4a"/></g>
+  <!-- horoz: kuyruk tüyleri -->
+  <g stroke="#042f2e" stroke-width="2" stroke-linejoin="round">
+    <path d="M124 118 Q150 64 170 58 Q158 84 140 124 Z" fill="#1e3a8a"/>
+    <path d="M128 122 Q160 84 178 86 Q162 104 142 130 Z" fill="#111827"/>
+    <path d="M120 112 Q132 56 152 44 Q146 74 134 118 Z" fill="#065f46"/>
+    <path d="M130 128 Q162 108 172 118 Q156 124 140 136 Z" fill="#7c2d12"/>
+  </g>
+  <!-- bacaklar -->
+  <g stroke="#facc15" stroke-width="5" stroke-linecap="round" fill="none">
+    <path d="M98 140 L96 156 M96 156 L86 160 M96 156 L100 162"/>
+    <path d="M114 140 L114 156 M114 156 L104 160 M114 156 L120 161"/>
+  </g>
+  <!-- gövde -->
+  <ellipse cx="108" cy="124" rx="34" ry="22" fill="#fef3c7" stroke="#042f2e" stroke-width="2.5"/>
+  <path d="M96 116 Q114 104 132 118 Q118 136 98 132 Z" fill="#f59e0b" stroke="#92400e" stroke-width="2"/>
+  <path d="M104 120 Q116 116 124 122 M102 126 Q114 124 122 128" fill="none" stroke="#92400e" stroke-width="1.5"/>
+  <!-- boyun -->
+  <path d="M70 80 Q66 104 84 120 L102 110 Q90 96 92 78 Z" fill="#ea580c" stroke="#7c2d12" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M76 92 L84 98 M74 102 L84 108 M80 86 L88 90" stroke="#fdba74" stroke-width="2" stroke-linecap="round"/>
+  <!-- kafa -->
+  <circle cx="80" cy="72" r="16" fill="#ea580c" stroke="#7c2d12" stroke-width="2"/>
+  <!-- ibik -->
+  <g fill="#dc2626" stroke="#7f1d1d" stroke-width="2">
+    <circle cx="70" cy="56" r="7"/><circle cx="80" cy="52" r="8"/><circle cx="91" cy="56" r="7"/>
+  </g>
+  <!-- gaga -->
+  <polygon points="65,68 46,74 65,80" fill="#facc15" stroke="#a16207" stroke-width="2" stroke-linejoin="round"/>
+  <!-- sakal -->
+  <ellipse cx="67" cy="88" rx="5" ry="8" fill="#dc2626" stroke="#7f1d1d" stroke-width="1.5"/>
+  <!-- göz -->
+  <circle cx="76" cy="68" r="4" fill="#ffffff" stroke="#111827" stroke-width="1"/>
+  <circle cx="75" cy="68" r="2" fill="#111827"/>
+  <rect x="24" y="166" width="152" height="26" rx="6" fill="#042f2e"/>
+  <text x="100" y="185" text-anchor="middle" font-family="Arial Black, Impact, Arial, sans-serif" font-weight="900" font-size="18" fill="#ccfbf1" letter-spacing="2">HOROZ</text>
+  <path d="M100 20 L176 44 V120 C176 170 142 204 100 218 C58 204 24 170 24 120 V44 Z" fill="url(#gl)"/>
+</svg>

@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 160" width="200" height="160">
+  <defs>
+    <linearGradient id="bz" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bfe3c0"/><stop offset="1" stop-color="#effbe8"/></linearGradient>
+    <linearGradient id="bt" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#94a3b8"/><stop offset=".45" stop-color="#f1f5f9"/><stop offset="1" stop-color="#8391a3"/></linearGradient>
+    <linearGradient id="bh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fcd34d"/><stop offset="1" stop-color="#d97706"/></linearGradient>
+    <clipPath id="bk"><rect width="200" height="160" rx="18"/></clipPath>
+  </defs>
+  <g clip-path="url(#bk)">
+    <rect width="200" height="160" fill="url(#bz)"/>
+    <path d="M0 118 Q50 108 100 116 T200 112 V160 H0Z" fill="#4d8a3a"/>
+    <path d="M0 128 Q60 120 120 127 T200 124 V160 H0Z" fill="#3f7a30"/>
+    <circle cx="30" cy="28" r="12" fill="#fde68a" opacity=".9"/>
+  </g>
+  <ellipse cx="100" cy="140" rx="70" ry="6" fill="#000" opacity=".22"/>
+  <!-- arı kovanı (sol) -->
+  <rect x="22" y="70" width="54" height="16" rx="3" fill="#f5c76a" stroke="#a16207" stroke-width="2"/>
+  <rect x="22" y="86" width="54" height="16" rx="3" fill="#eab24e" stroke="#a16207" stroke-width="2"/>
+  <rect x="22" y="102" width="54" height="16" rx="3" fill="#f5c76a" stroke="#a16207" stroke-width="2"/>
+  <path d="M16 70 L49 54 L82 70 Z" fill="#b45309"/>
+  <rect x="42" y="112" width="14" height="5" rx="2" fill="#3f2a10"/>
+  <rect x="26" y="118" width="6" height="18" fill="#7c5a2a"/><rect x="66" y="118" width="6" height="18" fill="#7c5a2a"/>
+  <!-- bal santrifüj tankı (sağ) -->
+  <rect x="98" y="52" width="66" height="72" rx="12" fill="url(#bt)" stroke="#475569" stroke-width="3"/>
+  <ellipse cx="131" cy="54" rx="33" ry="7" fill="#e2e8f0" stroke="#475569" stroke-width="3"/>
+  <path d="M131 54 V40 M131 40 h20 v-6" stroke="#475569" stroke-width="5" fill="none" stroke-linecap="round"/>
+  <rect x="146" y="28" width="12" height="9" rx="3" fill="#c0392b"/>
+  <!-- musluk ve akan bal -->
+  <path d="M120 112 h-10 v8" stroke="#475569" stroke-width="6" fill="none" stroke-linecap="round"/>
+  <path d="M110 122 q-2 6 0 10" stroke="#f59e0b" stroke-width="4" fill="none" stroke-linecap="round"/>
+  <!-- bal kavanozu -->
+  <rect x="96" y="124" width="28" height="22" rx="5" fill="url(#bh)" stroke="#b45309" stroke-width="2"/>
+  <rect x="94" y="120" width="32" height="6" rx="2" fill="#a16207"/>
+  <path d="M101 130 h8" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".7"/>
+  <!-- petek deseni tankta -->
+  <g fill="none" stroke="#f59e0b" stroke-width="2" opacity=".85">
+    <path d="M120 78 l6 -4 l6 4 v7 l-6 4 l-6 -4 Z"/><path d="M132 78 l6 -4 l6 4 v7 l-6 4 l-6 -4 Z"/><path d="M126 89 l6 -4 l6 4 v7 l-6 4 l-6 -4 Z"/>
+  </g>
+  <!-- arılar -->
+  <g>
+    <ellipse cx="88" cy="44" rx="7" ry="5" fill="#facc15"/><path d="M85 40 v8 M89 40 v8" stroke="#111" stroke-width="2"/>
+    <ellipse cx="86" cy="38" rx="5" ry="3" fill="#fff" opacity=".8"/><ellipse cx="91" cy="38" rx="5" ry="3" fill="#fff" opacity=".8"/>
+  </g>
+  <g>
+    <ellipse cx="66" cy="34" rx="6" ry="4.5" fill="#facc15"/><path d="M63.5 30.5 v7 M67.5 30.5 v7" stroke="#111" stroke-width="2"/>
+    <ellipse cx="64" cy="29.5" rx="4.5" ry="2.6" fill="#fff" opacity=".8"/><ellipse cx="69" cy="29.5" rx="4.5" ry="2.6" fill="#fff" opacity=".8"/>
+  </g>
+</svg>

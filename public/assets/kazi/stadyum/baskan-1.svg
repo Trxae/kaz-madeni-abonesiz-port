@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 160" width="200" height="160">
+  <defs><clipPath id="b1k"><rect width="200" height="160" rx="18"/></clipPath>
+    <linearGradient id="b1g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1e3a8a"/><stop offset="1" stop-color="#1d4ed8"/></linearGradient></defs>
+  <g clip-path="url(#b1k)">
+    <rect width="200" height="160" fill="url(#b1g)"/>
+    <!-- tribün ışıkları -->
+    <g fill="#fef9c3" opacity=".5"><circle cx="24" cy="22" r="4"/><circle cx="40" cy="22" r="4"/><circle cx="160" cy="22" r="4"/><circle cx="176" cy="22" r="4"/></g>
+    <!-- takım elbise -->
+    <path d="M50 160 Q54 116 100 110 Q146 116 150 160 Z" fill="#111827"/>
+    <path d="M86 112 L100 140 L114 112 Z" fill="#f8fafc"/>
+    <path d="M97 116 L100 112 L103 116 L101 140 L99 140 Z" fill="#dc2626"/>
+    <path d="M86 112 L94 132 L82 124 Z M114 112 L106 132 L118 124 Z" fill="#1f2937"/>
+    <!-- boyun + yüz -->
+    <rect x="91" y="94" width="18" height="18" rx="6" fill="#e8b48f"/>
+    <ellipse cx="100" cy="72" rx="27" ry="30" fill="#e8b48f"/>
+    <!-- kel kafa, yanlarda kır saç -->
+    <path d="M73 72 Q72 58 78 54 Q76 70 80 78 Z M127 72 Q128 58 122 54 Q124 70 120 78 Z" fill="#d1d5db"/>
+    <ellipse cx="92" cy="50" rx="8" ry="3" fill="#fff" opacity=".35"/>
+    <!-- bıyık + yüz -->
+    <circle cx="90" cy="72" r="3" fill="#1f2937"/><circle cx="110" cy="72" r="3" fill="#1f2937"/>
+    <path d="M84 66 h12 M104 66 h12" stroke="#6b7280" stroke-width="2.5" stroke-linecap="round"/>
+    <path d="M86 88 Q100 80 114 88 Q100 86 86 88 Z" fill="#9ca3af"/>
+    <path d="M92 93 Q100 97 108 93" fill="none" stroke="#7f1d1d" stroke-width="2" stroke-linecap="round"/>
+  </g>
+</svg>

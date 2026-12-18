@@ -1,0 +1,26 @@
+const assert = require('node:assert/strict');
+const {K, getEl, sent, store} = require('./chat-fixture')();
+(async()=>{
+  await K.basla();
+  const bot=(id,content)=>K.botCevabiIsle({id,content,sender:'throwmadeni'});
+  const drop='⛏️ @Trxae 🚁 DJI Mavic 4 Pro buldu! (Nadir, ₺114.000) 📖 yeni!';
+  bot('1',drop); bot('1',drop); bot('2',drop);
+  bot('3',drop.replace('@Trxae','@Other'));
+  assert.equal(K.O().envanter[64],2);
+  bot('4','💸 @Trxae DJI Mavic 4 Pro sattı: +₺114.000 · Nakit ₺12.982.126');
+  assert.equal(K.O().envanter[64],1);
+  bot('5','🎁 @Trxae kasadan P250 | Asiimov çıktı!');
+  assert.equal(K.O().envanter[200],1);
+  assert.deepEqual([...K.O().koleksiyon],[64,200]);
+  assert.equal(JSON.parse(store['kaz.env.1.trxae']).adet[64],1);
+  const inp=getEl('#komut');
+  inp.childNodes=[{nodeType:3,textContent:'selam '},{dataset:{token:'[emote:123:Test]'}},{nodeType:3,textContent:' tekrar '},{dataset:{token:'[emote:123:Test]'}}];
+  inp.replaceChildren=()=>{inp.childNodes=[]};
+  await getEl('#komutForm').onsubmit({preventDefault(){}});
+  assert.equal(sent[0],'selam [emote:123:Test] tekrar [emote:123:Test]');
+  assert.equal(JSON.parse(store['kaz.emote.1.trxae']).length,1);
+  assert.match(getEl('#sonEmoteler').innerHTML,/files.kick.com\/emotes\/123/);
+  K.sunucuDurum.user.name='Other';
+  assert.equal(K.O().envanter[64],undefined);
+  console.log('Inventory + recent emotes OK');
+})().catch(e=>{console.error(e);process.exit(1)});

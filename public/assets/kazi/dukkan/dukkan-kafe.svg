@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 160" width="200" height="160">
+  <defs>
+    <linearGradient id="kg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a5c8ee"/><stop offset="1" stop-color="#e6f0fb"/></linearGradient>
+    <linearGradient id="kd" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7c4a2d"/><stop offset="1" stop-color="#5b3520"/></linearGradient>
+    <clipPath id="kk"><rect width="200" height="160" rx="18"/></clipPath>
+  </defs>
+  <g clip-path="url(#kk)">
+    <rect width="200" height="160" fill="url(#kg)"/>
+    <circle cx="168" cy="26" r="11" fill="#fde68a" opacity=".9"/>
+    <ellipse cx="40" cy="28" rx="18" ry="6" fill="#fff" opacity=".8"/><ellipse cx="54" cy="24" rx="12" ry="6" fill="#fff" opacity=".8"/>
+    <rect x="0" y="136" width="200" height="24" fill="#6b7280"/>
+    <path d="M0 136 H200" stroke="#9ca3af" stroke-width="3"/>
+  </g>
+  <!-- bina -->
+  <rect x="34" y="40" width="132" height="98" rx="3" fill="url(#kd)" stroke="#3f2414" stroke-width="2.5"/>
+  <rect x="30" y="34" width="140" height="9" rx="2" fill="#3f2414"/>
+  <!-- tabela -->
+  <rect x="62" y="48" width="76" height="20" rx="10" fill="#fef3c7" stroke="#3f2414" stroke-width="2"/>
+  <text x="100" y="63" text-anchor="middle" font-family="Georgia,serif" font-size="13" font-weight="700" fill="#5b3520">☕ KAFE</text>
+  <!-- tente -->
+  <path d="M38 74 h124 l-6 12 h-112 z" fill="#15803d" stroke="#14532d" stroke-width="2"/>
+  <path d="M52 74 l-3 12 M70 74 l-1 12 M88 74 v12 M106 74 v12 M124 74 l1 12 M142 74 l3 12" stroke="#fef3c7" stroke-width="5"/>
+  <!-- vitrin -->
+  <rect x="44" y="88" width="66" height="40" rx="2" fill="#fde68a" stroke="#3f2414" stroke-width="2"/>
+  <path d="M77 88 v40" stroke="#3f2414" stroke-width="2"/>
+  <circle cx="60" cy="112" r="5" fill="#92400e"/><circle cx="94" cy="110" r="5" fill="#92400e"/>
+  <!-- kapı -->
+  <rect x="120" y="94" width="26" height="44" rx="2" fill="#bfe0ff" stroke="#3f2414" stroke-width="2"/>
+  <circle cx="141" cy="117" r="1.8" fill="#fcd34d"/>
+  <!-- masa + şemsiye -->
+  <path d="M170 98 v40" stroke="#374151" stroke-width="2"/>
+  <path d="M156 100 q14 -14 28 0 z" fill="#ef4444" stroke="#7f1d1d" stroke-width="1.5"/>
+  <rect x="162" y="124" width="16" height="3" rx="1" fill="#374151"/>
+  <path d="M166 127 v11 M174 127 v11" stroke="#374151" stroke-width="2"/>
+  <!-- buhar fincan -->
+  <rect x="166" y="119" width="7" height="5" rx="1.5" fill="#fff" stroke="#6b7280" stroke-width="1"/>
+  <path d="M168 116 q2 -3 0 -6 M171 116 q2 -3 0 -6" stroke="#9ca3af" stroke-width="1.2" fill="none"/>
+</svg>

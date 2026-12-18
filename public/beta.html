@@ -11,7 +11,7 @@
 <link rel="icon" href="./assets/logo.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com/">
 <link href="./assets/fonts.css" rel="stylesheet">
-<link rel="stylesheet" href="./beta-assets/site.css?v=22">
+<link rel="stylesheet" href="./beta-assets/site.css?v=23">
 </head>
 <body>
 <div id="arka"><i></i><i></i><i></i></div>
@@ -146,10 +146,7 @@
       <iframe id="kickChatFrame" title="Kick Sohbet" allow="clipboard-read; clipboard-write" referrerpolicy="strict-origin-when-cross-origin" hidden=""></iframe>
     </div>
     <div id="akis" class="akis"></div>
-    <div id="sonKomutBar" class="son-komut-bar" hidden="">
-      <span id="sonKomutMetin" class="mono"></span>
-      <button type="button" class="ikon-btn kopya" id="sonKomutKopyala" title="Tekrar kopyala">📋</button>
-    </div>
+    <div id="sonEmoteler" aria-label="Son kullanılan emoteler" hidden></div>
     <div id="emotePanel" class="emote-panel" hidden="">
       <div class="emote-ust">
         <div id="emoteSekmeler" class="emote-sekmeler"></div>
@@ -162,7 +159,7 @@
     </div>
     <form id="komutForm" class="komut" hidden="">
       <button type="button" class="emote-ac-btn" id="emoteBtn" title="Kick emoteleri">😊</button>
-      <input id="komut" placeholder="Mesaj veya komut: !kaz" autocomplete="off" maxlength="300">
+      <div id="komut" contenteditable="true" role="textbox" aria-label="Mesaj veya komut" data-ipucu="Mesaj veya komut: !kaz" spellcheck="false"></div>
       <button title="Gönder">↵</button>
     </form>
   </aside>
@@ -173,10 +170,10 @@
 <div id="perde" class="perde" hidden=""><div id="perdeIc" class="perde-ic"></div></div>
 
 <script src="./assets/veri.js"></script>
-<script src="./beta-assets/cekirdek.js?v=22"></script>
+<script src="./beta-assets/cekirdek.js?v=23"></script>
 <script src="./assets/sahneler.js?v=8"></script>
-<script src="./assets/maden.js?v=13"></script>
-<script src="./assets/envanter.js"></script>
+<script src="./beta-assets/maden.js?v=23"></script>
+<script src="./beta-assets/envanter.js?v=23"></script>
 <script src="./assets/market.js"></script>
 <script src="./beta-assets/kumarhane.js?v=21"></script>
 <script src="./assets/kasa.js?v=12"></script>
