@@ -665,6 +665,9 @@ body.yayin-tasiyor{cursor:grabbing!important}
 .telsiz.yayin-kapli #yayinBolKol{display:none!important}
 
 /* Serbest sürüklenebilir & 4 köşeden boyutlandırılabilir yüzen pencere */
+/* ÖNEMLİ: iframe yeniden yüklenmesin diye DOM'dan taşımıyoruz; .telsiz'in stacking context'ini
+   yalnızca yüzen moddayken .ust (z-index:20) üstüne çıkarıyoruz (.perde:50 ve .tost:60 altında kalır). */
+.telsiz.yayin-yuzuyor{z-index:45}
 .yayin-kutu.yuzen{position:fixed!important;z-index:45;border:1px solid rgba(83,252,24,.45);border-radius:12px;box-shadow:0 16px 40px rgba(0,0,0,.72);background:#000;overflow:visible;will-change:transform,left,top,width}
 .yayin-kutu.yuzen .yayin-tut{border-radius:11px 11px 0 0}
 .yayin-kutu.yuzen .yayin-oran{height:auto!important;aspect-ratio:16/9;flex:none;width:100%;border-radius:0 0 11px 11px;overflow:hidden}

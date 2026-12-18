@@ -193,6 +193,7 @@ window.K = (() => {
     if (telsizEl) {
       telsizEl.setAttribute('data-mod', panelMod);
       telsizEl.classList.toggle('yayin-kapli', kapla);
+      telsizEl.classList.toggle('yayin-yuzuyor', yuzen);
     }
     if (kutu) {
       kutu.classList.toggle('yuzen', yuzen);
