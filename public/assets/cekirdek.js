@@ -307,11 +307,139 @@ window.K = (() => {
     return { goster: true, neden: '', sinif: benMi ? 'ben' : '' };
   }
 
+  // ---------- Kick Emote Desteği (görsel + seçici) ----------
+  const emoteDepo = {
+    kanal: '',
+    groups: [],
+    adHarita: new Map(), // lowercase emote name -> { id, name }
+    aktifGrup: 'kanal',
+    ara: '',
+    yukleniyor: false,
+  };
+  const emoteUrl = id => `https://files.kick.com/emotes/${Number(id)}/fullsize`;
+  const ROZET_IKON = {
+    broadcaster: ['👑', 'Yayıncı'],
+    moderator: ['🛡️', 'Mod'],
+    vip: ['💎', 'VIP'],
+    og: ['🔷', 'OG'],
+    founder: ['🔥', 'Kurucu'],
+    subscriber: ['⭐', 'Abone'],
+  };
+
+  function sadeceEmoteMu(metin) {
+    const artik = String(metin || '').replace(/\[emote:\d+:[^\]]+\]/g, '').trim();
+    const adet = (String(metin || '').match(/\[emote:\d+:[^\]]+\]/g) || []).length;
+    return adet > 0 && adet <= 3 && !artik;
+  }
+
   function icerikHtml(metin) {
+    const buyuk = sadeceEmoteMu(metin);
     const kacis = esc(metin);
     return kacis
-      .replace(/\[emote:\d+:([^\]]+)\]/g, '<span class="tc-emote">:$1:</span>')
+      .replace(/\[emote:(\d+):([^\]]+)\]/g, (_, id, ad) =>
+        `<img class="tc-emote-img${buyuk ? ' buyuk' : ''}" src="${emoteUrl(id)}" alt=":${ad}:" title="${ad}" loading="lazy" decoding="async" onerror="const s=document.createElement('span');s.className='tc-emote';s.textContent=this.alt;this.replaceWith(s)">`
+      )
       .replace(/@([a-zA-Z0-9_çğıöşüÇĞİÖŞÜ]+)/g, '<span class="tc-mention">@$1</span>');
+  }
+
+  function emoteMetinGenislet(metin) {
+    if (!emoteDepo.adHarita.size) return metin;
+    return String(metin || '').replace(/(^|\s):([a-zA-Z0-9_]{2,40}):(?=\s|$)/g, (tum, on, ad) => {
+      const e = emoteDepo.adHarita.get(ad.toLowerCase());
+      return e ? `${on}[emote:${e.id}:${e.name}]` : tum;
+    });
+  }
+
+  async function emoteleriYukle(kanal = sohbetAyar.kanal) {
+    const k = kanalTemiz(kanal);
+    if (emoteDepo.kanal === k && emoteDepo.groups.length) return;
+    if (location.protocol === 'file:') return;
+    emoteDepo.yukleniyor = true;
+    emotePanelCiz();
+    try {
+      const r = await fetch(`/api/emotes?slug=${encodeURIComponent(k)}`, { cache: 'default' });
+      const j = await r.json().catch(() => null);
+      if (r.ok && j?.ok && Array.isArray(j.groups)) {
+        emoteDepo.kanal = k;
+        emoteDepo.groups = j.groups;
+        emoteDepo.adHarita = new Map();
+        for (const g of j.groups) {
+          for (const e of g.emotes) emoteDepo.adHarita.set(e.name.toLowerCase(), e);
+        }
+        if (!j.groups.some(g => g.key === emoteDepo.aktifGrup)) {
+          emoteDepo.aktifGrup = j.groups[0]?.key || 'kanal';
+        }
+      }
+    } catch {
+      // Sessizce geç; mesajlardaki [emote:id:name] yine de doğrudan URL'den çizilir
+    } finally {
+      emoteDepo.yukleniyor = false;
+      emotePanelCiz();
+    }
+  }
+
+  function emoteEkle(em) {
+    const inp = $('#komut');
+    if (!inp) return;
+    const token = `[emote:${em.id}:${em.name}]`;
+    const cur = inp.value;
+    inp.value = cur && !cur.endsWith(' ') ? `${cur} ${token} ` : `${cur}${token} `;
+    inp.focus();
+  }
+
+  function emotePanelCiz() {
+    const panel = $('#emotePanel'), sekmelerEl = $('#emoteSekmeler'), izgara = $('#emoteIzgara');
+    if (!panel || panel.hidden || !sekmelerEl || !izgara) return;
+
+    if (emoteDepo.yukleniyor && !emoteDepo.groups.length) {
+      sekmelerEl.innerHTML = '';
+      izgara.innerHTML = '<div class="emote-bos">Emoteler yükleniyor…</div>';
+      return;
+    }
+    if (!emoteDepo.groups.length) {
+      sekmelerEl.innerHTML = '';
+      izgara.innerHTML = '<div class="emote-bos">Emote listesi alınamadı.</div>';
+      return;
+    }
+
+    sekmelerEl.innerHTML = emoteDepo.groups.map(g =>
+      `<button type="button" class="emote-sekme${g.key === emoteDepo.aktifGrup ? ' aktif' : ''}" data-ek="${esc(g.key)}">${esc(g.label)}</button>`
+    ).join('');
+    $$('[data-ek]', sekmelerEl).forEach(b => {
+      b.onclick = () => { emoteDepo.aktifGrup = b.dataset.ek; emotePanelCiz(); };
+    });
+
+    const ara = emoteDepo.ara.trim().toLowerCase();
+    let liste;
+    if (ara) {
+      liste = emoteDepo.groups.flatMap(g => g.emotes).filter(e => e.name.toLowerCase().includes(ara));
+    } else {
+      liste = (emoteDepo.groups.find(g => g.key === emoteDepo.aktifGrup) || emoteDepo.groups[0])?.emotes || [];
+    }
+
+    if (!liste.length) {
+      izgara.innerHTML = '<div class="emote-bos">Eşleşen emote yok.</div>';
+      return;
+    }
+    izgara.innerHTML = liste.slice(0, 120).map(e =>
+      `<button type="button" class="emote-hucre${e.sub ? ' sub' : ''}" data-eid="${e.id}" data-ename="${esc(e.name)}" title="${esc(e.name)}${e.sub ? ' (abone)' : ''}"><img src="${emoteUrl(e.id)}" alt="${esc(e.name)}" loading="lazy" decoding="async"></button>`
+    ).join('');
+    $$('[data-eid]', izgara).forEach(b => {
+      b.onclick = () => emoteEkle({ id: Number(b.dataset.eid), name: b.dataset.ename });
+    });
+  }
+
+  function emotePanelDegistir(zorlaAcik) {
+    const panel = $('#emotePanel'), btn = $('#emoteBtn');
+    if (!panel) return;
+    const ac = typeof zorlaAcik === 'boolean' ? zorlaAcik : panel.hidden;
+    panel.hidden = !ac;
+    btn?.classList.toggle('aktif', ac);
+    if (ac) {
+      emoteleriYukle(sohbetAyar.kanal);
+      emotePanelCiz();
+      $('#emoteAra')?.focus();
+    }
   }
 
   function tcDurumYaz(metin, cls = '') {
@@ -355,7 +483,10 @@ window.K = (() => {
     const saat = msg.createdAt ? new Date(msg.createdAt) : new Date();
     const ss = Number.isNaN(saat.getTime()) ? '' : `${String(saat.getHours()).padStart(2, '0')}:${String(saat.getMinutes()).padStart(2, '0')}`;
     const botEtiket = normNick(msg.sender) === BOT_ADI ? '<span class="tc-bot-etiket">BOT</span>' : '';
-    d.innerHTML = `${ss ? `<span class="tc-saat">${ss}</span>` : ''}${botEtiket}<span class="tc-ad" style="color:${esc(renk)}">${esc(msg.sender)}:</span><span class="tc-icerik">${icerikHtml(msg.content)}</span>`;
+    const rozetHtml = Array.isArray(msg.badges) && !botEtiket
+      ? msg.badges.slice(0, 2).map(b => ROZET_IKON[b] ? `<span class="tc-rozet" title="${ROZET_IKON[b][1]}">${ROZET_IKON[b][0]}</span>` : '').join('')
+      : '';
+    d.innerHTML = `${ss ? `<span class="tc-saat">${ss}</span>` : ''}${botEtiket}${rozetHtml}<span class="tc-ad" style="color:${esc(renk)}">${esc(msg.sender)}:</span><span class="tc-icerik">${icerikHtml(msg.content)}</span>`;
     return d;
   }
 
@@ -453,6 +584,7 @@ window.K = (() => {
             id: paket.id,
             sender: paket.sender || '?',
             color: paket.color || '#53fc18',
+            badges: Array.isArray(paket.badges) ? paket.badges : [],
             content: paket.content,
             createdAt: paket.createdAt,
           });
@@ -561,8 +693,12 @@ window.K = (() => {
     if (chatGoster && nativeChatMi) {
       tcGirisSeritGuncelle();
       tcBaglan(zorla);
+      if (zorla || (emoteDepo.kanal && emoteDepo.kanal !== kanalTemiz(sohbetAyar.kanal))) {
+        emoteleriYukle(sohbetAyar.kanal);
+      }
     } else {
       tcBaglantiKes();
+      emotePanelDegistir(false);
     }
   }
   function yayinYuzenDegistir(zorlaYuzen) {
@@ -1247,6 +1383,9 @@ window.K = (() => {
     $('#sohbetAyarBtn')?.addEventListener('click', sohbetAyarAc);
     $('#telsizAyar')?.addEventListener('click', sohbetAyarAc);
     $('#tcFiltreBtn')?.addEventListener('click', filtreAyarAc);
+    $('#emoteBtn')?.addEventListener('click', () => emotePanelDegistir());
+    $('#emoteKapaBtn')?.addEventListener('click', () => emotePanelDegistir(false));
+    $('#emoteAra')?.addEventListener('input', e => { emoteDepo.ara = e.target.value; emotePanelCiz(); });
     $('#telsizYayinBtn')?.addEventListener('click', () => yayinDegistir());
     $('#yayinYuzBtn')?.addEventListener('click', () => yayinYuzenDegistir());
     $('#yayinKaplaBtn')?.addEventListener('click', () => yayinKaplaDegistir());
@@ -1298,7 +1437,9 @@ window.K = (() => {
       e.preventDefault();
       let m = $('#komut').value.trim(); if (!m) return;
       if (panelMod !== 'chat' && !m.startsWith('!')) m = '!' + m;
+      m = emoteMetinGenislet(m);
       $('#komut').value = '';
+      emotePanelDegistir(false);
       await komut(m, { tostYok: true });
     };
     bagla($('#sahne'));
@@ -1328,7 +1469,7 @@ window.K = (() => {
 
   return { V, $, $$, esc, para, kisa, sure, bekle, norm, ESYA, NAD, KASA_NAD, KAZMA, esyaRenk, esyaNad, D, O, kalan, api, gorsel, esyaGorsel,
     tost, telsiz, perde, perdeKapat, onayla, komut, sekme, ciz, bas, esyaKart, miktarAlan, miktar, hafiza, genelYenile, yenile, basla,
-    sohbetModu, sohbetAyar, sohbetAyarAc, filtreAyarAc, mesajDegerlendir, sohbetPencereAc, panelModAyarla, yayinDegistir, yayinYuzenDegistir, yayinKaplaDegistir, kopyala, sunucuDurum,
+    sohbetModu, sohbetAyar, sohbetAyarAc, filtreAyarAc, mesajDegerlendir, icerikHtml, emotePanelDegistir, sohbetPencereAc, panelModAyarla, yayinDegistir, yayinYuzenDegistir, yayinKaplaDegistir, kopyala, sunucuDurum,
     get KANAL_LISTESI() { return KANAL_LISTESI; },
     get aktif() { return aktif; } };
 })();

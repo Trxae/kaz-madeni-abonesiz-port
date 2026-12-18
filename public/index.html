@@ -6,7 +6,7 @@
 <link rel="icon" href="./assets/logo.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com/">
 <link href="./assets/fonts.css" rel="stylesheet">
-<link rel="stylesheet" href="./assets/site.css?v=9">
+<link rel="stylesheet" href="./assets/site.css?v=10">
 </head>
 <body>
 <div id="arka"><i></i><i></i><i></i></div>
@@ -144,7 +144,18 @@
       <span id="sonKomutMetin" class="mono"></span>
       <button type="button" class="ikon-btn kopya" id="sonKomutKopyala" title="Tekrar kopyala">📋</button>
     </div>
+    <div id="emotePanel" class="emote-panel" hidden="">
+      <div class="emote-ust">
+        <div id="emoteSekmeler" class="emote-sekmeler"></div>
+        <button type="button" class="ikon-btn" id="emoteKapaBtn" title="Kapat">×</button>
+      </div>
+      <div class="emote-ara-kutu">
+        <input id="emoteAra" placeholder="Emote ara…" autocomplete="off">
+      </div>
+      <div id="emoteIzgara" class="emote-izgara"></div>
+    </div>
     <form id="komutForm" class="komut" hidden="">
+      <button type="button" class="emote-ac-btn" id="emoteBtn" title="Kick emoteleri">😊</button>
       <input id="komut" placeholder="Mesaj veya komut: !kaz" autocomplete="off" maxlength="300">
       <button title="Gönder">↵</button>
     </form>
@@ -156,7 +167,7 @@
 <div id="perde" class="perde" hidden=""><div id="perdeIc" class="perde-ic"></div></div>
 
 <script src="./assets/veri.js"></script>
-<script src="./assets/cekirdek.js?v=9"></script>
+<script src="./assets/cekirdek.js?v=10"></script>
 <script src="./assets/sahneler.js?v=8"></script>
 <script src="./assets/maden.js"></script>
 <script src="./assets/envanter.js"></script>

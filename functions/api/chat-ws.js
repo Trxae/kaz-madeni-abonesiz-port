@@ -85,11 +85,15 @@ export async function onRequestGet({ request }) {
             let m;
             try { m = typeof pub.data === 'string' ? JSON.parse(pub.data) : pub.data; } catch { continue; }
             if (!m?.content) continue;
+            const badges = Array.isArray(m.sender?.identity?.badges)
+              ? m.sender.identity.badges.map(b => b?.type).filter(Boolean).slice(0, 3)
+              : [];
             safeSend({
               type: 'msg',
               id: m.id,
               sender: m.sender?.username || m.sender?.slug || '?',
               color: m.sender?.identity?.color || '#53fc18',
+              badges,
               content: m.content,
               createdAt: m.created_at,
             });

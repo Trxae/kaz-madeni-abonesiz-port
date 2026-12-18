@@ -689,23 +689,47 @@ body.yayin-tasiyor{cursor:grabbing!important}
 .tc-giris-serit b{color:var(--fg)}
 .tc-giris-serit button{margin-left:auto;background:var(--kick);color:#041a06;border:0;border-radius:6px;padding:3px 9px;font-weight:800;font-size:11.5px;white-space:nowrap}
 .tc-giris-serit button.ikinci{background:var(--panel2);color:var(--fg);border:1px solid var(--line2)}
-.tc-mesajlar{flex:1;min-height:0;overflow-y:auto;padding:8px 10px;display:flex;flex-direction:column;gap:4px;font-size:13px;line-height:1.42}
+.tc-mesajlar{flex:1;min-height:0;overflow-y:auto;padding:8px 10px;display:flex;flex-direction:column;gap:5px;font-size:13.5px;line-height:1.45}
 .tc-bos{margin:auto;text-align:center;color:var(--faint);font-size:12.5px;padding:18px 12px;line-height:1.5}
-.tc-msg{padding:3px 6px;border-radius:6px;word-break:break-word;overflow-wrap:anywhere;border-left:2px solid transparent}
-.tc-msg:hover{background:rgba(255,255,255,.03)}
-.tc-msg.ben{background:rgba(83,252,24,.07);border-left-color:var(--kick)}
-.tc-msg.bot-bana{background:rgba(255,176,32,.11);border-left-color:var(--gold)}
-.tc-msg.bot{color:#d8d8de}
-.tc-msg.komut-ozel{background:rgba(79,125,255,.08);border-left-color:var(--blue)}
+.tc-msg{padding:4px 7px;border-radius:8px;word-break:break-word;overflow-wrap:anywhere;border-left:2px solid transparent;transition:background .12s}
+.tc-msg:hover{background:rgba(255,255,255,.04)}
+.tc-msg.ben{background:rgba(83,252,24,.08);border-left-color:var(--kick)}
+.tc-msg.bot-bana{background:rgba(255,176,32,.12);border-left-color:var(--gold)}
+.tc-msg.bot{color:#dedee4}
+.tc-msg.komut-ozel{background:rgba(79,125,255,.09);border-left-color:var(--blue)}
+.tc-rozet{display:inline-flex;align-items:center;justify-content:center;font-family:var(--emo);font-size:11px;margin-right:3px;vertical-align:-1px;line-height:1}
 .tc-ad{font-weight:800;margin-right:5px}
-.tc-bot-etiket{display:inline-block;font-size:9.5px;font-weight:800;letter-spacing:.04em;background:rgba(255,176,32,.18);color:var(--gold);border:1px solid rgba(255,176,32,.35);border-radius:4px;padding:0 4px;margin-right:4px;vertical-align:1px}
-.tc-icerik{color:#f0f0f3}
+.tc-bot-etiket{display:inline-block;font-size:9px;font-weight:800;letter-spacing:.05em;background:rgba(255,176,32,.18);color:var(--gold);border:1px solid rgba(255,176,32,.35);border-radius:4px;padding:0 4px;margin-right:4px;vertical-align:1px}
+.tc-icerik{color:#f2f2f5}
 .tc-mention{color:var(--gold);font-weight:700}
 .tc-emote{color:var(--mut);font-family:var(--mono);font-size:11.5px}
-.tc-saat{color:var(--faint);font-size:10.5px;margin-right:5px;font-family:var(--mono)}
+.tc-emote-img{height:24px;width:auto;max-width:64px;object-fit:contain;vertical-align:-6px;margin:0 2px;display:inline-block}
+.tc-emote-img.buyuk{height:36px;max-width:84px;vertical-align:middle;margin:2px 3px 0 0}
+.tc-saat{color:var(--faint);font-size:10px;margin-right:5px;font-family:var(--mono);opacity:.75}
 .filtre-satir{display:flex;align-items:flex-start;gap:8px;padding:7px 0;font-size:13px;color:var(--fg);cursor:pointer;line-height:1.35}
 .filtre-satir input{margin-top:2px;flex-shrink:0}
 .filtre-satir small{display:block;color:var(--faint);font-size:11.5px;margin-top:2px}
+
+/* Emote Seçici */
+.emote-ac-btn{width:36px!important;flex:0 0 36px;background:var(--panel)!important;color:var(--fg)!important;border:1px solid var(--line)!important;font-family:var(--emo);font-size:17px;padding:0;display:grid;place-items:center}
+.emote-ac-btn:hover,.emote-ac-btn.aktif{border-color:var(--kick)!important}
+.emote-panel{display:flex;flex-direction:column;height:256px;flex-shrink:0;background:#0d0f11;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.emote-ust{display:flex;align-items:center;gap:6px;padding:6px 8px;border-bottom:1px solid var(--line);background:#090b0c}
+.emote-sekmeler{display:flex;gap:4px;flex:1;min-width:0;overflow-x:auto;scrollbar-width:none}
+.emote-sekmeler::-webkit-scrollbar{display:none}
+.emote-sekme{background:none;border:0;border-radius:6px;padding:4px 9px;font-size:11.5px;font-weight:700;color:var(--mut);white-space:nowrap}
+.emote-sekme:hover{color:var(--fg)}
+.emote-sekme.aktif{background:var(--panel2);color:var(--kick)}
+.emote-ust .ikon-btn{width:24px;height:24px;font-size:14px}
+.emote-ara-kutu{padding:6px 8px 4px}
+.emote-ara-kutu input{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:5px 9px;font-size:12px;outline:none;color:var(--fg)}
+.emote-ara-kutu input:focus{border-color:var(--kick)}
+.emote-izgara{flex:1;min-height:0;overflow-y:auto;padding:4px 8px 8px;display:grid;grid-template-columns:repeat(auto-fill,minmax(42px,1fr));gap:4px;align-content:start}
+.emote-hucre{position:relative;height:40px;padding:4px;border:1px solid transparent;border-radius:7px;background:transparent;display:grid;place-items:center;transition:background .1s,border-color .1s}
+.emote-hucre:hover{background:var(--panel2);border-color:rgba(83,252,24,.35)}
+.emote-hucre img{max-width:30px;max-height:30px;object-fit:contain;display:block}
+.emote-hucre.sub::after{content:"★";position:absolute;right:2px;top:0;font-size:8px;color:var(--gold);line-height:1}
+.emote-bos{grid-column:1/-1;text-align:center;color:var(--faint);font-size:12px;padding:24px 8px}
 .son-komut-bar{display:flex;align-items:center;gap:6px;padding:6px 8px;border-top:1px solid var(--line);background:rgba(83,252,24,.06);flex-shrink:0}
 .son-komut-bar span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;color:var(--kick);font-weight:700}
 .son-komut-bar .ikon-btn.kopya{width:26px;height:26px;font-size:12px}
