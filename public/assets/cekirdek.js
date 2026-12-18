@@ -143,19 +143,16 @@ window.K = (() => {
     const oyunAcik = !$('#oyun')?.hidden;
     const playerKutu = $('#yayinKutu'), playerFrame = $('#kickPlayerFrame');
     const chatKutu = $('#kickChatKutu'), chatFrame = $('#kickChatFrame');
-    const akis = $('#akis');
-    const yBtn = $('#telsizYayinBtn'), hBtn = $('#yayinToggleBtn');
+    const akis = $('#akis'), komutForm = $('#komutForm');
+    const yBtn = $('#telsizYayinBtn');
     const modChatBtn = $('#modChatBtn'), modLogBtn = $('#modLogBtn');
-    const kaynakBtn = $('#chatKaynakBtn');
 
     if (modChatBtn) modChatBtn.classList.toggle('aktif', panelMod === 'chat');
     if (modLogBtn) modLogBtn.classList.toggle('aktif', panelMod === 'log');
-    if (kaynakBtn) kaynakBtn.textContent = sohbetAyar.chatKaynak === 'chatroom' ? 'popout dene' : 'chatroom dene';
 
     // Canlı yayın oynatıcı
     if (playerKutu) playerKutu.hidden = !sohbetAyar.yayinAcik;
     if (yBtn) yBtn.classList.toggle('yayin-acik', sohbetAyar.yayinAcik);
-    if (hBtn) hBtn.style.borderColor = sohbetAyar.yayinAcik ? 'var(--kick)' : '';
     if (playerFrame) {
       const hedef = oyunAcik && sohbetAyar.yayinAcik ? kickPlayerUrl() : '';
       if (!hedef) {
@@ -166,9 +163,11 @@ window.K = (() => {
     }
 
     // Sağ panel: Gömülü Kick Chat vs Komut Günlüğü
+    // Kick Chat açıkken alttaki ikinci komut kutusunu gizle (Kick'in kendi mesaj kutusu zaten var)
     const chatGoster = panelMod === 'chat';
     if (chatKutu) chatKutu.hidden = !chatGoster;
     if (akis) akis.hidden = chatGoster;
+    if (komutForm) komutForm.hidden = chatGoster;
     if (chatFrame) {
       const hedef = oyunAcik && chatGoster ? kickChatUrl() : '';
       if (!hedef) {
@@ -366,7 +365,7 @@ window.K = (() => {
     const sel = $('#telsizKanal');
     if (!sel) return;
     const tumKanallar = [...new Set([...KANAL_LISTESI, kanalTemiz(sohbetAyar.kanal)])];
-    sel.innerHTML = tumKanallar.map(k => `<option value="${esc(k)}">#${esc(k)}</option>`).join('');
+    sel.innerHTML = tumKanallar.map(k => `<option value="${esc(k)}">${esc(k)}</option>`).join('');
     sel.value = kanalTemiz(sohbetAyar.kanal);
   }
 
@@ -376,13 +375,8 @@ window.K = (() => {
     const kullanici = sunucuDurum.loggedIn && sunucuDurum.user?.name ? '@' + sunucuDurum.user.name : '#' + kanal;
     const y = $('#yayin');
     if (y) {
-      y.className = 'yayin acik';
-      y.textContent = sunucuDurum.loggedIn ? `Kick · #${kanal}` : kickAktif ? `API · #${kanal}` : `Pano · #${kanal}`;
+      y.hidden = true;
     }
-    const rz = $('#sohbetAyarBtn');
-    if (rz) rz.textContent = sunucuDurum.loggedIn ? 'KICK GİRİŞLİ' : kickAktif ? 'API MODU' : 'PANO MODU';
-    const td = $('#telsizDurum');
-    if (td) td.textContent = sunucuDurum.loggedIn ? `Doğrudan (#${kanal})` : kickAktif ? `Kick API (#${kanal})` : `Pano yedeği (#${kanal})`;
     const ms = $('#mServet');
     if (ms) ms.textContent = sunucuDurum.loggedIn ? 'Doğrudan Kick Girişi' : kickAktif ? 'Kick API Token' : 'Pano + Sohbet';
     const ka = $('#kimAd');
@@ -424,8 +418,10 @@ window.K = (() => {
         <input id="ayarBroadcasterId" inputmode="numeric" value="${esc(sohbetAyar.broadcasterId)}" placeholder="ör. 12345678" autocomplete="off">
       </div>
       <label class="sohbet-onay"><input type="checkbox" id="ayarYayinAcik" ${sohbetAyar.yayinAcik ? 'checked' : ''}> Canlı yayını sağ panelde göster</label>` : ''}
-      <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:14px">
-        <button class="btn kucuk" id="ayarSohbetAc" type="button">🪟 Sohbeti Aç</button>
+      <div style="display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap;margin-top:14px">
+        <button class="btn kucuk" id="ayarYenile" type="button">↻ Yenile</button>
+        <button class="btn kucuk" id="ayarKaynak" type="button">${sohbetAyar.chatKaynak === 'chatroom' ? 'popout dene' : 'chatroom dene'}</button>
+        <button class="btn kucuk" id="ayarSohbetAc" type="button">Dışarıda aç ↗</button>
         ${sunucuDurum.loggedIn ? '<button class="btn kucuk kirmizi" id="ayarOturumKapat" type="button">Kick Çıkış</button>' : '<button class="btn kucuk kirmizi" id="ayarTokenSil" type="button">Token\'ı Sil</button>'}
         <button class="btn kucuk" data-kapat type="button">Kapat</button>
         <button class="btn kucuk altin" id="ayarKaydet" type="button">Kaydet</button>
@@ -434,6 +430,14 @@ window.K = (() => {
 
     const sel = $('#ayarKanal', ic), ozel = $('#ayarKanalOzel', ic);
     sel.onchange = () => { ozel.hidden = sel.value !== '__ozel__'; if (!ozel.hidden) ozel.focus(); };
+    $('#ayarYenile', ic).onclick = () => { iframeGuncelle({ zorla: true }); perdeKapat(); };
+    $('#ayarKaynak', ic).onclick = () => {
+      sohbetAyar.chatKaynak = sohbetAyar.chatKaynak === 'chatroom' ? 'popout' : 'chatroom';
+      ayarKaydet();
+      iframeGuncelle({ zorla: true });
+      perdeKapat();
+      tost(`Sohbet görünümü: ${sohbetAyar.chatKaynak}`, 'iyi', 2000);
+    };
     $('#ayarSohbetAc', ic).onclick = () => sohbetPencereAc(sel.value === '__ozel__' ? ozel.value : sel.value);
     $('#ayarKickGiris', ic)?.addEventListener('click', () => {
       const k = kanalTemiz(sel.value === '__ozel__' ? ozel.value : sel.value);
@@ -608,22 +612,14 @@ window.K = (() => {
     $('#cikis').onclick = cikis;
     $('#sohbetAyarBtn')?.addEventListener('click', sohbetAyarAc);
     $('#telsizAyar')?.addEventListener('click', sohbetAyarAc);
-    $('#yayinToggleBtn')?.addEventListener('click', () => yayinDegistir());
     $('#telsizYayinBtn')?.addEventListener('click', () => yayinDegistir());
-    $('#telsizYenileBtn')?.addEventListener('click', () => iframeGuncelle({ zorla: true }));
     $('#modChatBtn')?.addEventListener('click', () => panelModAyarla('chat'));
     $('#modLogBtn')?.addEventListener('click', () => panelModAyarla('log'));
-    $('#chatKaynakBtn')?.addEventListener('click', () => {
-      sohbetAyar.chatKaynak = sohbetAyar.chatKaynak === 'chatroom' ? 'popout' : 'chatroom';
-      ayarKaydet();
-      iframeGuncelle({ zorla: true });
-    });
     $('#sonKomutKopyala')?.addEventListener('click', async () => {
       if (!sonKomut) return;
       const ok = await kopyala(sonKomut);
       tost(ok ? `📋 Kopyalandı: ${sonKomut}` : sonKomut, ok ? 'iyi' : 'kotu', 2000);
     });
-    $('#telsizSohbetAc')?.addEventListener('click', () => sohbetPencereAc());
     $('#hBakiyeBtn')?.addEventListener('click', () => komut('!bakiye'));
     $('#telsizKanal')?.addEventListener('change', e => {
       sohbetAyar.kanal = kanalTemiz(e.target.value);

@@ -8,7 +8,7 @@
   --body:'Plus Jakarta Sans',Segoe UI,system-ui,sans-serif;
   --mono:'JetBrains Mono',ui-monospace,monospace;
   --emo:'Segoe UI Emoji','Apple Color Emoji','Noto Color Emoji',sans-serif;
-  --menu:220px; --telsiz:360px; --ust:64px;
+  --menu:220px; --telsiz:376px; --ust:60px;
   color-scheme:dark;
 }
 *{box-sizing:border-box}
@@ -579,29 +579,30 @@ body.telsiz-kapali .sahne{padding-right:22px}
 .sohbet-onay{display:flex;gap:8px;align-items:center;font-size:12.5px;color:var(--mut);margin-top:6px;cursor:pointer}
 .sohbet-hap{cursor:pointer;color:var(--fg);transition:border-color .15s,transform .1s}
 .sohbet-hap:hover{border-color:var(--kick);transform:translateY(-1px)}
-.sohbet-rozet{border:0;cursor:pointer;background:linear-gradient(90deg,#53fc18,#22c55e);color:#041a06}
-.sohbet-rozet:hover{filter:brightness(1.08)}
-.telsiz-arac{display:flex;gap:6px;align-items:center;padding:8px 10px;border-bottom:1px solid var(--line);background:rgba(0,0,0,.2)}
-.telsiz-arac select{flex:1;min-width:0;background:var(--bg);border:1px solid var(--line2);border-radius:8px;padding:5px 8px;color:var(--fg);font-size:12.5px}
+.kim .kim-hap{display:inline-flex;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:999px;width:auto;height:34px;padding:0 12px;font-size:13px;font-weight:700;color:var(--fg);transition:border-color .15s;white-space:nowrap}
+.kim .kim-hap:hover{border-color:var(--kick)}
+.kim-hap .durum-nokta{width:7px;height:7px;border-radius:50%;background:var(--kick);box-shadow:0 0 8px var(--kick);flex-shrink:0}
+.kim-hap b{max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sohbet-not{font-size:12px;color:var(--mut);line-height:1.5;margin:8px 0 0;background:rgba(83,252,24,.06);border:1px solid rgba(83,252,24,.22);border-radius:10px;padding:9px 11px}
 .sohbet-hizli{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
 .kick-btn.ikincil{margin-top:10px;background:var(--panel2);color:var(--fg);border:1px solid var(--line2);font-size:14px;padding:11px 16px;box-shadow:none}
 .kick-btn.ikincil:hover{border-color:var(--kick);filter:none}
-.telsiz-sekmeli{align-items:center;padding:8px 10px}
-.telsiz-modlar{display:flex;gap:4px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:3px;flex:1;min-width:0}
-.telsiz-mod{flex:1;background:none;border:0;border-radius:7px;padding:6px 8px;font-size:12px;font-weight:700;color:var(--mut);white-space:nowrap;transition:background .15s,color .15s}
+.telsiz-bar{display:flex;align-items:center;gap:6px;padding:7px 8px;border-bottom:1px solid var(--line);background:#0a0a0b;flex-shrink:0}
+.telsiz-modlar{display:flex;gap:2px;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:2px;flex-shrink:0}
+.telsiz-mod{background:none;border:0;border-radius:6px;padding:5px 9px;font-size:12px;font-weight:700;color:var(--mut);white-space:nowrap;transition:background .15s,color .15s}
 .telsiz-mod:hover{color:var(--fg)}
-.telsiz-mod.aktif{background:var(--panel2);color:var(--kick);box-shadow:0 0 0 1px rgba(83,252,24,.32)}
-.telsiz-sekmeli #telsizKapa{margin-left:6px;padding:4px 6px}
+.telsiz-mod.aktif{background:var(--panel2);color:var(--kick)}
+.telsiz-kanal-sel{flex:1;min-width:0;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:5px 6px;color:var(--fg);font-size:12px;font-weight:600;outline:none}
+.telsiz-kanal-sel:focus{border-color:var(--kick)}
+.ikon-btn{width:29px;height:29px;padding:0;display:grid;place-items:center;background:var(--bg);border:1px solid var(--line);border-radius:8px;color:var(--mut);font-size:13px;line-height:1;flex-shrink:0;transition:border-color .15s,color .15s,background .15s}
+.ikon-btn:hover{border-color:var(--line2);color:var(--fg)}
+.ikon-btn.yayin-acik{border-color:rgba(83,252,24,.45);color:var(--kick);background:rgba(83,252,24,.1)}
 .yayin-kutu{border-bottom:1px solid var(--line);background:#000;flex-shrink:0}
 .yayin-oran{position:relative;width:100%;aspect-ratio:16/9;background:#000}
 .yayin-oran iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:block}
 .kick-chat-kutu{flex:1;min-height:0;display:flex;flex-direction:column;background:#0b0e0f}
 .kick-chat-kutu iframe{flex:1;width:100%;min-height:0;border:0;display:block;background:#0b0e0f}
-.kick-chat-alt{display:flex;align-items:center;justify-content:center;gap:6px;padding:5px 8px;border-top:1px solid var(--line);background:rgba(5,5,5,.9);font-size:11px;flex-shrink:0}
-.mini-link{background:none;border:0;padding:2px 4px;color:var(--mut);font-size:11px;cursor:pointer}
-.mini-link:hover{color:var(--kick);text-decoration:underline}
-.son-komut-bar{display:flex;align-items:center;gap:6px;padding:6px 10px;border-top:1px solid var(--line);background:rgba(83,252,24,.07);flex-shrink:0}
+.son-komut-bar{display:flex;align-items:center;gap:6px;padding:6px 8px;border-top:1px solid var(--line);background:rgba(83,252,24,.06);flex-shrink:0}
 .son-komut-bar span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;color:var(--kick);font-weight:700}
-.btn.yayin-acik{border-color:var(--kick);color:var(--kick);background:rgba(83,252,24,.1)}
+.son-komut-bar .ikon-btn.kopya{width:26px;height:26px;font-size:12px}
 @media (max-width:1180px){.telsiz{width:min(380px,96vw)}}

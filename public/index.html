@@ -57,12 +57,14 @@
   <header class="ust">
     <button id="menuBtn" class="menu-btn" aria-label="Menü">☰</button>
     <a class="marka" href="#maden"><img src="./assets/logo.svg" alt=""><span class="baslik-kirmizi">Kaz Madeni</span></a>
-    <div id="yayin" class="yayin"></div>
     <div class="cuzdan">
-      <button class="para-hap nakit sohbet-hap" id="hBakiyeBtn" title="!bakiye komutunu chate gönder"><span>💬</span><b id="hNakit">!bakiye</b></button>
-      <button class="para-hap banka sohbet-hap" id="yayinToggleBtn" title="Canlı yayını göster/gizle"><span>📺</span><b id="hBanka">Yayın</b></button>
+      <button class="para-hap nakit sohbet-hap" id="hBakiyeBtn" title="!bakiye komutunu gönder"><span>💬</span><b id="hNakit">!bakiye</b></button>
     </div>
-    <div class="kim"><button class="abone-rozet sohbet-rozet" id="sohbetAyarBtn" title="Kick kanal ve bağlantı ayarları">SOHBET MODU</button><span class="kim-ad"><b id="kimAd"></b><a id="kimSira" href="#zenginler" hidden=""></a></span><button id="cikis" title="Çıkış">⎋</button></div>
+    <div class="kim">
+      <button class="kim-hap" id="sohbetAyarBtn" title="Kanal ve bağlantı ayarları"><i class="durum-nokta"></i><b id="kimAd">#pressthrow</b></button>
+      <a id="kimSira" href="#zenginler" hidden=""></a>
+      <button id="cikis" title="Çıkış">⎋</button>
+    </div>
   </header>
 
   <nav id="menu" class="menu">
@@ -88,21 +90,18 @@
   <main id="sahne" class="sahne"></main>
 
   <aside id="telsiz" class="telsiz">
-    <div class="telsiz-ust telsiz-sekmeli">
+    <div class="telsiz-bar">
       <div class="telsiz-modlar" role="tablist">
-        <button type="button" class="telsiz-mod" data-panel-mod="chat" id="modChatBtn" role="tab">💬 Kick Chat</button>
-        <button type="button" class="telsiz-mod" data-panel-mod="log" id="modLogBtn" role="tab">📻 Komutlar</button>
+        <button type="button" class="telsiz-mod" data-panel-mod="chat" id="modChatBtn" role="tab" title="Kick Sohbet">Chat</button>
+        <button type="button" class="telsiz-mod" data-panel-mod="log" id="modLogBtn" role="tab" title="Komut Günlüğü">Komut</button>
       </div>
-      <button type="button" id="telsizKapa" title="Paneli küçült">–</button>
-    </div>
-    <div class="telsiz-arac">
-      <select id="telsizKanal" title="Hedef Kick kanalı">
-        <option value="pressthrow">#pressthrow</option>
-        <option value="sh1lds">#sh1lds</option>
+      <select id="telsizKanal" class="telsiz-kanal-sel" title="Kanal seç">
+        <option value="pressthrow">pressthrow</option>
+        <option value="sh1lds">sh1lds</option>
       </select>
-      <button type="button" class="btn kucuk" id="telsizYayinBtn" title="Canlı yayını göster/gizle">📺 Yayın</button>
-      <button type="button" class="btn kucuk" id="telsizYenileBtn" title="Sohbet/yayını yenile">↻</button>
-      <button type="button" class="btn kucuk" id="telsizAyar" title="Kick kanal / bağlantı ayarları">⚙️</button>
+      <button type="button" class="ikon-btn" id="telsizYayinBtn" title="Yayını göster/gizle">📺</button>
+      <button type="button" class="ikon-btn" id="telsizAyar" title="Ayarlar">⚙️</button>
+      <button type="button" class="ikon-btn" id="telsizKapa" title="Küçült">–</button>
     </div>
     <div id="yayinKutu" class="yayin-kutu" hidden="">
       <div class="yayin-oran">
@@ -111,16 +110,11 @@
     </div>
     <div id="kickChatKutu" class="kick-chat-kutu" hidden="">
       <iframe id="kickChatFrame" title="Kick Sohbet" allow="clipboard-read; clipboard-write" referrerpolicy="strict-origin-when-cross-origin"></iframe>
-      <div class="kick-chat-alt">
-        <button type="button" class="mini-link" id="chatKaynakBtn" title="Alternatif sohbet adresini dene">chatroom dene</button>
-        <span class="soluk">·</span>
-        <button type="button" class="mini-link" id="telsizSohbetAc" title="Kick engellerse ayrı pencerede aç">Engellendiyse dışarıda aç ↗</button>
-      </div>
     </div>
     <div id="akis" class="akis"></div>
     <div id="sonKomutBar" class="son-komut-bar" hidden="">
       <span id="sonKomutMetin" class="mono"></span>
-      <button type="button" class="btn kucuk" id="sonKomutKopyala" title="Tekrar kopyala">📋</button>
+      <button type="button" class="ikon-btn kopya" id="sonKomutKopyala" title="Tekrar kopyala">📋</button>
     </div>
     <form id="komutForm" class="komut">
       <input id="komut" placeholder="Chate at: !slot 100k" autocomplete="off" maxlength="200">
