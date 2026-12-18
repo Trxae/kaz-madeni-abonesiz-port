@@ -563,17 +563,7 @@ body.telsiz-kapali .sahne{padding-right:22px}
 .kim-ad{display:flex;flex-direction:column;line-height:1.2;min-width:0}#kimSira{font-size:11.5px;font-weight:700;color:var(--gold);text-decoration:none;white-space:nowrap}#kimSira[hidden]{display:none}@media (max-width:520px){#kimSira i{display:none}}
 .banka-kart .btn{white-space:normal}.liste-satir .ad{min-width:0;overflow-wrap:anywhere}
 @media (max-width:520px){.harita-bilgi{position:static;max-width:none;padding:8px;background:#0a0a0a}.mini-hrt{display:none}.hrt .sehir{font-size:25px;stroke-width:6px;transform:translateY(8px)}.hrt .sehir.uc{font-size:38px;transform:translateY(14px)}}
-/* ÖNEMLİ: Eski .01ms kuralı "infinite" animasyonları saniyede 60 kez döndürüp timelapse/kasma yapıyordu.
-   Reduced motion açıkken sonsuz animasyonlar tamamen durdurulur. */
-@media (prefers-reduced-motion:reduce){
-  *,*::before,*::after{
-    animation-name:none!important;
-    animation-duration:0s!important;
-    animation-iteration-count:1!important;
-    animation-play-state:paused!important;
-    transition-duration:0s!important;
-  }
-}
+/* Normal 1x animasyon hızı korunur (prefers-reduced-motion timelapse/dondurma kuralı kaldırıldı) */
 
 /* ===== Sohbet Modu (Abonesiz) ===== */
 .sohbet-giris-kutu{margin:0 0 18px;text-align:left;background:var(--bg2);border:1px solid var(--line);border-radius:14px;padding:14px}

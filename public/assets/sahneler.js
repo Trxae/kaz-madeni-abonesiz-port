@@ -132,7 +132,6 @@ K.sahne = (() => {
   let gezSayac = null;
   function gezdir(el) {
     clearInterval(gezSayac);
-    if (matchMedia('(prefers-reduced-motion:reduce)').matches) return;
     const hepsi = [...el.querySelectorAll('.gezer')].map(g => ({ g, k: g.dataset.k, t: g.dataset.k.replace(/\d+$/, ''), i: +g.dataset.k.match(/\d+$/)[0], cv: g.querySelector('.cevir') }));
     const yuru = (h, y, kalan) => {
       const a = ALAN[h.t]; h.g.style.transition = `transform ${kalan}ms linear`; h.g.style.transform = `translate(${y.x.toFixed(1)}px,${(y.y - a.ayak * y.s).toFixed(1)}px)`;

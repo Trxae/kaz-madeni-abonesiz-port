@@ -438,46 +438,26 @@ window.K = (() => {
 
     tcDurumYaz(`● #${kanal} bağlanıyor…`);
     try {
-      const r = await fetch(`/api/realtime?slug=${encodeURIComponent(kanal)}`, { cache: 'no-store' });
-      const bilgi = await r.json().catch(() => ({}));
-      if (tcDurum.kapandi || tcDurum.kanal !== kanal) return;
-      if (!r.ok || !bilgi.ok || !bilgi.wsUrl || !bilgi.token) {
-        throw new Error(bilgi.error || `HTTP ${r.status}`);
-      }
-      const ws = new WebSocket(bilgi.wsUrl);
+      const wsProto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+      const wsUrl = `${wsProto}//${location.host}/api/chat-ws?slug=${encodeURIComponent(kanal)}`;
+      const ws = new WebSocket(wsUrl);
       tcDurum.ws = ws;
-      ws.onopen = () => {
-        if (tcDurum.ws !== ws) return;
-        ws.send(JSON.stringify({ id: 1, connect: { token: bilgi.token } }));
-      };
       ws.onmessage = ev => {
         if (tcDurum.ws !== ws) return;
-        const parcalar = String(ev.data || '').split('\n');
-        for (const satir of parcalar) {
-          const t = satir.trim();
-          if (!t) continue;
-          if (t === '{}') { try { ws.send('{}'); } catch {} continue; }
-          let paket;
-          try { paket = JSON.parse(t); } catch { continue; }
-          if (paket.connect?.client) {
-            ws.send(JSON.stringify({ id: 2, subscribe: { channel: bilgi.subscribe } }));
-            tcDurumYaz(`● #${kanal} canlı`, 'acik');
-            continue;
-          }
-          const pub = paket.push?.pub?.data;
-          if (!pub) continue;
-          if (pub.event === 'App\\Events\\ChatMessageEvent' && pub.data) {
-            let m;
-            try { m = typeof pub.data === 'string' ? JSON.parse(pub.data) : pub.data; } catch { continue; }
-            if (!m?.content) continue;
-            tcMesajEkle({
-              id: m.id,
-              sender: m.sender?.username || m.sender?.slug || '?',
-              color: m.sender?.identity?.color || '#53fc18',
-              content: m.content,
-              createdAt: m.created_at,
-            });
-          }
+        let paket;
+        try { paket = JSON.parse(String(ev.data || '')); } catch { return; }
+        if (paket.type === 'ready') {
+          tcDurumYaz(`● #${kanal} canlı`, 'acik');
+        } else if (paket.type === 'msg' && paket.content) {
+          tcMesajEkle({
+            id: paket.id,
+            sender: paket.sender || '?',
+            color: paket.color || '#53fc18',
+            content: paket.content,
+            createdAt: paket.createdAt,
+          });
+        } else if (paket.type === 'error') {
+          tcDurumYaz(`● ${paket.message || 'Bağlantı hatası'}`, 'hata');
         }
       };
       ws.onerror = () => {

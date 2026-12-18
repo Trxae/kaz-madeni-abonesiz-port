@@ -1,0 +1,112 @@
+import { cleanChannel } from '../_lib/kick.js';
+import { getRealtimeCredentials } from './realtime.js';
+
+// Same-origin WebSocket relay to Kick Centrifugo.
+// Kick rejects browser WebSocket connections whose Origin is not https://kick.com.
+export async function onRequestGet({ request }) {
+  const upgrade = request.headers.get('Upgrade') || '';
+  if (upgrade.toLowerCase() !== 'websocket') {
+    return new Response('Expected WebSocket Upgrade', { status: 426 });
+  }
+
+  const reqUrl = new URL(request.url);
+  const origin = request.headers.get('Origin');
+  if (origin && origin !== reqUrl.origin) {
+    return new Response('Forbidden origin', { status: 403 });
+  }
+
+  const slug = cleanChannel(reqUrl.searchParams.get('slug') || '');
+  if (!slug) {
+    return new Response('Invalid channel slug', { status: 400 });
+  }
+
+  const pair = new WebSocketPair();
+  const [client, server] = Object.values(pair);
+  server.accept();
+
+  let upstream = null;
+  let closed = false;
+
+  const safeClose = (code = 1000, reason = '') => {
+    if (closed) return;
+    closed = true;
+    try { upstream?.close(code, reason); } catch {}
+    try { server.close(code, reason); } catch {}
+  };
+
+  const safeSend = obj => {
+    if (closed) return;
+    try { server.send(JSON.stringify(obj)); } catch {}
+  };
+
+  server.addEventListener('close', () => safeClose(1000, 'client closed'));
+  server.addEventListener('error', () => safeClose(1011, 'client error'));
+
+  (async () => {
+    try {
+      const info = await getRealtimeCredentials(slug);
+      const httpWsUrl = info.wsUrl.replace(/^wss:/i, 'https:').replace(/^ws:/i, 'http:');
+      const upRes = await fetch(httpWsUrl, {
+        headers: {
+          Upgrade: 'websocket',
+          Origin: 'https://kick.com',
+          'User-Agent': 'Mozilla/5.0 (compatible; KazMadeniChat/1.0)',
+        },
+      });
+      upstream = upRes.webSocket;
+      if (!upstream) {
+        safeSend({ type: 'error', message: `Kick WS açılamadı (HTTP ${upRes.status})` });
+        return safeClose(1011, 'upstream rejected');
+      }
+
+      upstream.accept();
+      upstream.send(JSON.stringify({ id: 1, connect: { token: info.token } }));
+
+      upstream.addEventListener('message', ev => {
+        if (closed) return;
+        const lines = String(ev.data || '').split('\n');
+        for (const raw of lines) {
+          const line = raw.trim();
+          if (!line) continue;
+          if (line === '{}') {
+            try { upstream.send('{}'); } catch {}
+            continue;
+          }
+          let pkt;
+          try { pkt = JSON.parse(line); } catch { continue; }
+          if (pkt.connect?.client) {
+            try { upstream.send(JSON.stringify({ id: 2, subscribe: { channel: info.subscribe } })); } catch {}
+            safeSend({ type: 'ready', slug, chatroomId: info.chatroomId });
+            continue;
+          }
+          const pub = pkt.push?.pub?.data;
+          if (!pub) continue;
+          if (pub.event === 'App\\Events\\ChatMessageEvent' && pub.data) {
+            let m;
+            try { m = typeof pub.data === 'string' ? JSON.parse(pub.data) : pub.data; } catch { continue; }
+            if (!m?.content) continue;
+            safeSend({
+              type: 'msg',
+              id: m.id,
+              sender: m.sender?.username || m.sender?.slug || '?',
+              color: m.sender?.identity?.color || '#53fc18',
+              content: m.content,
+              createdAt: m.created_at,
+            });
+          }
+        }
+      });
+
+      upstream.addEventListener('close', () => safeClose(1000, 'upstream closed'));
+      upstream.addEventListener('error', () => {
+        safeSend({ type: 'error', message: 'Kick canlı bağlantı koptu' });
+        safeClose(1011, 'upstream error');
+      });
+    } catch (err) {
+      safeSend({ type: 'error', message: err?.message || 'Bağlantı kurulamadı' });
+      safeClose(1011, 'setup failed');
+    }
+  })();
+
+  return new Response(null, { status: 101, webSocket: client });
+}
