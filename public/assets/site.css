@@ -587,6 +587,11 @@ body.telsiz-kapali .sahne{padding-right:22px}
 .sohbet-hizli{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
 .kick-btn.ikincil{margin-top:10px;background:var(--panel2);color:var(--fg);border:1px solid var(--line2);font-size:14px;padding:11px 16px;box-shadow:none}
 .kick-btn.ikincil:hover{border-color:var(--kick);filter:none}
+.oauth-durum{font-size:11.5px;margin-top:8px;padding:6px 10px;border-radius:8px;background:rgba(255,176,32,.08);border:1px solid rgba(255,176,32,.25);color:#ffd88a;line-height:1.4}
+.oauth-durum.aktif{background:rgba(83,252,24,.08);border-color:rgba(83,252,24,.32);color:var(--kick)}
+.oauth-durum:empty{display:none}
+.kod-satir{display:flex;align-items:center;gap:6px;background:var(--bg);border:1px solid var(--line2);border-radius:8px;padding:6px 8px;margin-top:4px;font-family:var(--mono);font-size:11.5px;color:var(--kick);overflow-x:auto}
+.kod-satir span{flex:1;min-width:0;user-select:all;white-space:nowrap}
 .telsiz-bar{display:flex;align-items:center;gap:6px;padding:7px 8px;border-bottom:1px solid var(--line);background:#0a0a0b;flex-shrink:0}
 .telsiz-modlar{display:flex;gap:2px;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:2px;flex-shrink:0}
 .telsiz-mod{background:none;border:0;border-radius:6px;padding:5px 9px;font-size:12px;font-weight:700;color:var(--mut);white-space:nowrap;transition:background .15s,color .15s}

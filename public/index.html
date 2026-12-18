@@ -6,7 +6,7 @@
 <link rel="icon" href="./assets/logo.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com/">
 <link href="./assets/fonts.css" rel="stylesheet">
-<link rel="stylesheet" href="./assets/site.css?v=8">
+<link rel="stylesheet" href="./assets/site.css?v=9">
 </head>
 <body>
 <div id="arka"><i></i><i></i><i></i></div>
@@ -16,7 +16,7 @@
   <div class="giris-kart">
     <img class="logo oynak" src="./assets/logo.svg" alt="">
     <h1 class="baslik-kirmizi">Kaz Madeni <span class="bayrak">🇹🇷</span></h1>
-    <p class="alt"><b>Abonesiz sohbet modu.</b> Kick ile tek tıkla giriş yap, tüm düğmeler komutu doğrudan <b>kendi hesabından Kick sohbetine</b> göndersin.</p>
+    <p class="alt"><b>Abonesiz sohbet modu.</b> Kick ile giriş yapınca tüm düğmeler komutu doğrudan <b>kendi hesabından sohbete</b> gönderir. İstersen giriş yapmadan <b>pano modu</b> ile de oynayabilirsin.</p>
     <div class="sohbet-giris-kutu">
       <div class="sohbet-alan">
         <label for="girisKanal">Hedef Kick kanalı</label>
@@ -29,8 +29,9 @@
           <input id="girisKanalOzel" placeholder="kanal adı" maxlength="40" hidden="">
         </div>
       </div>
+      <div id="oauthDurumNot" class="oauth-durum"></div>
       <details id="manuelDetay" class="sohbet-detay" hidden="">
-        <summary>🔑 İsteğe bağlı: Manuel Kick API Token (OAuth kapalıysa)</summary>
+        <summary>🔑 İsteğe bağlı: Manuel Kick API Token ile gir</summary>
         <div class="sohbet-alan" style="margin-top:8px">
           <label for="girisToken">OAuth Access Token (<code>chat:write</code> izni)</label>
           <input id="girisToken" type="password" placeholder="Boş bırakırsan panoya kopyalama modu çalışır" autocomplete="off">
@@ -42,8 +43,8 @@
         <label class="sohbet-onay"><input type="checkbox" id="girisYayinAcik" checked=""> Canlı yayını sağ panelde göster</label>
       </details>
     </div>
-    <button id="kickOAuthBtn" class="kick-btn" hidden=""><span class="kick-k">K</span> Kick ile giriş yap</button>
-    <button id="kickGiris" class="kick-btn ikincil">📋 Giriş yapmadan devam et (Pano modu)</button>
+    <button id="kickOAuthBtn" class="kick-btn" type="button"><span class="kick-k">K</span> Kick ile giriş yap</button>
+    <button id="kickGiris" class="kick-btn ikincil" type="button">📋 Giriş yapmadan devam et (Pano modu)</button>
     <p id="girisHata" class="hata" hidden=""></p>
     <div class="giris-ozellik">
       <span>💬 Doğrudan Kick sohbeti</span><span>👥 Herkes girebilir</span><span>⛏️ Maden</span><span>🎰 Slot / Rulet</span><span>🔫 Kasa</span><span>🐄 Çiftlik</span><span>⚽ Lig</span>
@@ -155,7 +156,7 @@
 <div id="perde" class="perde" hidden=""><div id="perdeIc" class="perde-ic"></div></div>
 
 <script src="./assets/veri.js"></script>
-<script src="./assets/cekirdek.js?v=8"></script>
+<script src="./assets/cekirdek.js?v=9"></script>
 <script src="./assets/sahneler.js?v=8"></script>
 <script src="./assets/maden.js"></script>
 <script src="./assets/envanter.js"></script>
