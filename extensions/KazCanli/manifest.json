@@ -1,0 +1,12 @@
+{
+  "manifest_version": 3,
+  "name": "Kaz Madeni · Canlıya Yaklaş",
+  "description": "Kaz Madeni içindeki Kick yayınında biriken gecikmeyi azaltır.",
+  "version": "1.0.0",
+  "content_scripts": [{
+    "matches": ["https://player.kick.com/*"],
+    "all_frames": true,
+    "js": ["canli.js"],
+    "run_at": "document_end"
+  }]
+}

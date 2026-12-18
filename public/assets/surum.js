@@ -4,7 +4,7 @@
     ['v18', ['v18 · Kararlı', 'Maç şeridi, tahmin sayacı ve sonuç animasyonları.']],
     ['v17', ['v17 · Animasyonlar', 'Şans oyunlarında bot yanıtına bağlı animasyonlar ve klasik lig ekranı.']],
     ['v16', ['v16 · Klasik', 'Komut kuyruğu ve çıkış onayı. Maç şeridi ve yeni sonuç animasyonları kapalı.']],
-    ['beta', ['Beta · Deneysel', 'v18 özellikleri ve gönderilen veya sırada bekleyen komutların sayacı.']],
+    ['beta', ['Beta · Deneysel', 'Akıllı komut kuyruğu, sohbet altında hızlı bar, spoiler koruması ve yayın araçları.']],
   ]);
   let aktif = 'v18';
   try {
