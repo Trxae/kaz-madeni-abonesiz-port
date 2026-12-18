@@ -268,53 +268,75 @@ window.K = (() => {
     iframeGuncelle();
   }
   function suruklemeBagla() {
-    const baslat = (cls, onMove, onEnd) => {
+    const baslat = (cls, kaynakEl, pointerId, onMove, onEnd, cursor = '') => {
       document.body.classList.add('surukleniyor', cls);
+      if (cursor) document.body.style.cursor = cursor;
+      try { kaynakEl?.setPointerCapture?.(pointerId); } catch {}
+      let raf = 0, sonX = 0, sonY = 0, bekleyen = false;
+      const uygula = () => {
+        raf = 0;
+        if (!bekleyen) return;
+        bekleyen = false;
+        onMove(sonX, sonY);
+      };
       const move = e => {
-        const pt = e.touches ? e.touches[0] : e;
-        if (pt) onMove(pt.clientX, pt.clientY, e);
+        sonX = e.clientX;
+        sonY = e.clientY;
+        bekleyen = true;
+        if (!raf) raf = requestAnimationFrame(uygula);
       };
       const end = () => {
+        if (raf) { cancelAnimationFrame(raf); raf = 0; }
+        if (bekleyen) { bekleyen = false; onMove(sonX, sonY); }
         document.body.classList.remove('surukleniyor', cls);
-        window.removeEventListener('mousemove', move);
-        window.removeEventListener('mouseup', end);
-        window.removeEventListener('touchmove', move);
-        window.removeEventListener('touchend', end);
+        if (cursor) document.body.style.cursor = '';
+        window.removeEventListener('pointermove', move);
+        window.removeEventListener('pointerup', end);
+        window.removeEventListener('pointercancel', end);
+        try { kaynakEl?.releasePointerCapture?.(pointerId); } catch {}
         if (onEnd) onEnd();
         ayarKaydet();
       };
-      window.addEventListener('mousemove', move);
-      window.addEventListener('mouseup', end);
-      window.addEventListener('touchmove', move, { passive: false });
-      window.addEventListener('touchend', end);
+      window.addEventListener('pointermove', move, { passive: true });
+      window.addEventListener('pointerup', end);
+      window.addEventListener('pointercancel', end);
     };
 
     // 1) Sağ panel genişliği (sol kenardan sürükle)
     const panelKol = $('#panelBoyutKol');
-    panelKol?.addEventListener('mousedown', e => {
+    panelKol?.addEventListener('pointerdown', e => {
+      if (e.button !== 0 && e.pointerType === 'mouse') return;
       e.preventDefault();
-      baslat('panel-boyutluyor', cx => {
-        sohbetAyar.panelGen = sinirla(Math.round((window.innerWidth || 1280) - cx), 290, Math.floor((window.innerWidth || 1280) * 0.72));
-        duzenUygula();
+      baslat('panel-boyutluyor', panelKol, e.pointerId, cx => {
+        const vw = window.innerWidth || 1280;
+        const gen = sinirla(Math.round(vw - cx), 290, Math.floor(vw * 0.72));
+        sohbetAyar.panelGen = gen;
+        document.documentElement?.style?.setProperty('--telsiz', gen + 'px');
       });
     });
 
     // 2) Yayın / Chat yükseklik oranı (aradaki çizgiden sürükle)
     const bolKol = $('#yayinBolKol');
-    bolKol?.addEventListener('mousedown', e => {
+    bolKol?.addEventListener('pointerdown', e => {
+      if (e.button !== 0 && e.pointerType === 'mouse') return;
       e.preventDefault();
+      const kutu = $('#yayinKutu');
+      const basY = e.clientY;
+      const basH = kutu ? Math.round(kutu.getBoundingClientRect().height) - 24 : (sohbetAyar.yayinYuk || 212);
       const telsizEl = $('#telsiz');
-      const ust = telsizEl ? telsizEl.getBoundingClientRect().top + 44 : 104;
-      baslat('yayin-boluyor', (cx, cy) => {
-        const maks = Math.max(200, (window.innerHeight || 720) - ust - 60);
-        sohbetAyar.yayinYuk = sinirla(Math.round(cy - ust - 24), 90, maks);
-        duzenUygula();
+      const telsizH = telsizEl ? Math.round(telsizEl.getBoundingClientRect().height) : (window.innerHeight || 720) - 60;
+      const maks = Math.max(200, telsizH - 130);
+      baslat('yayin-boluyor', bolKol, e.pointerId, (cx, cy) => {
+        const yuk = sinirla(Math.round(basH + (cy - basY)), 90, maks);
+        sohbetAyar.yayinYuk = yuk;
+        document.documentElement?.style?.setProperty('--yayin-h', yuk + 'px');
       });
     });
 
     // 3) Yayını serbest sürükle (tutma çubuğundan sürükleyince kendiliğinden ayrılıp yüzer pencere olur)
     const tut = $('#yayinTut');
-    tut?.addEventListener('mousedown', e => {
+    tut?.addEventListener('pointerdown', e => {
+      if (e.button !== 0 && e.pointerType === 'mouse') return;
       if (e.target.closest('button')) return;
       if ((window.innerWidth || 1280) <= 1180) return;
       e.preventDefault();
@@ -324,18 +346,25 @@ window.K = (() => {
       let ofsetX = startX - rect.left;
       let ofsetY = startY - rect.top;
       let ayrildi = sohbetAyar.yayinYuzen;
-      baslat('yayin-tasiyor', (cx, cy) => {
-        if (!ayrildi && Math.hypot(cx - startX, cy - startY) > 10) {
+      baslat('yayin-tasiyor', tut, e.pointerId, (cx, cy) => {
+        if (!ayrildi && Math.hypot(cx - startX, cy - startY) > 8) {
           ayrildi = true;
           sohbetAyar.yayinYuzen = true;
           sohbetAyar.yayinKapla = false;
-          sohbetAyar.yuzenW = Math.max(320, Math.min(480, Math.round(rect.width)));
+          sohbetAyar.yuzenW = sinirla(Math.round(rect.width), 300, 520);
           ofsetX = Math.min(ofsetX, sohbetAyar.yuzenW - 30);
+          duzenUygula();
         }
         if (ayrildi) {
-          sohbetAyar.yuzenX = Math.round(cx - ofsetX);
-          sohbetAyar.yuzenY = Math.round(cy - ofsetY);
-          duzenUygula();
+          const vw = window.innerWidth || 1280, vh = window.innerHeight || 720;
+          const w = sohbetAyar.yuzenW || 440;
+          const h = Math.round(w * 9 / 16) + 24;
+          const x = sinirla(Math.round(cx - ofsetX), 8, Math.max(8, vw - w - 8));
+          const y = sinirla(Math.round(cy - ofsetY), 8, Math.max(8, vh - h - 8));
+          sohbetAyar.yuzenX = x;
+          sohbetAyar.yuzenY = y;
+          kutu.style.left = x + 'px';
+          kutu.style.top = y + 'px';
         }
       });
     });
@@ -344,16 +373,56 @@ window.K = (() => {
       if (sohbetAyar.yayinYuzen) yayinYuzenDegistir(false);
     });
 
-    // 4) Yüzen yayın penceresini köşeden boyutlandır
-    const kose = $('#yayinKose');
-    kose?.addEventListener('mousedown', e => {
-      e.preventDefault();
-      e.stopPropagation();
-      const startX = e.clientX;
-      const startW = sohbetAyar.yuzenW || 440;
-      baslat('yayin-boyutluyor', cx => {
-        sohbetAyar.yuzenW = sinirla(Math.round(startW + (cx - startX)), 240, Math.max(280, (window.innerWidth || 1280) - 24));
-        duzenUygula();
+    // 4) Yüzen yayın penceresini 4 köşe + 4 kenardan (16:9 oranıyla) boyutlandır
+    const kutu = $('#yayinKutu');
+    $$('.yk-tut', kutu).forEach(handle => {
+      handle.addEventListener('pointerdown', e => {
+        if (e.button !== 0 && e.pointerType === 'mouse') return;
+        if (!sohbetAyar.yayinYuzen) return;
+        e.preventDefault();
+        e.stopPropagation();
+        const yon = handle.dataset.yon || 'se';
+        const r = kutu.getBoundingClientRect();
+        const startX = e.clientX, startY = e.clientY;
+        const startW = r.width, startL = r.left, startT = r.top;
+        const startR = r.right, startB = r.bottom;
+        const vw = window.innerWidth || 1280, vh = window.innerHeight || 720;
+        const minW = 240;
+        const tutBar = 24;
+
+        const yonCur = { n: 'ns-resize', s: 'ns-resize', e: 'ew-resize', w: 'ew-resize', nw: 'nwse-resize', se: 'nwse-resize', ne: 'nesw-resize', sw: 'nesw-resize' }[yon] || 'nwse-resize';
+
+        baslat('yayin-boyutluyor', handle, e.pointerId, (cx, cy) => {
+          const dx = cx - startX;
+          const dy = cy - startY;
+          let yeniW = startW;
+
+          if (yon === 'e') yeniW = startW + dx;
+          else if (yon === 'w') yeniW = startW - dx;
+          else if (yon === 's') yeniW = ((startB - startT - tutBar) + dy) * 16 / 9;
+          else if (yon === 'n') yeniW = ((startB - startT - tutBar) - dy) * 16 / 9;
+          else {
+            const wx = yon.includes('w') ? startW - dx : startW + dx;
+            const wy = ((startB - startT - tutBar) + (yon.includes('n') ? -dy : dy)) * 16 / 9;
+            yeniW = Math.abs(wx - startW) >= Math.abs(wy - startW) ? wx : wy;
+          }
+
+          const maksW = Math.min(Math.max(minW, vw - 16), Math.round((vh - tutBar - 16) * 16 / 9));
+          yeniW = sinirla(Math.round(yeniW), minW, maksW);
+          const yeniH = Math.round(yeniW * 9 / 16) + tutBar;
+
+          let yeniL = yon.includes('w') ? startR - yeniW : startL;
+          let yeniT = yon.includes('n') ? startB - yeniH : startT;
+          yeniL = sinirla(Math.round(yeniL), 8, Math.max(8, vw - yeniW - 8));
+          yeniT = sinirla(Math.round(yeniT), 8, Math.max(8, vh - yeniH - 8));
+
+          sohbetAyar.yuzenW = yeniW;
+          sohbetAyar.yuzenX = yeniL;
+          sohbetAyar.yuzenY = yeniT;
+          kutu.style.width = yeniW + 'px';
+          kutu.style.left = yeniL + 'px';
+          kutu.style.top = yeniT + 'px';
+        }, null, yonCur);
       });
     });
 
@@ -877,7 +946,7 @@ window.K = (() => {
     $('#giris').hidden = false;
   }
 
-  setInterval(() => { if (D.ben && !document.hidden) aktif?.saniye?.(); }, 500);
+  setInterval(() => { if (D.ben && !document.hidden) aktif?.saniye?.(); }, 1000);
 
   return { V, $, $$, esc, para, kisa, sure, bekle, norm, ESYA, NAD, KASA_NAD, KAZMA, esyaRenk, esyaNad, D, O, kalan, api, gorsel, esyaGorsel,
     tost, telsiz, perde, perdeKapat, onayla, komut, sekme, ciz, bas, esyaKart, miktarAlan, miktar, hafiza, genelYenile, yenile, basla,
