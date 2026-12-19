@@ -11,6 +11,8 @@
  bot:[2,'Bot mesajları',['Normal','Kompakt','Soluk']],gecmis:[2,'Yenilemede mesaj sayısı',['20','50','100','200']],
  sinir:[3,'Hızlı komut için kalan süre sınırı (sn)',['5','0','1','2','3','4','6','7','10']],
  pay:[3,'Tahmini depo payı',true],cd:[3,'Hızlı komut sayaçları',true],
+ akiciKaz:[4,'Akıcı kazma halkası',true],savasEfekt:[4,'Savaş animasyonları',true],
+ nSavas:[5,'Saldırı ve savaş sonuçları',true],
  kesif:[4,'Nadir eşya açılışı',true],ucus:[4,'Envantere uçuş',true],hayvan:[4,'Çiftlik hayvanları',true],uretim:[4,'Üretim efektleri',true],
  slot:[4,'Slot animasyonu',true],rulet:[4,'Rulet animasyonu',true],kasa:[4,'Kasa animasyonu',true],sars:[4,'Yeni kazma sarsıntısı',true],
  ses:[4,'Kazma ses düzeyi (%)',['45','0','10','25','60','80','100']],
@@ -94,8 +96,8 @@
    if(!until.has(k)){
      until.set(k,1);
      const id='kaz.sonBeta.'+k;
-     if(localStorageSafe(id)!=='23.2'&&note('nSurum','v23 Beta 2 · İl sınırları, sahiplik ve garnizon raporları')){
-       try{localStorage.setItem(id,'23.2')}catch{}
+     if(localStorageSafe(id)!=='23.3'&&note('nSurum','v23 Beta 3 · Akıcı kazma halkası ve savaş takibi')){
+       try{localStorage.setItem(id,'23.3')}catch{}
      }
    }
    badge();

@@ -62,6 +62,16 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('nod
  K.botCevabiIsle({sender:'throwmadeni',id:'new',kanal:'pressthrow',content:"⚔️ @Diger Ankara'yı fethetti!",createdAt:new Date(Date.now()+1000).toISOString()});
  assert.match(el('Meta').innerHTML,/@Diger/);
  assert.doesNotMatch(el('Meta').innerHTML,/2 Tank/);
+ bot('battle','⚔️ Hedef: İzmir · Savaş başladı · 1 saat');
+ assert.equal(el('Uyari').hidden,false);
+ el('Ac').onclick();
+ assert.equal(el('Il').value,'35');
+ assert.match(el('Cephe').innerHTML,/Bot sonucu bekleniyor/);
+ bot('battle2','⚔️ Hedef: İzmir · Savaş bitti · Yağma ₺12.000 · Koruma 10 dk');
+ assert.match(el('Cephe').innerHTML,/12.000/);
+ assert.match(el('Cephe').innerHTML,/Süre doldu/);
+ assert.doesNotMatch(el('Cephe').innerHTML,/Bot sonucu bekleniyor/);
+ assert.equal(K.O().nakit,500);
  assert(!fs.readFileSync('public/v22.html','utf8').includes('savas23'));
  console.log('v23 Beta OK');
 })().catch(e=>{console.error(e);process.exitCode=1});

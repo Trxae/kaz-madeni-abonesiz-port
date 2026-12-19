@@ -3,6 +3,35 @@
   const { V, $, esc, para, kisa, sure, bekle, ESYA, NAD, KAZMA, esyaRenk, esyaNad, O, kalan, komut, esyaKart, esyaGorsel } = K;
   const bulunanlar = Array.isArray(O().bulunanlar) ? [...O().bulunanlar] : [];   // son bulunanlar (en yeni başta)
   let kaziyor = false;
+  let akis;
+  function halkaDurdur(){
+    akis?.anim.cancel();
+    akis=null;
+  }
+  function halkaCiz(k,top){
+    const el=$('#kazHalka');
+    if(!el)return;
+    if(window.KazSurum?.aktif!=='beta'){
+      el.style.strokeDashoffset=(433.5*Math.min(1,k/top)).toFixed(1);
+      return;
+    }
+    const bitis=O().bekleme.kazBitis;
+    const ms=Math.max(0,bitis-Date.now());
+    const akici=window.KazTercih?.v.akiciKaz!==false && el.animate && ms>0 && k>0;
+    if(akici && akis?.el===el && akis.bitis===bitis && akis.top===top)return;
+    halkaDurdur();
+    el.style.transition='none';
+    el.style.strokeDashoffset=akici?'0':String(433.5*Math.min(1,k/top));
+    if(akici){
+      const bas=433.5*Math.min(1,ms/(1000*top));
+      const anim=el.animate([{strokeDashoffset:String(bas)},{strokeDashoffset:'0'}],{duration:ms,easing:'linear'});
+      akis={el,anim,bitis,top};
+    }
+  }
+  document.addEventListener('visibilitychange',()=>{
+    if(document.hidden)halkaDurdur();
+    else if(K.aktif?.ad==='maden')K.aktif.saniye();
+  });
 
   // Sohbet modunda throwmadeni'den gelen !kaz cevaplarını yakala: animasyon + kart + açılış perdesi
   K.olayDinle?.(olay => {
@@ -41,6 +70,7 @@
   }
 
   K.sekme('maden', {
+    cik:halkaDurdur,
     ciz(el) {
       const o = O(), kz = KAZMA[o.kazma] || KAZMA.pasli;
       const katmanlar = V.NADIRLIK.reduce((a, n) => (a.includes(n.derinlik) ? a : [...a, n.derinlik]), []);
@@ -93,7 +123,7 @@
       window.KazEfekt?.sayac(btn,k,kaziyor);
       btn.classList.toggle('bekliyor', k > 0 && !kaziyor);
       $('#kazYazi').textContent = kaziyor ? '...' : k > 0 ? sure(k) : 'KAZ';
-      $('#kazHalka').style.strokeDashoffset = (433.5 * Math.min(1, k / top)).toFixed(1);
+      halkaCiz(k,top);
       $('#kazIpucu').textContent = k > 0 ? 'kazma soğuyor' : 'kazmaya hazır';
       const e = etkiler(); $('#etkiler').innerHTML = e.map(x => `<span class="etki">${esc(x)}</span>`).join('');
     },

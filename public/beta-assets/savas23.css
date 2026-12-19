@@ -27,3 +27,14 @@
 #sv23 #svHint a{color:#aec6d6}
 #sv23 #svMeta small{color:#a6b6be}
 #sv23 #svMeta hr{border:0;border-top:1px solid #ffffff18}
+
+#sv23 svg g.svSavas{fill:#bb4038;stroke:#ffaba1}
+#sv23 svg g.svKalkan{fill:#28729e;stroke:#80dfff}
+#sv23 svg g[aria-pressed=true]{stroke:#ffb234}
+@media(prefers-reduced-motion:no-preference){
+ #sv23.svHareket svg g.svSavas{animation:svNabiz 1.8s ease-in-out infinite alternate}
+ @keyframes svNabiz{to{fill:#fa7956;stroke-width:3}}
+}
+#svCephe{overflow-wrap:anywhere;line-height:1.65}
+#svCephe time{font-variant-numeric:tabular-nums;color:#ffcf84}
+#svUyari:not([hidden]){position:fixed;bottom:82px;left:16px;display:flex;align-items:center;gap:8px;z-index:118;max-width:calc(100vw - 32px);box-sizing:border-box;padding:12px;background:#1d1613;border:1px solid #925330;border-radius:14px;color:#ffe4be;box-shadow:0 8px 24px #0007}

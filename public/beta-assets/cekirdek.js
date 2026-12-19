@@ -621,10 +621,10 @@ window.K = (() => {
   });
   function botCevabiIsle(msg) {
     if(window.KazSurum?.aktif==='beta' && normNick(msg.sender)===BOT_ADI &&
-       /(?:^|[^\p{L}])(?:ordu(?:su|n|m|lar)?|harita(?:sı)?|garnizon|fethedildi|fethetti|fetih|saldırı(?:ya|sı)?|savaş(?:ı)?|ittifak(?:lar|ı)?|yağma|başkent|!askeral|!tankal|!gemial|!saldır|!fethet)(?!\p{L})/iu.test(msg.content||'') &&
+       /(?:^|[^\p{L}])(?:ordu(?:su|n|m|lar)?|harita(?:sı)?|garnizon|fethedildi|fethetti|fetih|saldır(?:dı|ı(?:ya|sı)?)|savaş(?:ı)?|koruma(?:sı)?|ganimet|ittifak(?:lar|ı)?|yağma|başkent|!askeral|!tankal|!gemial|!saldır|!fethet)(?!\p{L})/iu.test(msg.content||'') &&
        !/depoyu sattı|deposunu sattı|toplam servet|buldu!|vergi ödüyorsun/iu.test(msg.content||'')) {
       olayYay({tip:'savas23',id:msg.id,kanal:msg.kanal||sohbetAyar.kanal,metin:msg.content,tarih:msg.createdAt});
-      if(/yağma/iu.test(msg.content))return;
+      if(/yağma|ganimet/iu.test(msg.content))return;
     }
     if(window.KazIstatistik && normNick(msg.sender)===BOT_ADI && msg.id) {
       try { window.KazIstatistik(msg,esyaAdiBul,normNick); } catch {}
@@ -2412,6 +2412,7 @@ window.K = (() => {
     bulunanlar: canliDurum.bulunanlar || [],
     acilanlar: canliDurum.acilanlar || [],
     bekleme: {
+      kazBitis: Number(canliDurum.bekleme?.kaz || 0),
       kazToplam: canliDurum.beklemeToplam?.kaz || (KAZMA[canliDurum.kazma] || KAZMA.pasli).bekleme,
     },
   });
