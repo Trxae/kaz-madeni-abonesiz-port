@@ -5,10 +5,10 @@
 #sv23 .svRow>:is(input,select){flex:1;min-width:130px}
 #sv23 :is(input,select){display:block;background:#101114;color:inherit;border:1px solid #38383e;padding:9px 10px;border-radius:9px;box-sizing:border-box;width:100%;font:inherit}
 #sv23 label{display:grid;gap:5px;margin:12px 0;font-size:13px}
-#sv23 .svMap{display:grid;grid-template-columns:repeat(16,minmax(0,1fr));gap:3px;padding:18px 5px;background:radial-gradient(ellipse at center,#233034,#101517);border-radius:12px}
-#sv23 [data-il]{border:1px solid #425057;background:#222d32;color:#e0ebef;font:600 clamp(10px,1vw,14px) monospace;aspect-ratio:1;min-width:0;padding:0;border-radius:20%;cursor:pointer}
-#sv23 [data-il].metro{color:#ffcc72;border-color:#795834}
-#sv23 [data-il]:is(:hover,[aria-pressed=true]){background:#ffb234;color:#17120c;border-color:#fff0ae}
+#sv23 .svMap.svYedek{display:grid;grid-template-columns:repeat(16,minmax(0,1fr));gap:3px;padding:18px 5px;background:radial-gradient(ellipse at center,#233034,#101517);border-radius:12px}
+#sv23 button[data-il]{border:1px solid #425057;background:#222d32;color:#e0ebef;font:600 clamp(10px,1vw,14px) monospace;aspect-ratio:1;min-width:0;padding:0;border-radius:20%;cursor:pointer}
+#sv23 button[data-il].metro{color:#ffcc72;border-color:#795834}
+#sv23 button[data-il]:is(:hover,[aria-pressed=true]){background:#ffb234;color:#17120c;border-color:#fff0ae}
 #svMeta,#svBilgi{padding:14px;border-radius:10px;background:#ffffff08;line-height:1.6;margin:12px 0;font-size:14px}
 #sv23 code{display:block;overflow-wrap:anywhere;color:#8fe7a9;margin-top:8px}
 #sv23 #svOnay{width:100%}
@@ -17,4 +17,13 @@
 #svLog article{padding:10px 0;line-height:1.55;border-top:1px solid #ffffff18;overflow-wrap:anywhere}
 #svLog small{color:#a4a6ac}
 @media(max-width:1250px){#sv23{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:570px){#sv23 .svMap{gap:1px;padding:10px 0}#sv23 [data-il]{font-size:10px;min-height:24px}#sv23 .svAtlas{padding:10px}}
+@media(max-width:570px){#sv23 .svMap{gap:1px;padding:10px 0}#sv23 button[data-il]{font-size:10px;min-height:24px}#sv23 .svAtlas{padding:10px}}
+
+#sv23 .svMap:not(.svYedek){background:radial-gradient(ellipse at center,#182c35,#0c141a);border-radius:13px;overflow:hidden}
+#sv23 svg{width:100%;display:block;padding:6px;box-sizing:border-box}
+#sv23 svg g{cursor:pointer;fill:var(--il,#263841);stroke:#8094a0;stroke-width:1.3;stroke-linejoin:round}
+#sv23 svg g:hover{fill:#537175}
+#sv23 svg g[aria-pressed=true]{stroke:#ffb234;stroke-width:5;filter:brightness(1.25)}
+#sv23 #svHint a{color:#aec6d6}
+#sv23 #svMeta small{color:#a6b6be}
+#sv23 #svMeta hr{border:0;border-top:1px solid #ffffff18}

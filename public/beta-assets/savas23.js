@@ -26,6 +26,90 @@
    }
    return hafiza.get(key());
  }
+ const numara=new Map(iller.map((ad,i)=>[slug(ad),i]));
+ const ilNo=ad=>numara.get(slug(ad));
+ const renk=ad=>{
+   let h=0;for(const c of ad.toLowerCase())h=(h*31+c.charCodeAt(0))%360;
+   return 'hsl('+h+' 55% 48%)';
+ };
+ const durumlar=new Map();
+ function durum(){
+   if(!durumlar.has(key())){
+     let d;
+     try{d=JSON.parse(localStorage.getItem(key()+'.iller'))}catch{}
+     durumlar.set(key(),d&&typeof d==='object'?d:{});
+   }
+   return durumlar.get(key());
+ }
+ // Yalnızca açık il ve alan etiketlerini kabul et. Kısmi listeler diğer illeri silmez.
+ function isle(text,ts){
+   const d=durum();
+   let fark=false;
+   function yaz(i,alan,value){
+     if(!i)return;
+     const r=d[i]??={};
+     if(ts<(r[alan+'Ts']||0))return;
+     if(alan==='ad' && r.ad!==value){
+       if(ts>=(r.gucTs||0)){delete r.guc;delete r.gucTs}
+       if(ts>=(r.birimTs||0)){delete r.birim;delete r.birimTs}
+     }
+     if(alan!=='ad'&&ts<(r.adTs||0))return;
+     r[alan]=value;r[alan+'Ts']=ts;fark=true;
+   }
+   const ham=text.replace(/\*\*|[\u200b-\u200f\ufe0f]/g,'').trim();
+   for(const satir of ham.split(/[;\n|•]/)){
+     const s=satir.replace(/^[^\p{L}@!]+/u,'').replace(/^!?(?:harita|ordu(?=\s*[:·→-]?\s*\p{L}+\s*[:→–-])|garnizon|fetih)\s*[:·→-]?\s*/iu,'').trim();
+     const f=s.match(/^@([\w-]+)\s+(\p{L}+)(?:['’]y?[ıiuü])?\s+fethetti[.!]?(?:\s*·|$)/iu);
+     if(f){yaz(ilNo(f[2]),'ad',f[1]);continue}
+     const bolumler=[];
+     for(const bolum of s.split(/\s*[,·]\s*(?=\p{L}+\s*[:→–-])/u)){
+       if(!bolumler.length||ilNo(bolum.match(/^\p{L}+/u)?.[0]||''))bolumler.push(bolum);
+       else bolumler[bolumler.length-1]+=' · '+bolum;
+     }
+     for(const parca of bolumler){
+       const m=parca.match(/^(\p{L}+)\s*[:→–-]\s*(.*)$/u);
+       if(!m)continue;
+       const i=ilNo(m[1]);if(!i)continue;
+       const a=m[2].match(/^(?:sahi(?:p|bi)\s*:?\s*)?(?:@([\w-]+)|(boş))(?=\s|[,·(]|$)/iu);
+       if(a)yaz(i,'ad',a[1]||'');
+       if(a&&!a[1])continue;
+       const g=m[2].match(/(?:^|[\s(·,])(?:güç|garnizon gücü)\s*[:=]?\s*(\d[\d.]*)(?=[\s)·,]|$)/iu);
+       if(g&&/^(?:\d+|\d{1,3}(?:\.\d{3})+)$/.test(g[1])){
+         const n=Number(g[1].replaceAll('.',''));
+         if(Number.isSafeInteger(n))yaz(i,'guc',n);
+       }
+       const b=m[2].match(/(?:^|[·,])\s*(?:birlikler|garnizon)\s*:\s*([^·]{1,240})/iu);
+       if(b)yaz(i,'birim',b[1]);
+     }
+   }
+   if(fark)try{localStorage.setItem(key()+'.iller',JSON.stringify(d))}catch{}
+ }
+ let yenile,istek;
+ function sekil(){
+   const data=window.KazIlSinirlari;
+   return '<svg viewBox="0 0 1007.478 527.323" role="group" aria-label="Türkiye illeri">'+iller.slice(1).map((ad,j)=>{
+     const i=j+1;
+     return `<g role="button" aria-label="${ad}" data-il="${i}"><title>${ad}</title>${data[i].map(p=>`<path d="${p}"/>`).join('')}</g>`;
+   }).join('')+'</svg>';
+ }
+ function yukle(){
+   if(window.KazIlSinirlari)return Promise.resolve();
+   if(!istek)istek=new Promise((ok,fail)=>{
+     const script=document.createElement('script');
+     script.src='./beta-assets/harita23.js?v=1';
+     script.onload=ok;script.onerror=()=>{istek=null;fail()};
+     document.head.appendChild(script);
+   });
+   return istek;
+ }
+ function ilBilgi(i){
+   const r=durum()[i]||{};
+   const sahip=r.ad===undefined?'Sahip bilinmiyor':r.ad?'@'+r.ad:'Boş';
+   const tarih=t=>t?' · '+new Date(t).toLocaleString('tr-TR'):'';
+   return `<b>${iller[i]}</b> · ${buyuk.has(i)?'Büyükşehir':'İl'} · ${kiyi.has(i)?'Kıyı':'İç bölge'}<br>Yayın saati başına ${para(buyuk.has(i)?10000000:1000000)} gelir<hr>
+   ${esc(sahip)}<small>${tarih(r.adTs)}</small><br>Güç · ${r.guc==null?'Bilinmiyor':Number(r.guc).toLocaleString('tr-TR')}<small>${tarih(r.gucTs)}</small>
+   ${r.birim?'<br>Garnizon · '+esc(r.birim)+'<small>'+tarih(r.birimTs)+'</small>':''}`;
+ }
  function raporlar(){
    const el=$('#svLog');
    if(!el)return;
@@ -35,6 +119,7 @@
    if(o.tip!=='savas23'||o.kanal!==K.sohbetAyar.kanal)return;
    const text=String(o.metin||'').slice(0,1600),rows=oku(),ts=Date.parse(o.tarih)||Date.now();
    if(rows.some(r=>(o.id&&r.id===o.id)||(r.text===text&&Math.abs(ts-r.ts)<5000)))return;
+   isle(text,ts);yenile?.();
    rows.push({text,ts,id:o.id});rows.sort((a,b)=>b.ts-a.ts);rows.splice(30);
    try{localStorage.setItem(key(),JSON.stringify(rows))}catch{}
    raporlar();
@@ -60,14 +145,15 @@
    return {km:'!saldır '+hedef+' '+yer,bilgi:iller[kaynak]+' → '+iller[il]+' · 1 saat · Günde 3 saldırı. Müttefiklere saldırılamaz.'};
  }
  const list=iller.map((ad,i)=>i?`<option value="${i}">${plaka(i)} · ${ad}</option>`:'').join('');
- K.sekme('savas',{ciz(el){
-   el.innerHTML=K.bas('⚔️','Savaş','81 il · Ordu planlama ve savaş raporları','<span class="etiket">v23 Beta</span>')+`
+ K.sekme('savas',{cik(){yenile=null},ciz(el){
+   el.innerHTML=K.bas('⚔️','Savaş','81 il · Ordu planlama ve savaş raporları','<span class="etiket">v23 Beta 2</span>')+`
    <div id="sv23">
     <div class="panel svAtlas">
      <div class="svRow"><h3>Türkiye</h3><button class="btn" data-komut="!harita">Harita iste</button><button class="btn" data-komut="!ordu">Ordu iste</button></div>
      <div class="svRow"><input id="svAra" type="search" placeholder="İl veya plaka ara" aria-label="İl veya plaka ara"><select id="svIl" aria-label="Hedef il">${list}</select></div>
-     <div class="svMap">${grid.map(n=>n?`<button title="${iller[n]}" aria-label="${iller[n]}" data-il="${n}" class="${buyuk.has(n)?'metro':''}">${plaka(n)}</button>`:'<i></i>').join('')}</div>
-     <p class="ack">Şematik harita · Altın renk büyükşehirleri gösterir. İl sahipleri ve garnizonlar henüz doğrulanmadı.</p>
+     <div id="svCanvas" class="svMap"></div>
+     <p id="svHint" class="ack">İl sınırları yükleniyor…</p>
+     <div class="svRow"><select id="svOrdu" aria-label="Kayıtlı iller"></select><button class="btn" id="svGit">İle git</button></div>
      <div id="svMeta"></div>
     </div>
     <div class="panel svForm"><h3>Komut hazırla</h3>
@@ -85,8 +171,19 @@
    let bulunamadi=false;
    function ciz(){
      const il=+v('Il'),is=v('Is');
-     K.$$('#sv23 [data-il]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.il===il)));
-     $('#svMeta').innerHTML=`<b>${iller[il]}</b> · ${buyuk.has(il)?'Büyükşehir':'İl'} · ${kiyi.has(il)?'Kıyı':'İç bölge'}<br>Yayın saati başına ${para(buyuk.has(il)?10000000:1000000)} gelir`;
+     const d=durum();
+     K.$$('#sv23 [data-il]').forEach(b=>{
+       const n=+b.dataset.il,ad=d[n]?.ad;
+       b.setAttribute('aria-pressed',String(n===il));
+       b.style.setProperty('--il',ad?renk(ad):ad===''?'#516574':'#263841');
+       const title=b.querySelector('title');
+       if(title)title.textContent=iller[n]+(ad?' · @'+ad:ad===''?' · Boş':' · Bilinmiyor');
+     });
+     $('#svMeta').innerHTML=ilBilgi(il);
+     const kayit=$('#svOrdu'),once=kayit.value;
+     const ids=Object.keys(d).filter(i=>iller[i]&&d[i]);
+     kayit.innerHTML='<option value="">Kayıtlı iller · '+ids.length+'/81</option>'+ids.map(i=>`<option value="${i}">${iller[i]} · ${d[i].ad?'@'+esc(d[i].ad):d[i].ad===''?'Boş':'?'} · ${esc(d[i].guc??'?')} güç</option>`).join('');
+     if(ids.includes(once))kayit.value=once;
      $('#svAl').hidden=is!=='al';$('#svKime').hidden=is!=='ittifak';
      $('#svNereden').hidden=!['aktar','saldir'].includes(is);
      const {bilgi,km}=bulunamadi?{bilgi:'İl bulunamadı. Haritadan veya listeden seç.'}:hesap();
@@ -106,12 +203,34 @@
      if(e.target.id==='svIl'){bulunamadi=false;$('#svAra').value=''}
      ciz();
    };
-   K.$$('#sv23 [data-il]').forEach(b=>b.onclick=()=>{bulunamadi=false;$('#svAra').value='';$('#svIl').value=b.dataset.il;ciz()});
+   function sec(n){
+     if(!n)return;
+     bulunamadi=false;$('#svAra').value='';$('#svIl').value=n;ciz();
+   }
+   $('#svGit').onclick=()=>sec(v('Ordu'));
+   const canvas=$('#svCanvas');
+   canvas.onclick=e=>sec(e.target.closest('[data-il]')?.dataset.il);
+   function harita(){
+     if(canvas!==$('#svCanvas'))return;
+     if(window.KazIlSinirlari){
+       canvas.innerHTML=sekil();
+       $('#svHint').innerHTML='Turuncu çerçeve seçimi, renkler son bildirilen sahipleri gösterir. Koyu iller bilinmiyor. <a href="https://github.com/dnomak/svg-turkiye-haritasi" target="_blank" rel="noopener noreferrer">Harita · D. G. Nomak</a>';
+     }else{
+       canvas.classList.add('svYedek');
+       canvas.innerHTML=grid.map(n=>n?`<button title="${iller[n]}" data-il="${n}">${plaka(n)}</button>`:'<i></i>').join('');
+       $('#svHint').textContent='İl sınırları yüklenemedi. Şematik plaka görünümü açık.';
+     }
+     ciz();
+   }
+   yenile=ciz;
+   if(window.KazIlSinirlari)harita();else yukle().then(harita,harita);
    $('#svOnay').onclick=()=>{
      const {km,bilgi}=hesap(),hesapKey=key(),panel=$('#sv23');
      if(!km||bulunamadi)return;
+     const sahipler=()=>JSON.stringify([durum()[v('Il')]?.ad,durum()[v('Kaynak')]?.ad]);
+     const ilkSahipler=sahipler();
      K.perde(`<div class="panel"><h3>Savaş komutunu onayla</h3><p>${esc(bilgi)}</p><p class="ack">#${esc(K.sohbetAyar.kanal)} · ${esc(km)}</p><button class="btn" data-kapat>Vazgeç</button> <button class="btn kirmizi" id="svGonder">Onayla ve gönder</button></div>`);
-     const gecerli=()=>!bulunamadi&&hesapKey===key()&&panel===$('#sv23')&&hesap().km===km;
+     const gecerli=()=>!bulunamadi&&hesapKey===key()&&panel===$('#sv23')&&hesap().km===km&&sahipler()===ilkSahipler;
      const btn=$('#svGonder');
      btn.onclick=()=>{
        if(btn.disabled)return;

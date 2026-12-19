@@ -94,8 +94,8 @@
    if(!until.has(k)){
      until.set(k,1);
      const id='kaz.sonBeta.'+k;
-     if(localStorageSafe(id)!=='23.0'&&note('nSurum','v23 Beta · Savaş haritası, ordu planlayıcı ve raporlar')){
-       try{localStorage.setItem(id,'23.0')}catch{}
+     if(localStorageSafe(id)!=='23.2'&&note('nSurum','v23 Beta 2 · İl sınırları, sahiplik ve garnizon raporları')){
+       try{localStorage.setItem(id,'23.2')}catch{}
      }
    }
    badge();
