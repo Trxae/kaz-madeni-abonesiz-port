@@ -7,7 +7,7 @@ import {
   sendKickChatMessage,
 } from '../_lib/kick.js';
 
-export async function onRequestPost({ request, env }) {
+export async function onRequestPost({ request, env, data }) {
   if (request.headers.get('Origin') !== new URL(request.url).origin) {
     return new Response('Geçersiz istek kaynağı.', {status:403});
   }
@@ -15,7 +15,7 @@ export async function onRequestPost({ request, env }) {
     return jsonResponse({ ok: false, error: 'Sunucuda Kick OAuth ayarları yapılmamış.' }, 503);
   }
 
-  const { session, setCookie } = await getValidSession(request, env);
+  const { session, setCookie } = data?.durum?.auth ?? await getValidSession(request, env);
   const extraHeaders = setCookie ? { 'Set-Cookie': setCookie } : {};
   if (!session) {
     return jsonResponse({ ok: false, error: 'Oturum süresi doldu, tekrar Kick ile giriş yap.' }, 401, extraHeaders);

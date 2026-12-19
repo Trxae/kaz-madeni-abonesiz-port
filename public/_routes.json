@@ -1,1 +1,1 @@
-{"version":1,"include":["/api/*"],"exclude":[]}
+{"version":1,"include":["/*"],"exclude":["/assets/*","/beta-assets/*","/v19-assets/*","/beta21/*","/kaz-kick.zip","/kaz-canli.zip","/favicon.ico"]}

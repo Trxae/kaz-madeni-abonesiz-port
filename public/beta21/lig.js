@@ -18,6 +18,7 @@
 
   K.sekme('lig', {
     async ciz(el) {
+      puan.ilkOzet();
       const o = O(), d=puan.oku();
       const g = {...await K.genelYenile(),sezon:d.sezon,puan1:puan.liste(d,1),puan2:puan.liste(d,2)};
       const benimNo = o.takimlar?.[0]?.no ?? [...TK.values()].find(x=>K.norm(x.ad)===K.norm(raporOku()?.ad))?.no;
@@ -40,6 +41,7 @@
           ${t.map((x, i) => `<tr class="${x.no === benimNo || (!benimNo && x.sahip && K.norm(x.sahip)===K.norm(K.aktifBenimNick())) ? 'ben' : ''}"><td class="sira mono">${i + 1}</td><td><span class="tk"><img src="${arma(x.no)}" alt="">${esc(x.ad)}${x.yildiz ? ' ' + '⭐'.repeat(x.yildiz) : ''}</span></td><td class="soluk">${x.sahip ? '@' + esc(x.sahip) : '—'}</td><td class="s">${x.o}</td><td class="s">${x.g}</td><td class="s">${x.m}</td><td class="s">${x.av > 0 ? '+' : ''}${x.av}</td><td class="s"><b>${x.p}</b></td></tr>`).join('')}
           </tbody></table></div></div>`;
         $('#puanAktar',ic).onclick=puan.pencere;
+        puan.kontrol();
         $$('[data-l]', ic).forEach(b => b.onclick = () => { ligNo = +b.dataset.l; K.ciz(); });
       } else if (lalt === 'takimim') takimim(ic);
       else if (lalt === 'takimlar') {

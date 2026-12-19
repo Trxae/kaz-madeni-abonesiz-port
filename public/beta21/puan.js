@@ -31,22 +31,60 @@ window.KazPuan = (K,TK) => {
     try {localStorage.setItem(key(),JSON.stringify(d));} catch {}
     if(K.aktif?.ad==='lig' && K.$('#puanKaynak')) K.ciz();
   }
+  const say=d=>d.satir.filter(x=>x.lig===1).reduce((a,x)=>a+x.o,0)/2;
+  function ozetOku(metin,zaman,d) {
+    const s=metin.replace(/\*\*/g,'').replace(/\s+/g,' ').trim();
+    const bas=s.match(/^🏆\s*(\d+)\.\s*sezon\s*\((\d+)\/(\d+)\s*maç[^)]*\)\s*:\s*(.*)$/iu);
+    if(!bas || !Number.isFinite(zaman) || zaman<=Math.max(d.son,d.ozet?.zaman||0) || +bas[1]!==d.sezon ||
+       +bas[2]<Math.max(say(d),d.ozet?.adet||0) || +bas[2]>+bas[3] || +bas[3]!==76) return;
+    const bol=bas[4].split(/🥈\s*2\.\s*Lig\s*:\s*/iu);
+    if(bol.length!==2) return;
+    const satir=[];
+    for(const [i,parca] of bol.entries()){
+      const rows=[...parca.matchAll(/(?:^|·\s*)(\d+)\.\s*(.+?)(?:\s*\(@([\w-]+)\))?\s+(\d+)p\b/giu)];
+      if(rows.length!==5) return;
+      for(const [j,m] of rows.entries()){
+        const x=d.satir.find(t=>t.lig===i+1 && K.norm(t.ad)===K.norm(m[2]));
+        if(!x || +m[1]!==j+1 || +m[4]>24 || satir.some(y=>y.no===x.no)) return;
+        satir.push({no:x.no,sahip:m[3],p:+m[4],sira:j+1});
+      }
+    }
+    return {zaman,adet:+bas[2],satir};
+  }
+  function uygula(d,ozet){
+    d.ozet=ozet;
+    for(const y of ozet.satir) {
+      const x=d.satir.find(t=>t.no===y.no);
+      x.sahip=y.sahip;
+      x.p=y.p;
+    }
+  }
   function liste(d,no) {
-    return d.satir.filter(x=>x.lig===no).sort((a,b)=>b.p-a.p || b.av-a.av);
+    const sira=x=>d.ozet?.satir.find(y=>y.no===x.no)?.sira || 99;
+    const sabit=d.ozet && d.ozet.zaman>=d.son;
+    return d.satir.filter(x=>x.lig===no).sort((a,b)=>
+      (sabit ? sira(a)-sira(b) : 0) || b.p-a.p || b.av-a.av);
   }
   const tarihYaz=t=>new Date(t).toLocaleString('tr-TR',{dateStyle:'short',timeStyle:'short',timeZone:'Europe/Istanbul'});
   function bilgi(d) {
     return `<div id="puanKaynak" style="margin:0 0 14px">
       <p class="ack"><a href="${kaynak}" target="_blank" rel="noopener noreferrer">THROW Madeni</a> · ${tarihYaz(d.tarih)} TSİ · ${d.maclar.length?'Son işlenen maç '+tarihYaz(d.son):'Henüz yeni maç alınmadı'}</p>
+      ${d.ozet?`<p class="ack">🏆 Bot özeti · ${tarihYaz(d.ozet.zaman)} · ${d.ozet.adet}/76 maç. İlk 5 ve 2. Lig puanları doğrulandı. Diğer satırlar ve maç istatistikleri daha eski olabilir.</p>`:''}
       <p class="ack">Bu kanalda görülen maçlar tabloya eklenir. Kaçırılan maçlar ve aynı puan ile averajdaki sıralama farklılık yaratabilir. ${d.uyari?'Bir sonuç eşleşmedi. Tabloyu kontrol et.':''}</p>
       <div class="sohbet-hizli"><button class="btn kucuk" id="puanAktar">Katalogdan güncelle</button>
       <button class="btn kucuk" data-komut="!puandurumu" title="Güncel sıralamayı Kick sohbetinde göster">Sohbette !puandurumu</button>
       <button class="btn kucuk" data-komut="!sıradakimaç">Sıradaki maç</button></div></div>`;
   }
   function isle(o){
-    if(o.tip!=='ligDuyuru' || o.kanal!==K.sohbetAyar.kanal || !o.metin.startsWith('🏁')) return;
+    if(o.tip!=='ligDuyuru' || o.kanal!==K.sohbetAyar.kanal || !/^(🏁|🏆)/u.test(o.metin)) return;
     const d=oku(), zaman=o.tarih?Date.parse(o.tarih):Date.now();
     if(!Number.isFinite(zaman) || zaman<=d.tarih || zaman>Date.now()+5000) return;
+    if(o.metin.startsWith('🏆')) {
+      const rapor=ozetOku(o.metin,zaman,d);
+      if(rapor) { uygula(d,rapor); yaz(d); }
+      return;
+    }
+    if(zaman<=(d.ozet?.zaman||0)) return;
     const sorun=()=>{ if(!d.uyari) {d.uyari=true; yaz(d);} };
     const m=o.metin.replace(/\*\*/g,'').replace(/\s+/g,' ').match(/^🏁\s*(.+?) (\d+)\s*[-–—:]\s*(\d+) (.+?) · Kazanan:\s*(.+?)(?:!| ·|$)/iu);
     if(!m) return sorun();
@@ -65,7 +103,7 @@ window.KazPuan = (K,TK) => {
   }
   // Tam katalog metnini yerelde ayrıştır. Eksik iki tabloyu asla kaydetme.
   function aktar(metin){
-    const s=metin.replace(/\s+/g,' ').replace(/[⬆⬇️]/gu,'').replace(/\s+/g,' ');
+    const s=metin.replace(/\s+/g,' ').replace(/[⬆⬇️⭐]/gu,'').replace(/\s+/g,' ');
     const bas=s.match(/Güncel değerler:\s*(\d{2})\.(\d{2})\.(\d{4}) (\d{2}:\d{2}) · Sezon (\d+)/iu);
     if(!bas) return 'Güncelleme tarihi bulunamadı. Lig sayfasının tamamını kopyala.';
     const ts=Date.parse(`${bas[3]}-${bas[2]}-${bas[1]}T${bas[4]}:00+03:00`), sezon=+bas[5], eski=oku();
@@ -78,7 +116,7 @@ window.KazPuan = (K,TK) => {
       if(Number.isSafeInteger(deger)) kartlar.set(+m[1],{deger,guc:+m[3]});
     }
     const satir=[];
-    for(const kisim of s.split(/#?\s*Takım\s+O\s+G\s+M\s+AV\s+P\b/iu).slice(1)){
+    for(const kisim of s.split(/#?\s*Tak[ıiIİ]m\s+O\s+G\s+M\s+AV\s+P\b/iu).slice(1)){
       const lig=satir.length?2:1;
       for(const m of kisim.matchAll(/(?:^| )(\d{1,2})\s+(.{1,60}?)\s+(?:👑\s*@?([\w-]+)\s+)?(\d+)\s+(\d+)\s+(\d+)\s+([+−-]?\d+)\s+(\d+)(?= |$)/gu)){
         const no=adlar.get(K.norm(m[2])),o=+m[4],g=+m[5],y=+m[6],av=Number(m[7].replace('−','-')),p=+m[8];
@@ -89,7 +127,9 @@ window.KazPuan = (K,TK) => {
     }
     if(satir.length!==24 || new Set(satir.map(x=>x.no)).size!==24 ||
        [1,2].some(l=>satir.filter(x=>x.lig===l).reduce((a,x)=>a+x.av,0)!==0)) return 'İki lig tablosu tam okunamadı. Önceki kayıt korundu.';
-    yaz({satir,sezon,tarih:ts,son:ts,maclar:[]});
+    const d={satir,sezon,tarih:ts,son:ts,maclar:[]};
+    if(eski.ozet?.zaman>ts && sezon===eski.sezon && eski.ozet.adet>=say(d)) uygula(d,eski.ozet);
+    yaz(d);
     return '';
   }
   function pencere(){
@@ -103,6 +143,32 @@ window.KazPuan = (K,TK) => {
       else K.perdeKapat();
     };
   }
+  function ilkOzet(){
+    const d=oku(), zaman=Date.parse('2026-12-19T04:27:00+03:00');
+    if(d.sezon!==1 || Math.max(d.son,d.ozet?.zaman||0)>=zaman || say(d)>70) return;
+    const satir=[[16,18,'Swortyz1'],[19,18,'Trxae'],[10,17],[9,16],[18,15],
+      [24,20,'melaraaa'],[21,16],[22,9],[20,8],[23,7]]
+      .map(([no,p,sahip],i)=>({no,p,sahip,sira:i%5+1}));
+    uygula(d,{zaman,adet:70,satir});
+    yaz(d);
+  }
+  // Yalnızca puan tablosu açıkken ortak kayda bak. Artifact kullanıcı başına açılmaz.
+  let sonKontrol=0;
+  async function kontrol(){
+    if(!K.$('#puanKaynak') || document.hidden || Date.now()-sonKontrol<1800000) return;
+    const k=key();
+    sonKontrol=Date.now();
+    try {
+      const r=await fetch('/api/lig',{cache:'no-store'});
+      if(!r.ok) return;
+      const {snapshot}=await r.json();
+      if(k===key() && snapshot?.tarih>oku().tarih && typeof snapshot.metin==='string') aktar(snapshot.metin);
+    } catch {}
+  }
+  if(typeof document!=='undefined') {
+    setInterval(kontrol,60000);
+    document.addEventListener('visibilitychange',kontrol);
+  }
   K.olayDinle(isle);
-  return {oku,liste,bilgi,pencere,aktar,tarihYaz};
+  return {oku,liste,bilgi,pencere,aktar,tarihYaz,kontrol,ilkOzet};
 };

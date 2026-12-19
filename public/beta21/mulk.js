@@ -86,7 +86,7 @@
       const ic = $('#bIc');
       if (balt === 'devlet') {
         ic.innerHTML = `<div class="izgara i2"><div class="panel"><div class="kasa-dairesi"><div class="cark-kapi" id="kapi"><i></i><i style="rotate:60deg"></i><i style="rotate:120deg"></i></div>
-            <div><span class="soluk">Bankadaki paran</span><div class="para" style="font-size:28px">${para(o.banka)}</div><div class="cubuk yesil" style="margin:6px 0;width:220px"><b style="width:${Math.min(100, o.banka / B.enCok * 100)}%"></b></div>
+            <div><span class="soluk">Bankadaki paran</span><div id="bankaTutar" class="para" style="font-size:28px">${o.bankaBiliniyor?para(o.banka):'—'}</div><button class="btn kucuk" data-komut="!bakiye">Bakiyeyi güncelle</button><div class="cubuk yesil" style="margin:6px 0;width:220px"><b style="width:${Math.min(100, o.banka / B.enCok * 100)}%"></b></div>
             <small class="soluk">en çok ${kisa(B.enCok)} · saatlik faiz ${yuzde(B.saatlikFaiz)} · birikmiş faiz <b class="yesil-y">${para(o.faizBirikim || 0)}</b></small></div></div>
           <p class="ack" style="margin-top:14px">Faiz yatırdıktan ${B.enAzDakika} dakika sonra her saat nakde geçer. Saat dolmadan çekersen birikmiş faiz yanar.</p></div>
           <div class="panel"><h3>💸 İşlem</h3>${K.miktarAlan('bankaM', { varsayilan: 'hepsi' })}

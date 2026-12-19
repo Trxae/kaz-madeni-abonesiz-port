@@ -1,3 +1,7 @@
 name = "kazmadenibedava"
 compatibility_date = "2025-01-01"
 pages_build_output_dir = "public"
+
+[[kv_namespaces]]
+binding = "KAZ_LIG"
+id = "557b0cd94884478bad52342f3dc369a3"

@@ -1,0 +1,25 @@
+const assert=require('node:assert/strict');
+const {K,getEl,store}=require('./chat-fixture')({},true);
+(async()=>{
+  store.kazCanliDurum=JSON.stringify({nakit:58000000,banka:58000000});
+  await K.basla();
+  const bot=s=>K.botCevabiIsle({sender:'throwmadeni',content:s});
+  assert(!K.O().bankaBiliniyor);
+  bot('💰 @Trxae Nakit ₺29.029.481 · 🏦 Banka ₺0 · Eşyalar ₺4.000');
+  assert.equal(K.O().nakit,29029481);
+  assert.equal(K.O().banka,0);
+  assert.equal(getEl('#hBanka').textContent,'₺0');
+  bot('@Trxae Banka · Nakit ₺1.000.000');
+  assert.equal(K.O().banka,0);
+  bot('@Trxae Banka: ₺5.500 Nakit: ₺999.000');
+  assert.equal(K.O().banka,5500);
+  assert.equal(K.O().nakit,999000);
+  bot('@Trxae Banka komutu · Nakit ₺3.000');
+  assert.equal(K.O().banka,5500);
+  bot('@Trxae Bankada paran yok · Nakit ₺45.000');
+  assert.equal(K.O().banka,0);
+  bot('@Baska Banka ₺15.000 · Nakit ₺80.000 · @Trxae');
+  assert.equal(K.O().banka,0);
+  assert.equal(K.O().nakit,45000);
+  console.log('Banka OK');
+})().catch(e=>{console.error(e);process.exit(1)});

@@ -1106,8 +1106,9 @@ window.K = (() => {
       ws.onerror = () => {
         if (tcDurum.ws === ws) tcDurumYaz('● Bağlantı hatası', 'hata');
       };
-      ws.onclose = () => {
+      ws.onclose = ev => {
         if (tcDurum.ws !== ws || tcDurum.kapandi) return;
+        if (ev?.code===4003) { location.reload(); return; }
         tcDurum.ws = null;
         tcDurumYaz('● Kopma oldu, tekrar bağlanıyor…', 'hata');
         tcDurum.yenidenZaman = setTimeout(() => tcBaglan(true), 3500);

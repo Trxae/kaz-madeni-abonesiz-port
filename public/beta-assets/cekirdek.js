@@ -117,8 +117,25 @@ window.K = (() => {
     }
   }
   const canliDurum = canliDurumYukle();
+  let paraAnahtar;
+  function bakiyeYukle() {
+    if(window.KazSurum?.aktif!=='beta') return;
+    const hesap=sunucuDurum.user?.id || aktifBenimNick();
+    paraAnahtar=hesap?'kaz.para.2.'+hesap:null;
+    let eski;
+    try { if(paraAnahtar) eski=JSON.parse(localStorage.getItem(paraAnahtar)); } catch {}
+    canliDurum.nakit=Number.isFinite(eski?.nakit)?eski.nakit:null;
+    canliDurum.banka=Number.isFinite(eski?.banka)?eski.banka:null;
+  }
   function canliKaydet() {
-    try { localStorage.setItem(CANLI_ANAHTAR, JSON.stringify(canliDurum)); } catch {}
+    try {
+      if(window.KazSurum?.aktif==='beta') {
+        const {nakit,banka,...kalanDurum}=canliDurum;
+        if(paraAnahtar) localStorage.setItem(paraAnahtar,JSON.stringify({nakit,banka}));
+        const once=JSON.parse(localStorage.getItem(CANLI_ANAHTAR)||'{}');
+        localStorage.setItem(CANLI_ANAHTAR,JSON.stringify({...once,...kalanDurum}));
+      } else localStorage.setItem(CANLI_ANAHTAR,JSON.stringify(canliDurum));
+    } catch {}
   }
   function olayYay(olay) {
     olayDinleyiciler.forEach(fn => { try { fn(olay); } catch {} });
@@ -130,7 +147,9 @@ window.K = (() => {
   function varsayilanCooldown(tip) {
     if (tip === 'kaz') {
       const sn = (KAZMA[canliDurum.kazma] || KAZMA.pasli).bekleme || 20;
-      return enerjiBitis() > Date.now() ? Math.ceil(sn / 2) : sn;
+      const sap=sapBitis()>Date.now(), enerji=enerjiBitis()>Date.now();
+      const taban=Math.max(1,sn-(sap?sapUrun.beklemeEksi:0));
+      return enerji?Math.max(Math.ceil(taban/2),sap?kazSiniri():0):taban;
     }
     if (tip === 'uret') return (V.CIFTLIK?.uret?.beklemeDk || 3) * 60;
     if (tip === 'calis') return (V.MESLEK?.mesaiBekleme || 10) * 60;
@@ -512,6 +531,60 @@ window.K = (() => {
     }
     return true;
   }
+  const sapUrun=V.BAKKAL.urunler.find(x=>x.id==='sap');
+  const betaMi=()=>window.KazSurum?.aktif==='beta';
+  function sapBitis() {
+    if(!betaMi()) return 0;
+    try { return Number(localStorage.getItem('kaz.sap.'+aktifBenimNick()))||0; } catch { return 0; }
+  }
+  function kazSiniri() {
+    try {
+      const sn=Number(localStorage.getItem('kaz.sinir.'+aktifBenimNick()));
+      if([5,6,7].includes(sn)) return sn;
+    } catch {}
+    return 5;
+  }
+  function kazSureYenile(eski) {
+    const yeni=varsayilanCooldown('kaz');
+    if(yeni!==eski && kalan('kaz')>0) {
+      const gecen=Math.max(0,eski-kalan('kaz'));
+      beklemeAyarla('kaz',Math.max(0,yeni-gecen),yeni);
+    }
+    if(aktif?.ad==='maden') aktif.saniye?.();
+    if(aktif?.ad==='market') ciz();
+    hizliBarGuncelle();
+  }
+  function gucYanit(s,id) {
+    const sap=/mese sap|🪵/.test(s) && betaMi();
+    const enerji=/enerji icece[gk]|🥤/.test(s);
+    if(!sap && !enerji) return;
+    if(/yetersiz|alamadi|yetmiyor|basarisiz|gerekli|satin alam|kullana[rm]adi/.test(s)) return;
+    const eski=varsayilanCooldown('kaz'),simdi=Date.now();
+    for(const tur of ['sap','enerji']) {
+      if(tur==='sap'?!sap:!enerji) continue;
+      const satir=s.split(/[·\n|]/).find(x=>(tur==='sap'?/mese sap|🪵/:/enerji icece[gk]|🥤/).test(x)) || s;
+      const bitti=/suresi (?:doldu|bitti)|sona erdi|etkisi bitti|aktif degil/.test(satir);
+      const alindi=/\b(?:aldin?|ictin?|alindi|kullandin|uzatildi|etkinlestirildi|yariya indi)\b/.test(sap&&enerji?satir:s) && !s.includes('zaten');
+      const aktif=/\b(?:aktif|kaldi|kalan|devam ediyor)\b/.test(satir);
+      if(!alindi && !aktif && !bitti) continue;
+      const key='kaz.'+tur+'.'+aktifBenimNick();
+      const once=tur==='sap'?sapBitis():enerjiBitis();
+      const dk=Number(satir.match(/(\d+)\s*(?:dk|dakika)/)?.[1]||0);
+      const sn=Number(satir.match(/(\d+)\s*(?:sn|saniye)/)?.[1]||0);
+      let bitis=0;
+      if(!bitti) {
+        if(aktif && (dk || sn) && (!alindi || /kaldi|kalan/.test(satir))) bitis=simdi+(dk*60+sn)*1000;
+        else if(alindi) bitis=(tur==='sap'?Math.max(once,simdi):simdi)+(tur==='sap'?sapUrun.sureDk:30)*60000;
+        else continue;
+      }
+      try {
+        if(id && localStorage.getItem(key+'.son')===id) continue;
+        localStorage.setItem(key,String(bitis));
+        if(id) localStorage.setItem(key+'.son',id);
+      } catch {}
+    }
+    kazSureYenile(eski);
+  }
   function enerjiBitis() {
     try { return Number(localStorage.getItem('kaz.enerji.'+aktifBenimNick())) || 0; } catch { return 0; }
   }
@@ -532,7 +605,7 @@ window.K = (() => {
   function botCevabiIsle(msg) {
     if (normNick(msg.sender) === BOT_ADI && takip?.bot(msg)) return;
     if (normNick(msg.sender) === BOT_ADI && zenginYanit(msg)) return;
-    if (normNick(msg.sender) === BOT_ADI && /^(⚽|📣|🏁)/u.test(msg.content || '')) {
+    if (normNick(msg.sender) === BOT_ADI && (/^(⚽|📣|🏁)/u.test(msg.content || '') || (window.KazPuan && /^🏆/.test(msg.content || '')))) {
       olayYay({ tip: 'ligDuyuru', kanal: msg.kanal || sohbetAyar.kanal, metin: msg.content, tarih: msg.createdAt });
     }
     const ben = aktifBenimNick();
@@ -542,15 +615,7 @@ window.K = (() => {
     const mentions = mentionlariBul(metin);
     if (!mentions.includes(ben)) return;
 
-    const bildirim = normTr(metin);
-    if (mentions[0] === ben && /enerji icece[gk]|🥤/.test(bildirim) &&
-        /\b(aldi[n]?|icti[n]?|aktif|alindi|kullandin|yariya indi)\b/.test(bildirim) &&
-        !/yetersiz|zaten|alamadi|yetmiyor|bitti|sona erdi/.test(bildirim)) {
-      const yeni = enerjiBitis() <= Date.now();
-      try { localStorage.setItem('kaz.enerji.'+ben,String(Date.now()+1800000)); } catch {}
-      if(yeni && kalan('kaz')) beklemeAyarla('kaz',Math.ceil(kalan('kaz')/2),varsayilanCooldown('kaz'));
-      if(aktif?.ad==='maden') aktif.saniye?.();
-    }
+    if(mentions[0]===ben) gucYanit(normTr(metin),msg.id);
     // Üretim bildiriminde ilk etiket çalışan, parantez içindeki işletme sahibidir.
     if (mentions[0] === ben && !['evet','hayir'].includes(rolOku())) {
       const t = normTr(metin);
@@ -568,15 +633,18 @@ window.K = (() => {
     });
 
     // 1) Bakiye güncellemesi (nakit / banka)
-    const nakitEsles = metin.match(/nakit[^₺\n]{0,16}(₺\s*[\d.,]+\s*[KMBkmb]?)/i);
-    const bankaEsles = metin.match(/banka[^₺\n]{0,16}(₺\s*[\d.,]+\s*[KMBkmb]?)/i);
+    // Bakiye için yalnızca etiketin hemen yanındaki tutarı kabul et.
+    const bilgi=normTr(metin.replace(/\*\*/g,''));
+    const nakitEsles=bilgi.match(/\bnakit(?:in|im|te| para)?\s*[:=→]?\s*(₺\s*\d[\d.,]*(?:\s*[kmb]\b)?)/);
+    const bankaEsles=bilgi.match(/\bbanka(?:da(?:ki paran)?|n| bakiyesi)?\s*[:=→]?\s*(₺\s*\d[\d.,]*(?:\s*[kmb]\b)?)/);
+    const bosBanka=/\bbanka(?:da(?:ki paran)?|n| bakiyesi)?\s*[:=→]?\s*(?:bos|(?:paran? )?yok|0(?:\s*₺)?)(?=\s|$|[·↩!])/.test(bilgi);
     let bakiyeDegisti = false;
     if (nakitEsles && mentions[0]===ben) {
       const v = paraCoz(nakitEsles[1]);
       if (v != null) { canliDurum.nakit = v; bakiyeDegisti = true; }
     }
-    if (bankaEsles && mentions[0]===ben) {
-      const v = paraCoz(bankaEsles[1]);
+    if ((bankaEsles || bosBanka) && mentions[0]===ben) {
+      const v = bankaEsles ? paraCoz(bankaEsles[1]) : 0;
       if (v != null) { canliDurum.banka = v; bakiyeDegisti = true; }
     }
     if (bakiyeDegisti) {
@@ -585,6 +653,7 @@ window.K = (() => {
       if (gizli) gizli.bakiye = true;
       else {
         bakiyeBarGuncelle();
+        if(aktif?.ad==='banka' && $('#bankaTutar')) $('#bankaTutar').textContent=canliDurum.banka==null?'—':para(canliDurum.banka);
         $('.para-hap.nakit')?.classList.add('zip');
         setTimeout(() => $('.para-hap.nakit')?.classList.remove('zip'), 550);
       }
@@ -1543,8 +1612,9 @@ window.K = (() => {
       ws.onerror = () => {
         if (tcDurum.ws === ws) tcDurumYaz('● Bağlantı hatası', 'hata');
       };
-      ws.onclose = () => {
+      ws.onclose = ev => {
         if (tcDurum.ws !== ws || tcDurum.kapandi) return;
+        if (ev?.code===4003) { location.reload(); return; }
         tcDurum.ws = null;
         tcDurumYaz('● Kopma oldu, tekrar bağlanıyor…', 'hata');
         tcDurum.yenidenZaman = setTimeout(() => tcBaglan(true), 3500);
@@ -2117,6 +2187,9 @@ window.K = (() => {
       </div>
       <div class="sohbet-alan"><label class="sohbet-onay"><input type="checkbox" id="ayarCanliHiz" ${sohbetAyar.canliHiz !== false ? 'checked' : ''}> Yayın geride kalınca hızlandır</label>
         <small>Brave / Chrome için <a href="/kaz-canli.zip" download>Canlıya Yaklaş eklentisi</a> gerekir. ZIP’i açıp Uzantılar → Geliştirici modu → Paketlenmemiş öğe yükle ile klasörü seç. Yayını yeniden aç. Hız düğmesi görünürse bağlantı hazır.</small></div>
+      ${betaMi()?`<div class="sohbet-alan"><label for="ayarKazSiniri">Meşe Sap + enerji · en kısa kazma süresi</label>
+        <select id="ayarKazSiniri">${[5,6,7].map(n=>`<option value="${n}" ${kazSiniri()===n?'selected':''}>${n} saniye${n===5?' (varsayılan)':' (+'+(n-5)+' sn gecikme payı)'}</option>`).join('')}</select>
+        <small>İki etki de açıkken uygulanır. Daha yavaş kazmalarda normal süre korunur.</small></div>`:''}
       <div class="sohbet-alan"><label for="ayarBarYer">Hızlı komutların konumu</label>
         <select id="ayarBarYer"><option value="ust">Üst bar / yüzen</option><option value="alt" ${sohbetAyar.sohbetBar ? 'selected' : ''}>Sohbet altında</option></select>
         <small>Son 5 saniyede tıklarsan süre bitince gönderilir.</small></div>
@@ -2177,6 +2250,12 @@ window.K = (() => {
       if ($('#ayarCdBildirim', ic)) sohbetAyar.cdBildirimAcik = $('#ayarCdBildirim', ic).checked;
       sohbetAyar.canliHiz = $('#ayarCanliHiz', ic).checked;
       hizAyariniIlet();
+      const sinir=Number($('#ayarKazSiniri',ic)?.value);
+      if(betaMi() && [5,6,7].includes(sinir)) {
+        const eski=varsayilanCooldown('kaz');
+        try { localStorage.setItem('kaz.sinir.'+aktifBenimNick(),String(sinir)); } catch {}
+        kazSureYenile(eski);
+      }
       sohbetAyar.oyunHareket = $('#ayarHareket', ic).value;
       sohbetAyar.spoilerKoru = $('#ayarSpoiler', ic).checked;
       sohbetAyar.sohbetBar = $('#ayarBarYer', ic).value === 'alt';
@@ -2201,12 +2280,13 @@ window.K = (() => {
   const O = () => ({
     nakit: canliDurum.nakit ?? 0,
     banka: canliDurum.banka ?? 0,
+    bankaBiliniyor: canliDurum.banka!=null,
     envanter: canta().veri.adet,
     envanterOzet: canta().veri.ozet,
     koleksiyon: canta().veri.album,
     kazma: canliDurum.kazma || 'pasli',
     etki: {enerjiBitis:enerjiBitis()},
-    bakkal: {},
+    bakkal: {sapBitis:sapBitis()},
     kidem: {},
     meslek: 'isci',
     diplomalar: ['isci'],
@@ -2321,6 +2401,7 @@ window.K = (() => {
   }
 
   function oyunAc() {
+    bakiyeYukle();
     const ad = sunucuDurum.loggedIn && sunucuDurum.user?.name ? sunucuDurum.user.name : sohbetAyar.kanal;
     D.ben = { ad, canli: [sohbetAyar.kanal], oyuncu: O() };
     D.guncel = Date.now();

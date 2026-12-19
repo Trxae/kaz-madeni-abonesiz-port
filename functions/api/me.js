@@ -1,10 +1,10 @@
 import { getValidSession, isOAuthConfigured, jsonResponse } from '../_lib/kick.js';
 
-export async function onRequestGet({ request, env }) {
+export async function onRequestGet({ request, env, data }) {
   if (!isOAuthConfigured(env)) {
     return jsonResponse({ loggedIn: false, oauthEnabled: false });
   }
-  const { session, setCookie } = await getValidSession(request, env);
+  const { session, setCookie } = data?.durum?.auth ?? await getValidSession(request, env);
   const headers = setCookie ? { 'Set-Cookie': setCookie } : {};
   if (!session) {
     return jsonResponse({ loggedIn: false, oauthEnabled: true }, 200, headers);

@@ -1,9 +1,10 @@
+import { yayin, sahip } from '../_lib/yayin.js';
 import { cleanChannel } from '../_lib/kick.js';
 import { getRealtimeCredentials } from './realtime.js';
 
 // Same-origin WebSocket relay to Kick Centrifugo.
 // Kick rejects browser WebSocket connections whose Origin is not https://kick.com.
-export async function onRequestGet({ request }) {
+export async function onRequestGet({ request, env, data }) {
   const upgrade = request.headers.get('Upgrade') || '';
   if (upgrade.toLowerCase() !== 'websocket') {
     return new Response('Expected WebSocket Upgrade', { status: 426 });
@@ -11,7 +12,7 @@ export async function onRequestGet({ request }) {
 
   const reqUrl = new URL(request.url);
   const origin = request.headers.get('Origin');
-  if (origin && origin !== reqUrl.origin) {
+  if (origin !== reqUrl.origin) {
     return new Response('Forbidden origin', { status: 403 });
   }
 
@@ -26,10 +27,18 @@ export async function onRequestGet({ request }) {
 
   let upstream = null;
   let closed = false;
+  let timer;
+  const kontrol=async()=>{
+    if(closed) return;
+    const durum=await yayin(env).catch(()=>null);
+    if(!durum?.live && !sahip(data?.durum?.auth?.session)) return safeClose(4003,'Yayın yok');
+    if(!closed) timer=setTimeout(kontrol,90000);
+  };
 
   const safeClose = (code = 1000, reason = '') => {
     if (closed) return;
     closed = true;
+    clearTimeout(timer);
     try { upstream?.close(code, reason); } catch {}
     try { server.close(code, reason); } catch {}
   };
@@ -39,6 +48,7 @@ export async function onRequestGet({ request }) {
     try { server.send(JSON.stringify(obj)); } catch {}
   };
 
+  timer=setTimeout(kontrol,90000);
   server.addEventListener('close', () => safeClose(1000, 'client closed'));
   server.addEventListener('error', () => safeClose(1011, 'client error'));
 

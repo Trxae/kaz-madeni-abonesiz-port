@@ -1,0 +1,20 @@
+name = "kaz-lig-sync"
+main = "index.js"
+compatibility_date = "2026-08-04"
+compatibility_flags = ["nodejs_compat"]
+workers_dev = false
+preview_urls = false
+browser = { binding = "BROWSER" }
+
+[triggers]
+crons = ["5,35 * * * *"]
+
+[[kv_namespaces]]
+binding = "KAZ_LIG"
+id = "557b0cd94884478bad52342f3dc369a3"
+
+[observability]
+enabled = true
+
+[observability.traces]
+enabled = true
