@@ -1,10 +1,10 @@
 <!DOCTYPE html>
 <html lang="tr"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
 
-<script src="./assets/surum.js?v=22"></script>
+<script src="./assets/surum.js?v=27"></script>
 <script>
-  const surumHazir = (window.KazSurum.aktif === 'beta') === false;
-  if (!surumHazir) location.replace((window.KazSurum.aktif === 'beta' ? '/beta' : '/') + location.search + location.hash);
+  const surumHazir = window.KazSurum.yol === '/';
+  if (!surumHazir) location.replace(window.KazSurum.yol + location.search + location.hash);
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Kaz Madeni · Kick Sohbet Modu</title>
@@ -169,9 +169,9 @@
 <div id="perde" class="perde" hidden=""><div id="perdeIc" class="perde-ic"></div></div>
 
 <script src="./assets/veri.js"></script>
-<script src="./assets/cekirdek.js?v=19"></script>
+<script src="./assets/cekirdek.js?v=27"></script>
 <script src="./assets/sahneler.js?v=8"></script>
-<script src="./assets/maden.js?v=13"></script>
+<script src="./assets/maden.js?v=27"></script>
 <script src="./assets/envanter.js"></script>
 <script src="./assets/market.js"></script>
 <script src="./assets/kumarhane.js?v=19"></script>

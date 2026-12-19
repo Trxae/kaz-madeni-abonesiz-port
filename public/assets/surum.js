@@ -1,12 +1,14 @@
 (() => {
   const anahtar = 'kaz.surum.1';
   const secimler = new Map([
+    ['v20', ['v20 · Güncel', 'Yanıt zincirleri, etiketleme ve çiftlik payı.']],
+    ['v19', ['v19 · Önceki Beta', 'Envanter, animasyonlu çiftlik, zenginler ve sohbet geçmişi.']],
     ['v18', ['v18 · Kararlı', 'Maç şeridi, tahmin sayacı ve sonuç animasyonları.']],
     ['v17', ['v17 · Animasyonlar', 'Şans oyunlarında bot yanıtına bağlı animasyonlar ve klasik lig ekranı.']],
     ['v16', ['v16 · Klasik', 'Komut kuyruğu ve çıkış onayı. Maç şeridi ve yeni sonuç animasyonları kapalı.']],
-    ['beta', ['Beta · Deneysel', 'Akıllı komut kuyruğu, sohbet altında hızlı bar, spoiler koruması ve yayın araçları.']],
+    ['beta', ['Beta · Deneysel', 'Şu an v20 ile aynı. Yeni denemeler önce burada yayınlanır.']],
   ]);
-  let aktif = 'v18';
+  let aktif = 'v20';
   try {
     const kayit = localStorage.getItem(anahtar);
     if (secimler.has(kayit)) aktif = kayit;
@@ -51,5 +53,6 @@
   }
 
   window.KazSurum = Object.freeze({ aktif, alan, bagla,
-    mac: aktif === 'v18' || aktif === 'beta', animasyon: aktif !== 'v16' });
+    yol: ['beta','v20'].includes(aktif) ? '/beta' : aktif === 'v19' ? '/v19' : '/',
+    mac: !['v16','v17'].includes(aktif), animasyon: aktif !== 'v16' });
 })();

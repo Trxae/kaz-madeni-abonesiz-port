@@ -8,7 +8,7 @@
   K.olayDinle?.(olay => {
     if (olay?.tip === 'kazma') {
       const et = $('#madenKazmaEtiket'), kz = KAZMA[O().kazma] || KAZMA.pasli;
-      if (et) et.textContent = `${kz.emoji} ${kz.ad} · şans ×${kz.sans} · ${kz.bekleme} sn`;
+      if (et) et.textContent = `${kz.emoji} ${kz.ad} · şans ×${kz.sans} · ${K.varsayilanCooldown("kaz")} sn`;
       if (K.aktif?.ad === 'maden') K.aktif.saniye?.();
       return;
     }
@@ -41,7 +41,7 @@
       const o = O(), kz = KAZMA[o.kazma] || KAZMA.pasli;
       const katmanlar = V.NADIRLIK.reduce((a, n) => (a.includes(n.derinlik) ? a : [...a, n.derinlik]), []);
       el.innerHTML = K.bas('⛏️', 'Maden', `Kazmanı vur, yüzeyden çekirdeğe ${ESYA.size - V.KASA_ESYALAR.length} eşyadan biri çıksın. Klavyede <b>boşluk</b> tuşu da kazar.`,
-        `<span class="etiket altin" id="madenKazmaEtiket">${kz.emoji} ${esc(kz.ad)} · şans ×${kz.sans} · ${kz.bekleme} sn</span>`) + `
+        `<span class="etiket altin" id="madenKazmaEtiket">${kz.emoji} ${esc(kz.ad)} · şans ×${kz.sans} · ${K.varsayilanCooldown("kaz")} sn</span>`) + `
       <div class="maden-sahne" id="madenSahne">
         ${katmanlar.map((k, i) => { const h = 54 / katmanlar.length, renk = ['#4a3424', '#3b2a1d', '#2e2117', '#241912', '#1b130e', '#140d0b', '#0e0807'][i] || '#0a0606';
           return `<div class="katman" style="top:${46 + i * h}%;height:${h + .2}%;background:${renk}"><span class="katman-ad">${esc(k)}</span></div>`; }).join('')}
@@ -83,7 +83,9 @@
     },
     saniye() {
       const btn = $('#kazBtn'); if (!btn) return;
-      const k = kalan('kaz'), top = K.D.ben?.oyuncu?.bekleme?.kazToplam || (KAZMA[O().kazma] || KAZMA.pasli).bekleme;
+      const et = $('#madenKazmaEtiket'), kz = KAZMA[O().kazma] || KAZMA.pasli;
+      if (et) et.textContent = `${kz.emoji} ${kz.ad} · şans ×${kz.sans} · ${K.varsayilanCooldown('kaz')} sn`;
+      const k = kalan('kaz'), top = O().bekleme.kazToplam || K.varsayilanCooldown("kaz");
       btn.classList.toggle('bekliyor', k > 0 && !kaziyor);
       $('#kazYazi').textContent = kaziyor ? '...' : k > 0 ? sure(k) : 'KAZ';
       $('#kazHalka').style.strokeDashoffset = (433.5 * Math.min(1, k / top)).toFixed(1);

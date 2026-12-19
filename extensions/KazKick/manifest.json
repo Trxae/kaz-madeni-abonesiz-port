@@ -1,11 +1,11 @@
 {
   "manifest_version": 3,
   "name": "Kaz Madeni · Kick Köprüsü",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Kick sayfasında simgeye tıklayarak mini oynatıcıyı ve koleksiyon aktarımını aç.",
   "permissions": ["activeTab","scripting"],
   "host_permissions": ["https://kazmadenibedava.pages.dev/*"],
   "background": {"service_worker":"worker.js"},
   "action": {"default_title":"Kick’te mini oynatıcı ve koleksiyon aktarımı"},
-  "content_scripts": [{"matches":["https://kazmadenibedava.pages.dev/beta*"],"js":["beta.js"]}]
+  "content_scripts": [{"matches":["https://kazmadenibedava.pages.dev/beta*","https://kazmadenibedava.pages.dev/v19*"],"js":["beta.js"]}]
 }

@@ -8,6 +8,9 @@ import {
 } from '../_lib/kick.js';
 
 export async function onRequestPost({ request, env }) {
+  if (request.headers.get('Origin') !== new URL(request.url).origin) {
+    return new Response('Geçersiz istek kaynağı.', {status:403});
+  }
   try {
     const cookies = parseCookies(request);
     const sess = await openCookie(env, cookies[SESSION_COOKIE]);

@@ -285,7 +285,7 @@ export async function resolveBroadcasterId(channelSlug, accessToken, env) {
   return numId;
 }
 
-export async function sendKickChatMessage({ accessToken, broadcasterUserId, content }) {
+export async function sendKickChatMessage({ accessToken, broadcasterUserId, content, replyId }) {
   const res = await fetch(`${KICK_API_BASE}/chat`, {
     method: 'POST',
     headers: {
@@ -296,6 +296,7 @@ export async function sendKickChatMessage({ accessToken, broadcasterUserId, cont
     body: JSON.stringify({
       broadcaster_user_id: Number(broadcasterUserId),
       type: 'user',
+      ...(replyId ? {reply_to_message_id:replyId} : {}),
       content,
     }),
   });

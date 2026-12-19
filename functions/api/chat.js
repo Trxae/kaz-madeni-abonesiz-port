@@ -8,17 +8,11 @@ import {
 } from '../_lib/kick.js';
 
 export async function onRequestPost({ request, env }) {
+  if (request.headers.get('Origin') !== new URL(request.url).origin) {
+    return new Response('Geçersiz istek kaynağı.', {status:403});
+  }
   if (!isOAuthConfigured(env)) {
     return jsonResponse({ ok: false, error: 'Sunucuda Kick OAuth ayarları yapılmamış.' }, 503);
-  }
-
-  // Basic same-origin CSRF guard
-  const origin = request.headers.get('Origin');
-  if (origin) {
-    const reqOrigin = new URL(request.url).origin;
-    if (origin !== reqOrigin) {
-      return jsonResponse({ ok: false, error: 'Geçersiz istek kaynağı.' }, 403);
-    }
   }
 
   const { session, setCookie } = await getValidSession(request, env);
@@ -30,6 +24,10 @@ export async function onRequestPost({ request, env }) {
   const body = await request.json().catch(() => null);
   const channel = cleanChannel(body?.channel);
   const content = String(body?.content || '').trim();
+  const replyId = body?.reply_to_message_id;
+  if (replyId != null && (typeof replyId !== 'string' || !/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(replyId))) {
+    return jsonResponse({ok:false,error:'Yanıt mesajı geçersiz.'},400,extraHeaders);
+  }
   const explicitId = body?.broadcaster_user_id;
 
   if (!channel) return jsonResponse({ ok: false, error: 'Kanal adı geçersiz.' }, 400, extraHeaders);
@@ -45,6 +43,7 @@ export async function onRequestPost({ request, env }) {
     const sent = await sendKickChatMessage({
       accessToken: session.at,
       broadcasterUserId,
+      replyId,
       content,
     });
 

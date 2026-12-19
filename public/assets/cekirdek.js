@@ -2,7 +2,7 @@
 // - Sunucuda KICK_CLIENT_ID / KICK_CLIENT_SECRET tanımlıysa: herkes tek tıkla "Kick ile giriş yap"
 //   diyebilir. Token'lar tarayıcıya verilmez, HttpOnly AES-GCM şifreli çerezde tutulur ve
 //   komutlar POST /api/chat üzerinden kullanıcının kendi Kick hesabından sohbete gönderilir.
-// - OAuth kapalıysa veya giriş yapılmadıysa: manuel token ya da otomatik pano + popout sohbet çalışır.
+// - OAuth kapalıysa veya giriş yapılmadıysa: otomatik pano + popout sohbet çalışır.
 window.K = (() => {
   const V = window.KAZI_VERI;
   const $ = (s, el = document) => el.querySelector(s);
@@ -31,9 +31,12 @@ window.K = (() => {
   function ayarYukle() {
     try {
       const ham = JSON.parse(localStorage.getItem(SOHBET_ANAHTAR) || '{}');
+      if (ham && Object.hasOwn(ham, 'token')) {
+        delete ham.token;
+        localStorage.setItem(SOHBET_ANAHTAR, JSON.stringify(ham));
+      }
       return {
         kanal: (ham.kanal || 'pressthrow').trim().toLowerCase(),
-        token: (ham.token || '').trim(),
         broadcasterId: String(ham.broadcasterId || '').trim(),
         otoAc: false,
         yayinAcik: ham.yayinAcik !== false,
@@ -60,7 +63,7 @@ window.K = (() => {
       };
     } catch {
       return {
-        kanal: 'pressthrow', token: '', broadcasterId: '', otoAc: false, yayinAcik: true, chatKaynak: 'popout',
+        kanal: 'pressthrow', broadcasterId: '', otoAc: false, yayinAcik: true, chatKaynak: 'popout',
         chatTur: 'native', benimNick: '', gizleDigerBot: true, gizleDigerKomut: true,
         izinliKomutlar: 'konus, throw, eleman', ignoreListe: '',
         panelGen: 376, yayinYuk: 212, yayinYuzen: false, yayinKapla: false, yuzenX: 24, yuzenY: 76, yuzenW: 440,
@@ -477,7 +480,7 @@ window.K = (() => {
 
   function onayla(baslik, metin, km, evet = 'Evet, chate gönder') {
     perde(`<div class="panel"><h3>${esc(baslik)}</h3><p class="ack">${esc(metin)}</p><p class="sohbet-not">Bu işlem Kick sohbetine <b>${esc(km)}</b> olarak gönderilecek.</p><div style="display:flex;gap:8px;justify-content:center;margin-top:12px"><button class="btn" data-kapat>Vazgeç</button><button class="btn kirmizi" id="onayEvet">${esc(evet)}</button></div></div>`);
-    $('#onayEvet').onclick = async () => { perdeKapat(); await komut(km); };
+    $('#onayEvet').onclick = async () => { perdeKapat(); await komut(km, { onayli: true }); };
   }
 
   // ---------- pano ve Kick popout sohbet ----------
@@ -1436,62 +1439,6 @@ window.K = (() => {
     return { ok: false, status: r.status, mesaj: veri.error || `HTTP ${r.status}` };
   }
 
-  // ---------- Manuel Token ile doğrudan Kick Public API (opsiyonel yedek) ----------
-  async function broadcasterIdBul(kanal, token) {
-    const k = kanalTemiz(kanal);
-    if (sohbetAyar.broadcasterId && /^\d+$/.test(sohbetAyar.broadcasterId) && sohbetAyar.kanal === k) {
-      return Number(sohbetAyar.broadcasterId);
-    }
-    if (sohbetAyar.broadcasterCache?.[k] && /^\d+$/.test(String(sohbetAyar.broadcasterCache[k]))) {
-      return Number(sohbetAyar.broadcasterCache[k]);
-    }
-    const r = await fetch(`https://api.kick.com/public/v1/channels?slug=${encodeURIComponent(k)}`, {
-      method: 'GET',
-      headers: { Authorization: 'Bearer ' + token, Accept: 'application/json' },
-    });
-    if (!r.ok) {
-      throw new Error(`Kanal ID alınamadı (HTTP ${r.status}). Ayarlardan broadcaster_user_id değerini elle gir.`);
-    }
-    const veri = await r.json().catch(() => ({}));
-    const id = veri?.data?.[0]?.broadcaster_user_id;
-    if (!id) throw new Error(`@${k} kanalı için broadcaster_user_id bulunamadı.`);
-    sohbetAyar.broadcasterCache[k] = Number(id);
-    ayarKaydet();
-    return Number(id);
-  }
-
-  async function kickApiMesajGonder(metin) {
-    const kanal = kanalTemiz(sohbetAyar.kanal);
-    const token = sohbetAyar.token.trim();
-    if (!token) return { ok: false, neden: 'token-yok' };
-    const broadcasterUserId = await broadcasterIdBul(kanal, token);
-    const r = await fetch('https://api.kick.com/public/v1/chat', {
-      method: 'POST',
-      headers: {
-        Authorization: 'Bearer ' + token,
-        'Content-Type': 'application/json',
-        Accept: 'application/json',
-      },
-      body: JSON.stringify({
-        broadcaster_user_id: broadcasterUserId,
-        type: 'user',
-        content: metin,
-      }),
-    });
-    if (r.ok) {
-      const veri = await r.json().catch(() => ({}));
-      return { ok: true, kanal, veri };
-    }
-    let hataMesaj = `HTTP ${r.status}`;
-    try {
-      const j = await r.json();
-      if (j?.message) hataMesaj += ` · ${j.message}`;
-    } catch {}
-    if (r.status === 401 || r.status === 403) hataMesaj = `Token geçersiz veya chat:write izni yok (${hataMesaj})`;
-    else if (r.status === 429) hataMesaj = `Çok hızlı mesaj gönderildi (${hataMesaj})`;
-    return { ok: false, neden: 'api-hata', mesaj: hataMesaj };
-  }
-
   // ---------- komut gönderme (3 sn slow mod FIFO kuyruğu) ----------
   const gonderimKuyrugu = [];
   let kuyrukCalisiyor = false;
@@ -1541,32 +1488,6 @@ window.K = (() => {
         const uyari = `⚠️ Bağlantı hatası: ${err?.message || 'ulaşılamadı'}${kopyalandi ? ' — panoya kopyalandı' : ''}`;
         telsiz(uyari, 'uyari');
         if (!sessiz) tost(uyari, 'kotu', 4500);
-        return { cevap: [uyari], olaylar: [], basarili: false, sohbet: true, api: false, kopyalandi };
-      }
-    }
-
-    // 2) Yedek: Kullanıcı elle token girdiyse
-    if (sohbetAyar.token.trim()) {
-      try {
-        sonGonderimler.set(kanal, { zaman: Date.now(), metin });
-        const sonuc = await kickApiMesajGonder(metin);
-        if (sonuc.ok) {
-          iyimserCooldownBaslat(komutTipiBul(metin));
-          const mesaj = `✅ @${kanal} sohbetine gönderildi: ${metin}`;
-          telsiz(mesaj, 'iyi');
-          if (!sessiz && !tostYok) tost(mesaj, 'iyi');
-          return { cevap: [mesaj], olaylar: [], basarili: true, sohbet: true, api: true };
-        }
-        const kopyalandi = await kopyala(metin);
-        const uyari = `⚠️ API gönderemedi (${sonuc.mesaj || sonuc.neden})${kopyalandi ? ' — panoya kopyalandı' : ''}`;
-        telsiz(uyari, 'uyari');
-        if (!sessiz) tost(uyari, 'kotu', 4500);
-        return { cevap: [uyari], olaylar: [], basarili: false, sohbet: true, api: false, kopyalandi };
-      } catch (err) {
-        const kopyalandi = await kopyala(metin);
-        const uyari = `⚠️ Kick API hatası: ${err?.message || 'Ağ/CORS hatası'}${kopyalandi ? ' — komut panoya kopyalandı' : ''}`;
-        telsiz(uyari, 'uyari');
-        if (!sessiz) tost(uyari, 'kotu', 4800);
         return { cevap: [uyari], olaylar: [], basarili: false, sohbet: true, api: false, kopyalandi };
       }
     }
@@ -1626,8 +1547,12 @@ window.K = (() => {
   function komut(metin, secenekler = {}) {
     metin = String(metin || '').trim();
     if (!metin || cikiliyor) return Promise.resolve(null);
+    if (/^!istifa(?:\s|$)/.test(normTr(metin)) && !secenekler.onayli) {
+      onayla('İstifa etmek istiyor musun?', 'Çiftlikteki işinden ayrılacaksın.', metin, 'İstifa et');
+      return Promise.resolve(null);
+    }
     const kanal = kanalTemiz(sohbetAyar.kanal);
-    const apiModu = sunucuDurum.loggedIn || !!sohbetAyar.token.trim();
+    const apiModu = sunucuDurum.loggedIn;
 
     // Pano modunda slow mod beklemesi gerekmez, anında kopyala
     if (!apiModu) return tekKomutGonder(metin, kanal, secenekler);
@@ -1677,7 +1602,7 @@ window.K = (() => {
 
   function ustBilgiGuncelle() {
     const kanal = kanalTemiz(sohbetAyar.kanal);
-    const kickAktif = sunucuDurum.loggedIn || !!sohbetAyar.token.trim();
+    const kickAktif = sunucuDurum.loggedIn;
     const kullanici = sunucuDurum.loggedIn && sunucuDurum.user?.name ? '@' + sunucuDurum.user.name : '#' + kanal;
     const y = $('#yayin');
     if (y) {
@@ -1763,17 +1688,12 @@ window.K = (() => {
       location.href = `/api/oauth/login?kanal=${encodeURIComponent(k)}`;
     });
     $('#ayarOturumKapat', ic)?.addEventListener('click', () => { perdeKapat(); cikisOnayla(); });
-    $('#ayarTokenSil', ic)?.addEventListener('click', () => {
-      if ($('#ayarToken', ic)) $('#ayarToken', ic).value = '';
-      if ($('#ayarBroadcasterId', ic)) $('#ayarBroadcasterId', ic).value = '';
-    });
     const surumKaydet = window.KazSurum?.bagla(ic, bekleyenKomut);
     $('#ayarKaydet', ic).onclick = () => {
       const islem = surumKaydet?.();
       if (islem === 'dur') return;
       sohbetAyar.kanal = kanalTemiz(sel.value === '__ozel__' ? ozel.value : sel.value);
       if ($('#ayarChatTur', ic)) sohbetAyar.chatTur = $('#ayarChatTur', ic).value === 'iframe' ? 'iframe' : 'native';
-      if ($('#ayarToken', ic)) sohbetAyar.token = $('#ayarToken', ic).value.trim();
       if ($('#ayarBroadcasterId', ic)) sohbetAyar.broadcasterId = $('#ayarBroadcasterId', ic).value.trim();
       if ($('#ayarYayinAcik', ic)) sohbetAyar.yayinAcik = $('#ayarYayinAcik', ic).checked;
       if ($('#ayarCdBildirim', ic)) sohbetAyar.cdBildirimAcik = $('#ayarCdBildirim', ic).checked;
@@ -1925,8 +1845,6 @@ window.K = (() => {
     ustBilgiGuncelle();
     if (sunucuDurum.loggedIn) {
       telsiz(`👋 Hoş geldin @${ad}! Düğmelere basınca komutlar doğrudan #${kanalTemiz(sohbetAyar.kanal)} sohbetine gönderilir.`, 'iyi');
-    } else if (sohbetAyar.token) {
-      telsiz(`🔑 Manuel Kick API Token aktif (#${kanalTemiz(sohbetAyar.kanal)}).`, 'iyi');
     } else {
       telsiz(`📋 Pano modu açık (#${kanalTemiz(sohbetAyar.kanal)}). Komutlar kopyalanır; canlı sohbet sağda filtrelenerek akar.`, '');
     }

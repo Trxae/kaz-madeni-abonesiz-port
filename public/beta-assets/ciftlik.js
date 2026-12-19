@@ -24,13 +24,23 @@
   const EKIN = (CF.tarla?.urunler || []).map(([no, id, ad, emoji, tohum, gelir, dk]) => ({ no, id, ad, emoji, tohum, gelir, dk }));
 
   function calisanCiz(el) {
+    const d = K.takip.oku();
     const u = K.sonUretim();
+    const patron = d.patron || u?.sahip;
+    const isl = ISL.find(x=>x.id===d.isletme) || ISL[0];
     const ad = u?.ad || K.aktifBenimNick() || 'Çalışan';
-    const baslik = u?.sahip ? '@' + esc(u.sahip) + ' çiftliği' : 'Çalıştığım çiftlik';
+    const baslik = patron ? '@' + esc(patron) + ' çiftliği' : 'Çalıştığım çiftlik';
     el.innerHTML = K.bas('🐄', baslik, 'Çiftlik çalışanı · @' + esc(ad),
       '<button class="btn kucuk" data-komut="!çiftlik">Çiftlik durumu</button>') + `
       <div class="ciftlik-sahne yeni"><div class="sahne-kaydir"><div class="sahne-ic" id="ciftlikCizim"></div></div></div>
-      <p class="ack" style="margin:8px 0 14px">Hayvan sayıları ve çiftlik düzeni temsilidir.</p>
+      <p class="ack" style="margin:8px 0 14px">${d.hayvan ? esc(isl.ad)+' · '+Object.values(d.hayvan).map(h=>esc(h.emoji+' '+h.adet+'/'+h.max+' ('+h.irklar+')')).join(' · ') : 'Patronun çiftlik raporu gelene kadar hayvanlar temsilidir.'}</p>
+      <div class="panel">
+        <h3>Depoda payın ≈${para(d.pay)}</h3>
+        <p>${Object.entries(d.depo).map(([k,u])=>esc(k+' '+u.adet+(u.max?'/'+u.max:''))).join(' · ') || 'Depoyu görmek için çiftlik durumunu yenile.'}</p>
+        ${d.odenen!=null ? '<p>Son ödenen pay '+para(d.odenen)+'</p>' : ''}
+        ${d.ekip.length ? '<p>Çalışanlar · '+d.ekip.map(x=>'@'+esc(x)).join(', ')+'</p>' : ''}
+        ${d.sonKomut ? '<small>Son komut · @'+esc(d.sonKomut.ad)+' '+esc(d.sonKomut.metin)+'</small>' : ''}
+      </div><p></p>
       <div class="izgara i2">
         <div class="panel"><h3>⚙️ Üretim · <span id="uretSure"></span></h3>
         <button type="button" class="btn yesil genis" id="uretBtn">!üret</button></div>
@@ -38,10 +48,10 @@
         <p>${u ? esc(u.urun) : 'Bot üretimini doğruladığında ürünler burada görünecek.'}</p>
         ${u ? '<small>'+new Date(u.zaman).toLocaleString('tr-TR')+'</small>' : ''}</div>
       </div>`;
-    el.insertAdjacentHTML('beforeend', elemanPaneli({elemanOf:u?.sahip}));
-    const sahne = { isletme: ISL[0].id, inek:{yerli:2}, tavuk:{koy:5}, koyun:{kivircik:2},
+    el.insertAdjacentHTML('beforeend', elemanPaneli({elemanOf:patron}));
+    const sahne = { isletme: isl.id, inek:d.hayvan?.inek?.gruplar || {yerli:2}, tavuk:d.hayvan?.tavuk?.gruplar || {koy:5}, koyun:d.hayvan?.koyun?.gruplar || {kivircik:2},
       makineler:{tereyagi:true,kulucka:true}, tarlalar:[] };
-    K.sahne.ciftlik($('#ciftlikCizim'),sahne,ISL[0],[{ad, kazanc:0}]);
+    K.sahne.ciftlik($('#ciftlikCizim'),sahne,isl,[ad,...d.ekip.filter(x=>K.norm(x)!==K.norm(ad))].map(ad=>({ad,kazanc:0})));
     $('#uretBtn').onclick = () => K.hizliGonder('!üret');
   }
 

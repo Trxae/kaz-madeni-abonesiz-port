@@ -50,6 +50,7 @@ const sandbox = {
     if (url === '/api/me') return { ok: true, status: 200, json: async () => ({ loggedIn: true, oauthEnabled: true, user: { id: 1, name: 'Trxae' } }) };
     if (url === '/api/chat') {
       const b = JSON.parse(opts.body);
+      state.lastBody=b;
       sent.push(b.content);
       sentTimes.push(Date.now());
       return { ok: true, status: 200, json: async () => ({ ok: true, channel: b.channel, content: b.content }) };
@@ -69,6 +70,7 @@ sandbox.window.document = sandbox.document;
 vm.createContext(sandbox);
 vm.runInContext(fs.readFileSync('public/assets/veri.js', 'utf8'), sandbox);
 sandbox.KAZI_VERI = sandbox.window.KAZI_VERI;
+vm.runInContext(fs.readFileSync('public/beta-assets/ciftlik-takip.js', 'utf8'), sandbox);
 vm.runInContext(fs.readFileSync('public/beta-assets/cekirdek.js', 'utf8'), sandbox);
 const K = sandbox.window.K;
 store['kaz.surum.1'] = 'beta';

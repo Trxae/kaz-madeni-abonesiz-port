@@ -88,7 +88,18 @@ export async function onRequestGet({ request }) {
             const badges = Array.isArray(m.sender?.identity?.badges)
               ? m.sender.identity.badges.map(b => b?.type).filter(Boolean).slice(0, 3)
               : [];
+            let meta = m.metadata || {};
+            if (typeof meta === 'string') {
+              try { meta = JSON.parse(meta) || {}; } catch { meta = {}; }
+            }
+            const parent = meta.original_message || m.reply_to || m.replies_to || {};
+            const parentId = parent.id || parent.message_id || meta.original_message_id || m.reply_to_message_id;
             safeSend({
+              reply: parentId ? {
+                id: String(parentId).slice(0, 64),
+                sender: String(meta.original_sender?.username || parent.sender?.username || parent.username || '').slice(0, 60),
+                content: String(parent.content || parent.message || '').slice(0, 500),
+              } : null,
               type: 'msg',
               id: m.id,
               sender: m.sender?.username || m.sender?.slug || '?',
