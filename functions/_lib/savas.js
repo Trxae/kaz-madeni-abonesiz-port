@@ -41,18 +41,23 @@ export const sonKayitlar=m=>String(m?.sender?.username||m?.sender?.slug).toLower
 export const sonSQL=`INSERT INTO dunya_son(kanal,id,ts,veri) VALUES(?,?,?,?)
  ON CONFLICT(kanal,id) DO UPDATE SET ts=excluded.ts,veri=excluded.veri
  WHERE excluded.ts>dunya_son.ts`;
-export async function kaydet(db,k,m){
- if(!db||!kanalOk(k))return;
-
- const id=k+':'+m.id;
- if(goruldu.has(id))return;
+export function hazirla(db,k,m){
+ if(!db||!kanalOk(k)||!m?.id)return [];
  const son=sonKayitlar(m);
  const rows=son.length?[]:olaylar(m);
- if(!rows.length&&!son.length)return;
+ if(!rows.length&&!son.length)return [];
+ const ts=Date.parse(m.created_at)||Date.now();
+ if(ts>Date.now()+30000)return [];
+ if(son.length)return son.map(r=>db.prepare(sonSQL).bind(k,r.id,ts,JSON.stringify(r)));
+ const sql='INSERT OR IGNORE INTO dunya_olay(kanal,mid,il,tur,ad,ts,bitis,kaynak,ganimet) VALUES(?,?,?,?,?,?,?,?,?)';
+ return rows.map(r=>db.prepare(sql).bind(k,String(m.id),r.il,r.tur,r.ad??null,ts,r.sn==null?null:ts+r.sn*1000,r.kaynak??null,r.ganimet??null));
+}
+export async function kaydet(db,k,m){
+ const id=k+':'+m.id;
+ if(goruldu.has(id))return;
+ const stmts=hazirla(db,k,m);
+ if(!stmts.length)return;
  goruldu.set(id,true);
  if(goruldu.size>512)goruldu.delete(goruldu.keys().next().value);
- const ts=Date.parse(m.created_at)||Date.now();
- if(ts>Date.now()+30000)return;
- const sql='INSERT OR IGNORE INTO dunya_olay(kanal,mid,il,tur,ad,ts,bitis,kaynak,ganimet) VALUES(?,?,?,?,?,?,?,?,?)';
- try{await db.batch(son.length?son.map(r=>db.prepare(sonSQL).bind(k,r.id,ts,JSON.stringify(r))):rows.map(r=>db.prepare(sql).bind(k,String(m.id),r.il,r.tur,r.ad??null,ts,r.sn==null?null:ts+r.sn*1000,r.kaynak??null,r.ganimet??null)));}catch(e){goruldu.delete(id);throw e}
+ try{await db.batch(stmts)}catch(e){goruldu.delete(id);throw e}
 }

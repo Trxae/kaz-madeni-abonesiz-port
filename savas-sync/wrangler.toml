@@ -1,0 +1,16 @@
+name = "kaz-savas-sync"
+main = "index.mjs"
+compatibility_date = "2026-08-04"
+workers_dev = false
+preview_urls = false
+
+[triggers]
+crons = ["*/3 * * * *"]
+
+[[d1_databases]]
+binding = "KAZ_SAVAS"
+database_name = "kaz-savas"
+database_id = "4be5cbad-694b-4b54-a492-f325f97edd04"
+
+[observability]
+enabled = true
