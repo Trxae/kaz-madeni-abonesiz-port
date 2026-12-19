@@ -1,4 +1,4 @@
-// Beta 5 · Yalnızca gözlenen oyun olayları ve yerel plan önizlemeleri
+// Beta 9 · Yalnızca gözlenen oyun olayları ve yerel plan önizlemeleri
 window.KazCephe5=({key,iller,ilNo,benim,komsu,kuvvet,gelir:saatlik})=>{
  const {$,esc,para}=K,cache=new Map();
  const gun=86400000;
@@ -23,7 +23,7 @@ window.KazCephe5=({key,iller,ilNo,benim,komsu,kuvvet,gelir:saatlik})=>{
    d.dost=[...adlar.matchAll(/@([\w-]+)/g)].map(x=>x[1]);
    d.ts=ts;kaydet(d);
  }
- function olay({s,i,ts,sonuc,basla,odul,kalkan}){
+ function olay({s,i,ts,sonuc,basla,odul,kalkan,destek,bitis}){
    const d=durum();
    const kaynak=s.match(/(?:kaynak|çıkış ülkesi)\s*[:→-]\s*([\p{L}-]+(?: [\p{L}-]+){0,3})/iu)?.[1]||
      s.match(/([\p{L}-]+(?: [\p{L}-]+){0,3})\s*(?:→|->)\s*\p{L}+/u)?.[1]||
@@ -31,10 +31,11 @@ window.KazCephe5=({key,iller,ilNo,benim,komsu,kuvvet,gelir:saatlik})=>{
    const no=kaynak&&ilNo(kaynak);
    const kazanan=s.match(/kazanan\s*[:·]\s*@([\w-]+)/iu)?.[1]||
     s.match(/@([\w-]+)\s+[\p{L} -]+(?:['’]y?[ıiuü])?\s+fethetti/iu)?.[1];
-   const tur=sonuc?'son':basla?'savas':kalkan?'koruma':'odul';
+   const tur=sonuc?'son':destek?'destek':basla?'savas':kalkan?'koruma':'odul';
    const tutar=Number(odul?.[1]?.replaceAll('.',''));
-   if(d.rows.some(r=>r.i===i&&r.tur===tur&&Math.abs(r.ts-ts)<5000))return;
-   d.rows.push({i,ts,tur,no:no>0&&no!==i?no:0,ad:kazanan||'',tutar:Number.isSafeInteger(tutar)?tutar:0});
+   const mod=/denizden|deniz harekâtı/iu.test(s)?'deniz':/havadan|hava harekâtı/iu.test(s)?'hava':/karadan/iu.test(s)?'kara':'';
+   if(d.rows.some(r=>r.i===i&&r.tur===tur&&r.no===(no||0)&&r.ts===ts))return;
+   d.rows.push({i,ts,tur,bitis,mod,no:no>0&&no!==i?no:0,ad:kazanan||'',tutar:Number.isSafeInteger(tutar)?tutar:0});
    d.rows=d.rows.filter(x=>x.ts>Date.now()-gun).sort((a,b)=>b.ts-a.ts).slice(0,160);
    kaydet(d);
  }
@@ -42,8 +43,8 @@ window.KazCephe5=({key,iller,ilNo,benim,komsu,kuvvet,gelir:saatlik})=>{
  function tarihce(ortak){
    const rows=durum().rows.filter(x=>x.ts>Date.now()-gun);
    for(const x of ortak){
-     if(!iller[x.il]||x.ts<Date.now()-gun||rows.some(r=>r.i===x.il&&r.tur===x.tur&&Math.abs(r.ts-x.ts)<5000))continue;
-     rows.push({i:x.il,ts:x.ts,ad:x.ad||'',tur:x.tur,no:x.kaynak||0,tutar:x.ganimet||0});
+     if(!iller[x.il]||x.ts<Date.now()-gun||rows.some(r=>r.i===x.il&&r.tur===x.tur&&(r.no||0)===(x.kaynak||0)&&Math.abs(r.ts-x.ts)<1500))continue;
+     rows.push({i:x.il,ts:x.ts,ad:x.ad||'',tur:x.tur,bitis:x.bitis,no:x.kaynak||0,tutar:x.ganimet||0});
    }
    return rows.sort((a,b)=>b.ts-a.ts);
  }
@@ -54,25 +55,48 @@ window.KazCephe5=({key,iller,ilNo,benim,komsu,kuvvet,gelir:saatlik})=>{
    const b=il.getBBox();
    return [b.x+b.width/2,b.y+b.height/2];
  }
- function rotalar(svg,rows,sav,il,kaynak,onizle,hareket){
+ function acik(rows){
+   const liste=[];
+   for(const r of [...rows].reverse()){
+     for(let j=liste.length-1;j>=0;j--)if(liste[j].bitis<r.ts)liste.splice(j,1);
+     if(r.tur==='son'){
+       // Kaynak bildirilmediyse sıradaki en eski saldırı sonuçlanır.
+       const j=liste.findIndex(x=>x.i===r.i&&x.tur==='savas'&&(!r.no||r.no===x.no));
+       if(j>=0)liste.splice(j,1);
+       if(!liste.some(x=>x.i===r.i&&x.tur==='savas'))
+         for(let n=liste.length-1;n>=0;n--)if(liste[n].i===r.i)liste.splice(n,1);
+     }else if(['savas','destek'].includes(r.tur)){
+       const bitis=r.bitis||r.ts+3600000;
+       if(!Number.isFinite(bitis)||!Number.isInteger(r.no)||r.no<0||r.no>=iller.length)continue;
+       const j=liste.findIndex(x=>r.no&&x.no===r.no&&x.i===r.i&&x.tur===r.tur);
+       if(j>=0)liste.splice(j,1);
+       liste.push({...r,bitis});
+     }
+   }
+   return liste.filter(x=>x.bitis>Date.now());
+ }
+ function rotalar(svg,rows,sav,il,kaynak,onizle,hareket,d,aktif){
    if(!svg)return;
    const yol=[];
-   for(const [id,r] of Object.entries(sav)){
-     if(!(r.son>Date.now()))continue;
-     const x=rows.find(x=>x.tur==='savas'&&x.i===+id);
-     if(x?.no&&Math.abs(r.son-x.ts)<=3600000)yol.push([x.no,+id,false]);
-   }
-   if(onizle&&kaynak&&il!==kaynak)yol.push([kaynak,il,true]);
-   const imza=JSON.stringify(yol);
+   const ids=Object.keys(d).map(Number).filter(i=>iller[i]&&d[i]?.ad);
+   for(const a of ids.filter(i=>benim(d[i].ad)))
+     for(const b of ids.filter(i=>dost(d[i].ad)))yol.push([a,b,false,'ittifak']);
+   for(const x of aktif)if(x.no)yol.push([x.no,x.i,false,x.tur,x.mod]);
+   if(onizle&&kaynak&&il!==kaynak)yol.push([kaynak,il,true,'plan']);
+   const imza=JSON.stringify([yol,hareket]);
    if(svg.dataset.rota!==imza){
      svg.dataset.rota=imza;
      svg.querySelector('.b5Katman')?.remove();
-     const hat=yol.map(([a,b,prova])=>{
+     const hat=yol.map(([a,b,prova,tur,mod])=>{
        const p=merkez(svg,a),q=merkez(svg,b);if(!p||!q)return '';
        const dx=q[0]-p[0],dy=q[1]-p[1];
        const c=[(p[0]+q[0])/2+dy*.16,(p[1]+q[1])/2-dx*.16];
        const aci=Math.atan2(q[1]-c[1],q[0]-c[0])*180/Math.PI;
-       return `<g class="${prova?'b5Prova':'b5Canli'}"><path class="b5Hat" d="M${p} Q${c} ${q}"/><circle cx="${p[0]}" cy="${p[1]}" r="4"/><path transform="translate(${q}) rotate(${aci})" d="M2 0 L-12 -7 L-9 0 L-12 7Z"/></g>`;
+       const iz=`M${p} Q${c} ${q}`;
+       if(tur==='ittifak')return `<path class="svBag9" d="${iz}"/>`;
+       const ikon=tur==='destek'?'🛡️':mod==='deniz'?'🚢':mod==='hava'?'✈️':mod==='kara'?'🪖':'⚔️';
+       const birlik=!prova&&hareket?`<text text-anchor="middle" font-size="12">${ikon}<animateMotion dur="5s" repeatCount="indefinite" path="${iz}"/></text>`:'';
+       return `<g class="${prova?'b5Prova':tur==='destek'?'svDestek9':'b5Canli'}"><path class="b5Hat" d="${iz}"/><circle cx="${p[0]}" cy="${p[1]}" r="4"/><path transform="translate(${q}) rotate(${aci})" d="M2 0 L-12 -7 L-9 0 L-12 7Z"/>${birlik}</g>`;
      }).join('');
      svg.insertAdjacentHTML('beforeend','<g class="b5Katman" aria-hidden="true">'+hat+'</g>');
    }
@@ -83,6 +107,26 @@ window.KazCephe5=({key,iller,ilNo,benim,komsu,kuvvet,gelir:saatlik})=>{
      el.dataset.zafer=r.ts;
      el.classList.remove('b5Zafer');el.classList.add('b5Zafer');
    }
+ }
+ const sira=new WeakMap();
+ function sonucSirasi(son){
+   const kutu=$('#svSon9');if(!kutu)return;
+   let q=sira.get(kutu);
+   if(!q||q.key!==key()){
+     q={key:key(),goren:new Set(),liste:[],aktif:false};sira.set(kutu,q);kutu.textContent='';
+   }
+   for(const r of [...son].reverse()){
+     const id=r.ts+'-'+r.i+'-'+r.no;
+     if(Date.now()-r.ts>15000||q.goren.has(id))continue;
+     q.goren.add(id);q.liste.push(r);
+   }
+   function sonraki(){
+     if(!kutu.isConnected||sira.get(kutu)!==q)return;
+     const x=q.liste.shift();q.aktif=!!x;
+     kutu.textContent=x?iller[x.i]+' · '+(x.ad?'🏆 @'+x.ad:'Savaş sonuçlandı')+(x.tutar?' · '+para(x.tutar):''):'';
+     if(x)setTimeout(sonraki,3800);
+   }
+   if(!q.aktif&&q.liste.length)sonraki();
  }
  function ciz({d,sav,il,kaynak,is,ortak,hareket,km}){
    const rows=tarihce(ortak),b=durum();
@@ -99,7 +143,7 @@ window.KazCephe5=({key,iller,ilNo,benim,komsu,kuvvet,gelir:saatlik})=>{
    degistir('#b5Istat',kartlar);
    const secili=$('#b5Filtre')?.value||'';
    const olaylar=rows.filter(x=>!secili||secili==='il'&&x.i===il||x.tur===secili||secili==='ben'&&benim(x.ad));
-   degistir('#b5Olay',olaylar.map(x=>`<button data-yer="${x.i}"><time>${tarih(x.ts)}</time><b>${x.no?esc(iller[x.no])+' → ':''}${esc(iller[x.i])}</b><span>${esc(({son:'Sonuç',savas:'Saldırı',koruma:'Koruma',odul:'Yağma'})[x.tur])}${x.ad?' · @'+esc(x.ad):''}${x.tutar?' · '+para(x.tutar):''}</span></button>`).join('')||'<p class="ack">Bu filtreye uygun kayıt yok.</p>');
+   degistir('#b5Olay',olaylar.map(x=>`<button data-yer="${x.i}"><time>${tarih(x.ts)}</time><b>${x.no?esc(iller[x.no])+' → ':''}${esc(iller[x.i])}</b><span>${esc(({son:'Sonuç',savas:'Saldırı',koruma:'Koruma',odul:'Yağma',destek:'Destek'})[x.tur])}${x.ad?' · @'+esc(x.ad):''}${x.tutar?' · '+para(x.tutar):''}</span></button>`).join('')||'<p class="ack">Bu filtreye uygun kayıt yok.</p>');
    const allies=komsu[il].filter(i=>dost(d[i]?.ad));
    const preview=is==='saldir'&&!!km&&!!kaynak;
    const r=rows.find(x=>x.i===il&&x.tur==='son');
@@ -107,7 +151,15 @@ window.KazCephe5=({key,iller,ilNo,benim,komsu,kuvvet,gelir:saatlik})=>{
      (r?.ad?'🏆 Son kazanan · @'+esc(r.ad)+'<br>':'')+
      (b.ts?'🤝 Müttefikler · '+(b.dost.map(x=>'@'+esc(x)).join(', ')||'Yok')+' · '+tarih(b.ts):'🤝 İttifak raporu bekleniyor')+
      (allies.length?'<br>Komşu müttefik ülkeleri · '+allies.map(i=>iller[i]).join(', '):''));
-   rotalar($('#svCanvas svg'),rows,sav,il,kaynak,preview,hareket);
+   const aktif=acik(rows);
+   rotalar($('#svCanvas svg'),rows,sav,il,kaynak,preview,hareket,d,aktif);
+   const cephe=aktif.filter(x=>x.i===il);
+   const sal=cephe.filter(x=>x.tur==='savas');
+   const detay=cephe.map(x=>`<button class="btn" data-yer="${x.no||x.i}">${x.tur==='destek'?'🛡️ Destek':'⚔️ Saldırı'} · ${x.no?esc(iller[x.no]):'Kaynak bilinmiyor'} → ${iller[il]} · ${tarih(x.bitis)}</button>`).join('');
+   degistir('#svCephe9',cephe.length?`<div class="svArena9"><strong>${iller[il]} · ${sal.length}/6 saldırı</strong><div class="svSahne9" aria-hidden="true"><span>⚔️</span><i></i><b>✹</b><span>🛡️</span></div><small>Gözlenen hareketler · Tahmini bitiş</small>${detay}</div>`:'');
+   sonucSirasi(son);
+   return Math.min(Infinity,...aktif.map(x=>x.bitis));
+
  }
- return {ciz,olay,ittifak,dost};
+ return {ciz,olay,ittifak,dost,aktif:ortak=>acik(tarihce(ortak))};
 };

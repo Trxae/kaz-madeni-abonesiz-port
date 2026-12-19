@@ -621,7 +621,7 @@ window.K = (() => {
   });
   function botCevabiIsle(msg) {
     if(['beta','alpha'].includes(window.KazSurum?.aktif) && normNick(msg.sender)===BOT_ADI &&
-       /(?:^|[^\p{L}])(?:ordu(?:su|n|m|lar)?|harita(?:sı)?|garnizon|fethedildi|fethetti|fetih|saldır(?:dı|ı(?:ya|sı)?)|savaş(?:ı)?|koruma(?:sı)?|ganimet|ittifak(?:lar(?:ın)?|ı)?|müttefiklerin|yağma|başkent|!askeral|!tankal|!gemial|!saldır|!fethet)(?!\p{L})/iu.test(msg.content||'') &&
+       /(?:^|[^\p{L}])(?:ordu(?:su|n|m|lar)?|harita(?:sı)?|garnizon|fethedildi|fethetti|fetih|saldır(?:dı|ı(?:ya|sı)?)|savaş(?:ı)?|koruma(?:sı)?|ganimet|ittifak(?:lar(?:ın)?|ı)?|müttefiklerin|destek|desteğe|ülke adı|yağma|başkent|!askeral|!tankal|!gemial|!saldır|!fethet)(?!\p{L})/iu.test(msg.content||'') &&
        !/depoyu sattı|deposunu sattı|toplam servet|buldu!|vergi ödüyorsun/iu.test(msg.content||'')) {
       olayYay({tip:'savas23',id:msg.id,kanal:msg.kanal||sohbetAyar.kanal,metin:msg.content,tarih:msg.createdAt});
       if(/yağma|ganimet/iu.test(msg.content))return;
@@ -2602,6 +2602,10 @@ window.K = (() => {
 
   async function basla() {
     window.addEventListener('hashchange', git);
+    // Etkin sekmeye tekrar dokunulunca hashchange tetiklenmez.
+    $$('#menu a[data-s]').forEach(a=>a.addEventListener('click',()=>{
+      if(a.hash===location.hash)document.body.classList.remove('menu-acik');
+    }));
     $('#menuBtn').onclick = () => document.body.classList.toggle('menu-acik');
     $('#cikis').onclick = cikisOnayla;
     $('#sohbetAyarBtn')?.addEventListener('click', sohbetAyarAc);

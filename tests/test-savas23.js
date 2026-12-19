@@ -111,6 +111,28 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('nod
  for(const [i,code] of [[13,'s300al'],[14,'f35al'],[15,'hidrojenal'],[16,'gazapal']]){
    set('Tip',i);assert(el('Bilgi').innerHTML.includes('!'+code+' 1 160'));
  }
+ set('Is','kismi');set('Kaynak',73);set('Tip',4);set('Adet',5);
+ assert.match(el('Bilgi').innerHTML,/!aktar 73 160 tank 5/);
+ set('Adet',0);assert(el('Onay').disabled);
+ set('Is','ad');set('Yeni','Kartal Yuvası');assert.match(el('Bilgi').innerHTML,/!iladı 160 Kartal Yuvası/);
+ set('Yeni','<b>');assert(el('Onay').disabled);
+ set('Is','renk');set('Renk','mavi');assert.match(el('Bilgi').innerHTML,/!renk mavi/);
+ set('Is','birak');assert.match(el('Bilgi').innerHTML,/!ilbırak 160/);
+ set('Il',23);assert(el('Onay').disabled);
+ set('Is','destek');assert.match(el('Bilgi').innerHTML,/!destek 23/);
+ for(const x of ['Türkiye','Fransa','ABD','İtalya','Almanya','Çin'])bot('war'+x,'⚔️ Kaynak: '+x+' · Hedef: Bulgaristan · Savaş başladı · 1 saat');
+ assert.match(el('Cephe9').innerHTML,/6\/6/);
+ set('Kaynak',160);set('Is','saldir');assert(el('Onay').disabled);
+ bot('help9','Kaynak: İspanya · Hedef: Bulgaristan · Destek gönderildi');
+ assert.match(svg.layer,/svDestek9/);
+ bot('result9','Kaynak: Almanya · Hedef: Bulgaristan · Savaş bitti');
+ assert.match(el('Cephe9').innerHTML,/5\/6/);
+ assert(!el('Onay').disabled);
+ assert.equal(calls.length,1);
+ bot('named','🗺️ Harita · Kanada: @Tuna · Ülke adı: Kartal Yuvası · Renk: mavi');
+ set('Il',83);assert.match(el('Meta').innerHTML,/Kartal Yuvası/);
+ bot('changed',"@Yeni Kanada'yı fethetti!");
+ assert.doesNotMatch(el('Meta').innerHTML,/Kartal Yuvası/);
  assert(!fs.readFileSync('public/v22.html','utf8').includes('savas23'));
  console.log('v23 Beta OK');
 })().catch(e=>{console.error(e);process.exitCode=1});
