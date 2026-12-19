@@ -1,22 +1,24 @@
 // v23 Beta · Oyun kataloğu ve yerel savaş günlüğü
 (()=>{
  const {esc,para,$}=K;
- const iller=('— Adana Adıyaman Afyonkarahisar Ağrı Amasya Ankara Antalya Artvin Aydın Balıkesir Bilecik Bingöl Bitlis Bolu Burdur Bursa Çanakkale Çankırı Çorum Denizli Diyarbakır Edirne Elazığ Erzincan Erzurum Eskişehir Gaziantep Giresun Gümüşhane Hakkâri Hatay Isparta Mersin İstanbul İzmir Kars Kastamonu Kayseri Kırklareli Kırşehir Kocaeli Konya Kütahya Malatya Manisa Kahramanmaraş Mardin Muğla Muş Nevşehir Niğde Ordu Rize Sakarya Samsun Siirt Sinop Sivas Tekirdağ Tokat Trabzon Tunceli Şanlıurfa Uşak Van Yozgat Zonguldak Aksaray Bayburt Karaman Kırıkkale Batman Şırnak Bartın Ardahan Iğdır Yalova Karabük Kilis Osmaniye Düzce').split(' ');
- const grid=[22,39,0,0,67,74,37,57,0,0,0,0,0,0,0,0,17,59,34,41,81,78,18,19,55,52,28,61,53,8,75,0,10,16,77,54,14,6,71,5,60,58,29,69,25,36,76,0,35,45,43,11,26,40,66,38,24,62,12,49,4,65,0,0,9,64,3,32,42,68,50,44,23,21,72,13,56,30,0,0,48,20,15,7,70,51,46,2,63,47,73,0,0,0,0,0,0,0,0,0,33,1,80,27,79,0,0,0,0,0,0,0,0,0,0,0,0,31];
- const buyuk=new Set([1,6,7,9,10,16,20,21,25,26,27,31,33,34,35,38,41,42,44,45,46,47,48,52,54,55,59,61,63,65]);
- const kiyi=new Set([1,7,8,9,10,16,17,22,28,31,33,34,35,37,39,41,48,52,53,54,55,57,59,61,67,74,77,81]);
+ const {ad:iller,tip:boy,komsu}=window.KazDunya;
+ const kiyi=new Set(window.KazDunya.kiyi),grid=iller.slice(1).map((_,i)=>i+1);
+ const gelir=i=>[1e6,1e7,4e7][boy[i]],bedel=i=>[1e7,5e7,2e8][boy[i]];
  // Birim, bin TL, güç, üst sınır, doğrulanan komut, özel kural
  const birlik=[
  ['Er',100,1,1000,'askeral'],['Bordo Bereli',1000,12,300],['Atlı',3000,38,150],
  ['İHA',5000,65,100],['Tank',10000,150,50,'tankal'],['SİHA',20000,320,30],
- ['Savaş Gemisi',30000,480,0,'gemial','Yalnızca deniz kıyısında'],
- ['Ağır SİHA',40000,700,15],['F-16',50000,900,10],['Denizaltı',60000,1100,0,null,'Yalnızca deniz kıyısında'],
+ ['Savaş Gemisi',30000,480,20,'gemial','Yalnızca deniz kıyısında'],
+ ['Ağır SİHA',40000,700,15],['F-16',50000,900,10],['Denizaltı',60000,1100,10,null,'Yalnızca deniz kıyısında'],
  ['S-400',75000,1400,5,null,'Savunma · Hava gücünü birim başına %15 azaltır, en fazla %75'],
  ['Süpersonik Bomba',500000,12000,2,'süpersonikal','Tek kullanımlık saldırı'],
- ['Atom Bombası',1000000,30000,1,null,'Tek kullanımlık saldırı']];
+ ['Atom Bombası',1000000,20000,1,null,'Tek kullanımlık saldırı'],
+ ['S-300',35000,600,8,null,'Savunma · Hava gücünü birim başına %7 azaltır'],
+ ['F-35',700000,9000,3],['Hidrojen Bombası',750000,15000,1,null,'Tek kullanımlık saldırı'],
+ ['Gazap Bombası',900000,18000,1,null,'Tek kullanımlık saldırı']];
  const slug=s=>K.norm(s.toLocaleLowerCase('tr-TR').replaceAll('â','a'));
  const plaka=i=>String(i).padStart(2,'0');
- const key=()=> 'kaz.savas23.'+K.sohbetAyar.kanal+'.'+K.aktifBenimNick();
+ const key=()=> 'kaz.dunya23.'+K.sohbetAyar.kanal+'.'+K.aktifBenimNick();
  const hafiza=new Map();
  function oku(){
    if(!hafiza.has(key())){
@@ -44,10 +46,10 @@
  }
  function savas(text,ts){
    const s=text.replace(/\*\*|[\u200b-\u200f\ufe0f]/g,'').trim();
-   const hedef=s.match(/(?:hedef(?: il)?|savaş alanı|koruma|savaş|fetih)\s*[:·→-]\s*(\p{L}+)/iu)
-     ||s.match(/(\p{L}+)(?:['’](?:y?[ıiuü]|y?[ae]|da|de|ta|te))?\s+(?:savaş[ıi]|fethetti|saldırdı|koruması|için savaş)/iu)
+   const hedef=s.replace(/@[\w-]+/g,"").match(/(?:hedef(?: ülke)?|savaş alanı|koruma|savaş|fetih)\s*[:·→-]\s*([\p{L}-]+(?: [\p{L}-]+){0,3})/iu)
+     ||s.replace(/@[\w-]+/g,"").match(/([\p{L}-]+(?: [\p{L}-]+){0,3})(?:['’](?:y?[ıiuü]|y?[ae]|da|de|ta|te))?\s+(?:savaş[ıi]|fethetti|saldırdı|koruması|için savaş)/iu)
      ||s.match(/^[^\p{L}]*([\p{L}]+)\s*[:·-]\s*(?:savaş|koruma|saldırı)/iu);
-   const i=hedef&&ilNo(hedef[1]);
+   const i=(hedef&&ilNo(hedef[1]))||ilNo(s.match(/\p{L}+\s*(?:→|->)\s*([\p{L}-]+(?: [\p{L}-]+){0,3})/u)?.[1]||'');
    if(!i)return;
    const sonuc=/fethetti|savaş(?:ı)? (?:sona erdi|bitti|sonucu|kazandı|kaybetti)|savunma başarılı/iu.test(s);
    const basla=/saldırdı|(?:savaş[ıi]?|saldırı) başladı/iu.test(s);
@@ -56,6 +58,7 @@
    if(!sonuc&&!basla&&!kalkan&&!odul)return;
    const d=cephe(),r=d[i]??={};
    if(ts<r.ts)return;
+   b5?.olay({s,i,ts,sonuc,basla,odul,kalkan});
    const sure=(bolum,varsayilan)=>{
      const m=bolum.match(/(\d+)\s*(saat|dakika|dk|saniye|sn)(?!\p{L})/iu);
      return ts+(m?Number(m[1])*({saat:3600,dakika:60,dk:60,saniye:1,sn:1}[m[2].toLowerCase()]):varsayilan)*1000;
@@ -75,7 +78,7 @@
      if(!kart)return;
      clearTimeout(uyariSure);
      kart.hidden=false;
-     kart.innerHTML=`<strong>⚔️ ${esc(ad)}</strong><button class="btn" id="svAc">İli gör</button><button class="btn" id="svKapat" aria-label="Savaş bildirimini kapat">×</button>`;
+     kart.innerHTML=`<strong>⚔️ ${esc(ad)}</strong><button class="btn" id="svAc">Ülkeyi gör</button><button class="btn" id="svKapat" aria-label="Savaş bildirimini kapat">×</button>`;
      const kim=key();
      $('#svAc').onclick=()=>{
        kart.hidden=true;
@@ -86,7 +89,7 @@
      uyariSure=setTimeout(()=>kart.hidden=true,9000);
    }
  }
- let ilkIl=6,secili,uyariSure;
+ let ilkIl=160,secili,uyariSure;
  let sonEsik=Infinity;
  function saat(){
    if(Date.now()>=sonEsik){
@@ -119,8 +122,8 @@
    }
    return durumlar.get(key());
  }
- // Yalnızca açık il ve alan etiketlerini kabul et. Kısmi listeler diğer illeri silmez.
- function isle(text,ts){
+ // Yalnızca açık ülke ve alan etiketlerini kabul et. Kısmi listeler diğer ülkeleri silmez.
+ function isle(text,ts,toplu=false){
    const d=durum();
    let fark=false;
    function yaz(i,alan,value){
@@ -137,16 +140,16 @@
    }
    const ham=text.replace(/\*\*|[\u200b-\u200f\ufe0f]/g,'').trim();
    for(const satir of ham.split(/[;\n|•]/)){
-     const s=satir.replace(/^[^\p{L}@!]+/u,'').replace(/^!?(?:harita|ordu(?=\s*[:·→-]?\s*\p{L}+\s*[:→–-])|garnizon|fetih)\s*[:·→-]?\s*/iu,'').trim();
-     const f=s.match(/^@([\w-]+)\s+(\p{L}+)(?:['’]y?[ıiuü])?\s+fethetti[.!]?(?:\s*·|$)/iu);
+     const s=satir.replace(/^[^\p{L}@!]+/u,'').replace(/^!?(?:harita|ordu|garnizon|fetih)\s*[:·→-]?\s*/iu,'').trim();
+     const f=s.match(/^@([\w-]+)\s+([\p{L}-]+(?: [\p{L}-]+){0,3})(?:['’]y?[ıiuü])?\s+fethetti[.!]?(?:\s*·|$)/iu);
      if(f){yaz(ilNo(f[2]),'ad',f[1]);continue}
      const bolumler=[];
-     for(const bolum of s.split(/\s*[,·]\s*(?=\p{L}+\s*[:→–-])/u)){
-       if(!bolumler.length||ilNo(bolum.match(/^\p{L}+/u)?.[0]||''))bolumler.push(bolum);
+     for(const bolum of s.split(/\s*[,·]\s*(?=[\p{L} -]+\s*[:→–-])/u)){
+       if(!bolumler.length||ilNo(bolum.split(/\s*[:→–]/)[0].trim()))bolumler.push(bolum);
        else bolumler[bolumler.length-1]+=' · '+bolum;
      }
      for(const parca of bolumler){
-       const m=parca.match(/^(\p{L}+)\s*[:→–-]\s*(.*)$/u);
+       const m=parca.match(/^([\p{L}-]+(?: [\p{L}-]+){0,3})\s*[:→–-]\s*(.*)$/u);
        if(!m)continue;
        const i=ilNo(m[1]);if(!i)continue;
        const a=m[2].match(/^(?:sahi(?:p|bi)\s*:?\s*)?(?:@([\w-]+)|(boş))(?=\s|[,·(]|$)/iu);
@@ -161,21 +164,21 @@
        if(b)yaz(i,'birim',b[1]);
      }
    }
-   if(fark)try{localStorage.setItem(key()+'.iller',JSON.stringify(d))}catch{}
+   if(fark&&!toplu)try{localStorage.setItem(key()+'.iller',JSON.stringify(d))}catch{}
  }
  let yenile,istek;
  function sekil(){
-   const data=window.KazIlSinirlari;
-   return '<svg viewBox="0 0 1007.478 527.323" role="group" aria-label="Türkiye illeri">'+iller.slice(1).map((ad,j)=>{
+   const data=window.KazDunyaSinirlari;
+   return '<svg viewBox="0 0 1080 450" role="group" aria-label="Dünya ülkeleri">'+iller.slice(1).map((ad,j)=>{
      const i=j+1;
      return `<g role="button" aria-label="${ad}" data-il="${i}"><title>${ad}</title>${data[i].map(p=>`<path d="${p}"/>`).join('')}</g>`;
    }).join('')+'</svg>';
  }
  function yukle(){
-   if(window.KazIlSinirlari)return Promise.resolve();
+   if(window.KazDunyaSinirlari)return Promise.resolve();
    if(!istek)istek=new Promise((ok,fail)=>{
      const script=document.createElement('script');
-     script.src='./beta-assets/harita23.js?v=1';
+     script.src='./beta-assets/sinir5.js?v=1';
      script.onload=ok;script.onerror=()=>{istek=null;fail()};
      document.head.appendChild(script);
    });
@@ -185,7 +188,7 @@
    const r=durum()[i]||{};
    const sahip=r.ad===undefined?'Sahip bilinmiyor':r.ad?'@'+r.ad:'Boş';
    const tarih=t=>t?' · '+new Date(t).toLocaleString('tr-TR'):'';
-   return `<b>${iller[i]}</b> · ${buyuk.has(i)?'Büyükşehir':'İl'} · ${kiyi.has(i)?'Kıyı':'İç bölge'}<br>Yayın saati başına ${para(buyuk.has(i)?10000000:1000000)} gelir<hr>
+   return `<b>${iller[i]}</b> · ${['Küçük','Orta','Büyük'][boy[i]]} · ${kiyi.has(i)?'Kıyı':'İç bölge'}<br>Yayın saati başına ${para(gelir(i))} gelir<hr>
    ${esc(sahip)}<small> ${esc(r.kaynak||"")}${tarih(r.adTs)}</small><br>Güç · ${r.guc==null?'Bilinmiyor':Number(r.guc).toLocaleString('tr-TR')}<small>${tarih(r.gucTs)}</small>
    ${r.birim?'<br>Garnizon · '+esc(r.birim)+'<small>'+tarih(r.birimTs)+'</small>':''}`;
  }
@@ -198,16 +201,16 @@
    if(o.tip!=='savas23'||o.kanal!==K.sohbetAyar.kanal)return;
    const text=String(o.metin||'').slice(0,1600),rows=oku(),ts=Date.parse(o.tarih)||Date.now();
    if(rows.some(r=>(o.id&&r.id===o.id)||(r.text===text&&Math.abs(ts-r.ts)<5000)))return;
-   isle(text,ts);savas(text,ts);yenile?.();
+   b5?.ittifak(text,ts);isle(text,ts);savas(text,ts);yenile?.();
    rows.push({text,ts,id:o.id});rows.sort((a,b)=>b.ts-a.ts);rows.splice(30);
    try{localStorage.setItem(key(),JSON.stringify(rows))}catch{}
    raporlar();
  });
  // Yaklaşık kara komşulukları, yerel SVG sınırlarından çıkarıldı.
- const komsu=[null,[31,33,38,46,51,80],[21,27,44,46,63],[15,20,26,32,42,43,64],[13,25,36,49,65,76],[19,55,60,66],[14,18,26,40,42,68,71],[15,32,33,42,48,70],[25,53,75],[20,35,45,48],[16,17,35,43,45],[14,16,26,43,54],[21,23,24,25,49,62],[4,49,56,65,72],[6,11,26,54,67,78,81,18],[3,7,20,32,48],[10,11,41,43,54,77],[10,59],[6,14,19,37,71,78],[5,18,37,55,57,66,71],[3,9,15,45,48,64],[2,12,23,44,47,49,63,72],[39,59],[12,21,44,62],[12,25,28,29,44,58,62,69],[4,8,12,24,36,49,53,69,75],[3,6,11,14,42,43],[2,31,46,63,79,80],[24,29,52,58,61],[24,28,61,69],[65,73],[1,27,80],[3,7,15,42],[1,7,42,51,70],[39,41,59],[9,10,45],[4,25,75,76],[18,19,57,74,78],[1,46,50,51,58,66],[22,59,34],[6,50,66,68,71],[16,34,54,77],[3,6,7,26,32,33,51,68,70],[3,10,11,16,26,45,64],[2,21,23,24,46,58],[9,10,20,35,43,64],[1,2,27,38,44,58,80],[21,56,63,72,73],[7,9,15,20],[4,12,13,21,25,72],[38,40,51,66,68],[1,33,38,42,50,68],[28,55,58,60],[8,25,61,69],[11,14,16,41,81],[5,19,52,57,60],[13,47,65,72,73],[19,37,55],[24,28,38,44,46,52,60,66],[17,22,34,39],[5,52,55,58,66],[28,29,53,69],[12,23,24],[2,21,27,47],[3,20,43,45],[4,13,30,56,73],[5,19,38,40,50,58,60,71],[14,74,78,81],[6,40,42,50,51],[24,25,29,53,61],[7,33,42],[6,18,19,40,66],[13,21,47,49,56],[30,47,56,65],[37,67,78],[8,25,36],[4,36],[16,41],[14,18,37,67,74],[27],[1,27,31,46],[14,54,67]];
  const ayni=(a,b)=>!!a&&!!b&&a.toLowerCase()===b.toLowerCase();
  const benim=a=>ayni(a,K.aktifBenimNick());
- const kodlar=['askeral','bordoal','atlıal','ihaal','tankal','sihaal','gemial','ağırsihaal','f16al','denizaltıal','s400al','süpersonikal','atomal'];
+ const b5=window.KazCephe5?.({key,iller,ilNo,benim,komsu,kuvvet,gelir});
+ const kodlar=['askeral','bordoal','atlıal','ihaal','tankal','sihaal','gemial','ağırsihaal','f16al','denizaltıal','s400al','süpersonikal','atomal','s300al','f35al','hidrojenal','gazapal'];
  const ortak=new Map();
  const topluluk=()=>ortak.get(key())||{gozlem:[],son:[]};
  function birlestir(data){
@@ -215,14 +218,15 @@
      if(!iller[il]||typeof ad!=='string')continue;
      const r=durum()[il];
      if(r?.kaynak==='Aktarılan liste')delete r.adTs;
-     isle(iller[il]+': '+(ad?'@'+ad:'boş'),ts);
+     isle(iller[il]+': '+(ad?'@'+ad:'boş'),ts,true);
    }
+   if(data.iller.length)try{localStorage.setItem(key()+'.iller',JSON.stringify(durum()))}catch{}
    const d=cephe();
    for(const e of [...data.son].reverse()){
-     if(!iller[e.il]||d[e.il]?.ts>=e.ts)continue;
+     if(!iller[e.il]||d[e.il]?.ts>e.ts)continue;
      const r=d[e.il]??={};
      if(e.tur==='savas'){r.son=e.bitis;delete r.koruma;delete r.sonuc;delete r.odul}
-     if(e.tur==='son'){delete r.son;r.sonuc=e.ad?'Fetih · @'+e.ad:'Savaş sonuçlandı'}
+     if(e.tur==='son'){delete r.son;if(r.ts!==e.ts||!r.sonuc)r.sonuc=e.ad?'Fetih · @'+e.ad:'Savaş sonuçlandı'}
      if(e.tur==='koruma')r.koruma=e.bitis;
      r.ts=e.ts;
    }
@@ -246,7 +250,7 @@
      bekle=true;$('#svEsitle').disabled=true;
      durumEl.textContent='Ortak harita yükleniyor…';
      try{
-       const res=await fetch('/api/savas?kanal='+encodeURIComponent(kanal));
+       const res=await fetch('/api/savas?v=5&kanal='+encodeURIComponent(kanal));
        if(!res.ok)throw Error();
        const data=await res.json();
        if(!uygun())return;
@@ -265,7 +269,7 @@
      const btn=$('#svPaylas');
      btn.disabled=true;
      try{
-       const res=await fetch('/api/savas',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({il,tur,kanal,ad:tur==='il'?ad:null})});
+       const res=await fetch('/api/savas?v=5',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({il,tur,kanal,ad:tur==='il'?ad:null})});
        if(!uygun())return;
        if(!res.ok)return K.tost(res.status===401?'Kick ile giriş yap.':res.status===429?'Bildirimler arasında 15 saniye bekle.':'Bildirim kaydedilemedi.','kotu');
        K.tost(iller[il]+' için gözlem paylaşıldı.');
@@ -276,92 +280,100 @@
    getir();
  }
  function kuvvet(s){
-   const r={adet:0,deger:0,hava:0,s400:0};
+   const r={adet:0,deger:0,hava:0,s400:0,s300:0};
    for(const parca of String(s||'').split(/[,·+]/)){
      const m=parca.trim().match(/^(\d{1,5})\s*[×x]?\s*(.+)$/u);
      if(!m)continue;
-     const n=Number(m[1]),i=birlik.findIndex(b=>slug(b[0])===slug(m[2]));
+     const n=Number(m[1]),i=birlik.findIndex(b=>slug(b[0])===slug(m[2]).replace(/havasavunmasi$/,'').replace(/^atliasker$/,'atli'));
      if(i<0||!n)continue;
      r.adet+=n;r.deger+=birlik[i][1]*1000*n;
-     if([3,5,7,8].includes(i))r.hava+=birlik[i][2]*n;
+     if([3,5,7,8,14].includes(i))r.hava+=birlik[i][2]*n;
      if(i===10)r.s400+=n;
+     if(i===13)r.s300+=n;
    }
    return r;
  }
  function ozet(d){
    const sahipler=new Map();
    let bilinen=0;
-   for(let i=1;i<=81;i++){
+   for(let i=1;i<=175;i++){
      const ad=d[i]?.ad;
      if(ad!==undefined)bilinen++;
      if(!ad)continue;
      const k=ad.toLowerCase();
      if(!sahipler.has(k))sahipler.set(k,{ad,ids:[],gelir:0,ordu:0});
-     const x=sahipler.get(k);x.ids.push(i);x.ordu+=kuvvet(d[i].birim).deger;x.gelir+=buyuk.has(i)?10000000:1000000;
+     const x=sahipler.get(k);x.ids.push(i);x.ordu+=kuvvet(d[i].birim).deger;x.gelir+=gelir(i);
    }
-   return '<small>'+bilinen+'/81 ilde sahiplik bilgisi var · '+(81-bilinen)+' bilinmiyor</small>'+
-     [...sahipler.values()].sort((a,b)=>b.ids.length-a.ids.length).map(x=>`<div class="svSahip"><b style="border-color:${renk(x.ad)}">@${esc(x.ad)} · ${x.ids.length} il</b> <small>${para(x.gelir)} / yayın saati${x.ordu?' · Bilinen birlikler '+para(x.ordu):''}</small><div>${x.ids.map(i=>`<button data-yer="${i}">${iller[i]}</button>`).join('')}</div></div>`).join('');
+   return '<small>'+bilinen+'/175 ülkede sahiplik bilgisi var · '+(175-bilinen)+' bilinmiyor</small>'+
+     [...sahipler.values()].sort((a,b)=>b.ids.length-a.ids.length).map(x=>`<div class="svSahip"><b style="border-color:${renk(x.ad)}">@${esc(x.ad)} · ${x.ids.length} ülke</b> <small>${para(x.gelir)} / yayın saati${x.ordu?' · Bilinen birlikler '+para(x.ordu):''}</small><div>${x.ids.map(i=>`<button data-yer="${i}">${iller[i]}</button>`).join('')}</div></div>`).join('');
  }
  function kural(il,is,kaynak){
    const d=durum(),ad=d[il]?.ad;
-   if(is==='fethet'&&ad)return 'Son kayıtta bu il sahipli. Bilgiyi güncelle veya başka bir il seç.';
-   if(is==='saldir'&&(benim(ad)||ad===''))return 'Kendi iline veya boş ile saldırılamaz.';
-   if(['aktar','al'].includes(is)&&ad!==undefined&&!benim(ad))return 'Son kayda göre bu il senin değil.';
-   if(['aktar','saldir'].includes(is)&&kaynak&&d[kaynak]?.ad!==undefined&&!benim(d[kaynak].ad))return 'Kaynak il senin olmalı.';
+   if(is==='fethet'&&Object.values(d).filter(x=>benim(x?.ad)).length>=2)return 'En fazla 2 ülke alabilirsin.';
+   if(is==='fethet'&&ad)return 'Son kayıtta bu ülke sahipli. Bilgiyi güncelle veya başka bir ülke seç.';
+   if(is==='saldir'&&b5?.dost(ad))return 'Son ittifak raporunda bu oyuncu müttefikin.';
+   if(is==='saldir'&&(benim(ad)||ad===''))return 'Kendi ülkesine veya boş ülkeye saldırılamaz.';
+   if(['aktar','al'].includes(is)&&ad!==undefined&&!benim(ad))return 'Son kayda göre bu ülke senin değil.';
+   if(['aktar','saldir'].includes(is)&&kaynak&&d[kaynak]?.ad!==undefined&&!benim(d[kaynak].ad))return 'Kaynak ülke senin olmalı.';
    if(is==='saldir'&&cephe()[il]?.koruma>Date.now())return 'Hedef koruma altında.';
  }
 
  function plan(il,is,tip,adet,kaynak,nick){
    const engel=kural(il,is,kaynak);
    if(engel)return {bilgi:engel};
-   const hedef=iller[il].toLocaleLowerCase('tr-TR'),metro=buyuk.has(il);
+   const hedef=il;
    if(is==='al'){
      const [ad,k,g,max,,kural]=birlik[tip],cmd=kodlar[tip];
      if(!Number.isSafeInteger(adet)||adet<1||adet>(max||99999))return {bilgi:'Geçerli bir tam sayı gir.'};
      const bilgi=adet+' × '+ad+' · '+para(k*1000*adet)+' · '+(g*adet).toLocaleString('tr-TR')+' güç'+(max?' · Sınır '+max:'')+(kural?' · '+kural:'');
-     if([6,9].includes(tip)&&!kiyi.has(il))return {bilgi:bilgi+' · Bu il kıyıda değil.'};
+     if([6,9].includes(tip)&&!kiyi.has(il))return {bilgi:bilgi+' · Bu ülke kıyıda değil.'};
      return {bilgi:bilgi+(cmd?'':' · Komut biçimi doğrulanana kadar yalnızca hesaplama.'),km:cmd?'!'+cmd+' '+adet+' '+hedef:null};
    }
-   if(is==='fethet')return {km:'!fethet '+hedef,bilgi:para(metro?50000000:10000000)+' · En az 10 güç. İlk il serbest, sonraki illerde komşuluk veya deniz koşulu var. Hedef boş olmalı.'};
+   if(is==='fethet')return {km:'!fethet '+hedef,bilgi:para(bedel(il))+' · En az 10 güç. En fazla 2 ülke. Hedef boş olmalı.'};
    if(is.startsWith('ittifak')){
      const ad=nick.trim().replace(/^@/,'');
      if(!/^[\w-]{1,32}$/.test(ad)||slug(ad)===slug(K.aktifBenimNick()||''))return {bilgi:'Başka bir oyuncunun Kick adını gir.'};
      if(is!=='ittifak')return {km:'!'+is+' '+ad,bilgi:({ittifakkabul:'İttifakı kabul et',ittifakred:'Teklifi reddet',ittifakboz:'İttifakı boz'})[is]+' · @'+ad};
      return {km:'!ittifak @'+ad,bilgi:'Teklif eden ₺100.000.000 öder. En fazla 3 ittifak.'};
    }
-   if(!kaynak||il===kaynak)return {bilgi:'Hedef ilinden farklı bir kaynak il seç.'};
-   const yer=iller[kaynak].toLocaleLowerCase('tr-TR');
-   if(is==='aktar')return {km:'!aktar '+yer+' '+hedef,bilgi:iller[kaynak]+' ilindeki TÜM ordu '+iller[il]+' iline aktarılacak.'};
-   return {km:'!saldır '+hedef+' '+yer,bilgi:iller[kaynak]+' → '+iller[il]+' · 1 saat · Günde 3 saldırı. Müttefiklere saldırılamaz.'};
+   if(!kaynak||il===kaynak)return {bilgi:'Hedef ülkesinden farklı bir kaynak ülke seç.'};
+   const yer=kaynak;
+   if(is==='aktar')return {km:'!aktar '+yer+' '+hedef,bilgi:iller[kaynak]+' ülkesindeki TÜM ordu '+iller[il]+' ülkesine aktarılacak.'};
+   return {km:'!saldır '+hedef+' '+yer,bilgi:iller[kaynak]+' → '+iller[il]+' · 1 saat · Aynı hedefe en fazla 5 eşzamanlı saldırı. Müttefiklere saldırılamaz.'};
  }
  const list=iller.map((ad,i)=>i?`<option value="${i}">${plaka(i)} · ${ad}</option>`:'').join('');
  K.sekme('savas',{saniye:saat,cik(){yenile=null;secili=null},ciz(el){
-   el.innerHTML=K.bas('⚔️','Savaş','81 il · Ordu planlama ve savaş raporları','<span class="etiket">v23 Beta 4</span>')+`
+   el.innerHTML=K.bas('⚔️','Savaş','175 ülke · 17 birlik · Ordu planlama ve savaş raporları',b5?'<span class="etiket">v23 Beta 5</span>':'<span class="etiket">Alpha</span>')+`
    <div id="sv23">
     <div class="panel svAtlas">
-     <div class="svRow"><h3>Türkiye</h3><button class="btn" data-komut="!harita">Harita iste</button><button class="btn" data-komut="!ordu">Ordu iste</button></div>
-     <div class="svRow"><input id="svAra" type="search" placeholder="İl veya plaka ara" aria-label="İl veya plaka ara"><select id="svIl" aria-label="Hedef il">${list}</select></div>
+     <div class="svRow"><h3>Dünya</h3><button class="btn" data-komut="!harita">Harita iste</button><button class="btn" data-komut="!ordu">Ordu iste</button></div>
+     <div class="svRow"><input id="svAra" type="search" placeholder="Ülke veya kod ara" aria-label="Ülke veya kod ara"><select id="svIl" aria-label="Hedef il">${list}</select></div>
      <div class="svRow"><small id="svOrtakDurum" role="status"></small><button class="btn" id="svEsitle">Ortak kaydı yenile</button></div>
-     <details id="svIce"><summary>Seçili il için gözlem paylaş</summary>
+     <details id="svIce"><summary>Seçili ülke için gözlem paylaş</summary>
       <p>Bot onayı olmayan gözlemler 24 saat boyunca ayrı gösterilir. Tahminler komutları engellemez. Kick ile giriş gerekir.</p>
-      <div class="svRow"><select id="svTur" aria-label="Gözlem türü"><option value="il">İl sahibi</option><option value="savas">Savaş başladı</option><option value="son">Savaş bitti</option></select>
-      <input id="svOyuncu" placeholder="@oyuncu" aria-label="İl sahibi" maxlength="33"><button class="btn" id="svPaylas">Gözlemi paylaş</button></div>
+      <div class="svRow"><select id="svTur" aria-label="Gözlem türü"><option value="il">Ülke sahibi</option><option value="savas">Savaş başladı</option><option value="son">Savaş bitti</option></select>
+      <input id="svOyuncu" placeholder="@oyuncu" aria-label="Ülke sahibi" maxlength="33"><button class="btn" id="svPaylas">Gözlemi paylaş</button></div>
      </details>
+     <div class="svRow"><button class="btn" id="svZoom">Seçili ülkeye yakınlaş</button><button class="btn" id="svReset">Dünyayı göster</button></div>
      <div id="svCanvas" class="svMap"></div>
-     <p id="svHint" class="ack">İl sınırları yükleniyor…</p>
-     <div class="svRow"><select id="svOrdu" aria-label="Kayıtlı iller"></select><button class="btn" id="svGit">İle git</button></div>
+     ${b5?'<div id="b5Durum"></div><div class="b5Anahtar"><span>Turkuaz · Önizleme</span><span>Kırmızı · Saldırı</span><span>Mor · Müttefik</span></div>':''}
+     <p id="svHint"  class="ack">Ülke sınırları yükleniyor…</p>
+     <div class="svRow"><select id="svOrdu" aria-label="Kayıtlı ülkeler"></select><button class="btn" id="svGit">Ülkeye git</button></div>
      <div id="svSahipler"></div><div id="svKomsu"></div>
      <div id="svCepheler"  class="svRow"></div><div id="svMeta"></div><div id="svCephe"></div>
     </div>
     <div class="panel svForm"><h3>Komut hazırla</h3>
-     <label>İşlem<select id="svIs"><option value="al">Birlik al</option><option value="fethet">İl fethet</option><option value="aktar">Tüm orduyu aktar</option><option value="saldir">Saldır</option><option value="ittifak">İttifak teklif et</option><option value="ittifakkabul">İttifakı kabul et</option><option value="ittifakred">Teklifi reddet</option><option value="ittifakboz">İttifakı boz</option></select></label>
+     <label>İşlem<select id="svIs"><option value="al">Birlik al</option><option value="fethet">Ülke fethet</option><option value="aktar">Tüm orduyu aktar</option><option value="saldir">Saldır</option><option value="ittifak">İttifak teklif et</option><option value="ittifakkabul">İttifakı kabul et</option><option value="ittifakred">Teklifi reddet</option><option value="ittifakboz">İttifakı boz</option></select></label>
      <div id="svAl"><label>Birlik<select id="svTip">${birlik.map(([ad],i)=>`<option value="${i}">${ad}</option>`).join('')}</select></label><label>Adet<input id="svAdet" type="number" min="1" value="1"></label></div>
-     <div id="svNereden" hidden><label>Kaynak il<select id="svKaynak"><option value="">Seç</option>${list}</select></label></div>
+     <div id="svNereden" hidden><label>Kaynak ülke<select id="svKaynak"><option value="">Seç</option>${list}</select></label></div>
      <div id="svKime" hidden><label>Oyuncu<input id="svNick" placeholder="@oyuncu" maxlength="33"></label></div>
      <div id="svBilgi" aria-live="polite"></div><button class="btn altin" id="svOnay">Komutu incele</button>
      <p class="ack">Sahiplik, mevcut birlik sayısı ve kalan hakları göndermeden önce kontrol et.</p>
     </div>
-    <div class="panel svLogs"><h3>Ortak savaş kayıtları · Son 24 saat</h3><div id="svOrtakOlay"></div><h3>Oyuncu bildirimleri · Doğrulanmadı</h3><div id="svGozlem"></div></div>
+    <div class="panel svLogs"><h3>Savaş geçmişi · Son 24 saat</h3>
+     ${b5?`<div id="b5Istat"></div><p class="ack">Yalnızca görülen raporlar. Birlik değeri katalog fiyatıyla hesaplanır. Yağma tüm oyunculara aittir ve nakde eklenmez.</p>
+      <div class="svRow"><select id="b5Filtre" aria-label="Savaş geçmişini filtrele"><option value="">Tüm olaylar</option><option value="il">Seçili ülke</option><option value="ben">Zaferlerim</option><option value="savas">Saldırılar</option><option value="son">Sonuçlar</option><option value="koruma">Koruma</option></select></div><div id="b5Olay"></div>`:''}
+     <div id="svOrtakOlay" ${b5?'hidden':''}></div><h3>Oyuncu bildirimleri · Doğrulanmadı</h3><div id="svGozlem"></div></div>
     <div class="panel svLogs"><div class="svRow"><h3>Savaş günlüğü</h3><button class="btn" data-komut="!ittifaklar">İttifakları iste</button></div><div id="svLog"></div></div>
    </div>`;
    const v=id=>$('#sv'+id).value;
@@ -378,6 +390,7 @@
      K.$$('#sv23 [data-il]').forEach(b=>{
        const n=+b.dataset.il,ad=d[n]?.ad;
        b.setAttribute('aria-pressed',String(n===il));
+       b.classList.toggle('b5Dost',!!b5?.dost(ad));
        b.classList.toggle('svYakin',komsu[il].includes(n));
        b.classList.toggle('svHedef',is==='saldir'&&komsu[+v('Kaynak')]?.includes(n)&&!!ad&&!benim(ad)&&!kural(n,is,+v('Kaynak')));
        b.classList.toggle('svSavas',sav[n]?.son>Date.now());
@@ -393,21 +406,23 @@
      $('#svKomsu').innerHTML='<small>Yaklaşık kara komşuları</small><div>'+komsu[il].map(i=>`<button data-yer="${i}">${iller[i]}</button>`).join('')+'</div>';
      const kayit=$('#svOrdu'),once=kayit.value;
      const ids=Object.keys(d).filter(i=>iller[i]&&d[i]);
-     kayit.innerHTML='<option value="">Kayıtlı iller · '+ids.length+'/81</option>'+ids.map(i=>`<option value="${i}">${iller[i]} · ${d[i].ad?'@'+esc(d[i].ad):d[i].ad===''?'Boş':'?'} · ${esc(d[i].guc??'?')} güç</option>`).join('');
+     kayit.innerHTML='<option value="">Kayıtlı ülkeler · '+ids.length+'/175</option>'+ids.map(i=>`<option value="${i}">${iller[i]} · ${d[i].ad?'@'+esc(d[i].ad):d[i].ad===''?'Boş':'?'} · ${esc(d[i].guc??'?')} güç</option>`).join('');
      if(ids.includes(once))kayit.value=once;
      $('#svAl').hidden=is!=='al';$('#svKime').hidden=!is.startsWith('ittifak');
      $('#svNereden').hidden=!['aktar','saldir'].includes(is);
-     const {bilgi,km}=bulunamadi?{bilgi:'İl bulunamadı. Haritadan veya listeden seç.'}:hesap();
+     const {bilgi,km}=bulunamadi?{bilgi:'Ülke bulunamadı. Haritadan veya listeden seç.'}:hesap();
      $('#svBilgi').innerHTML=esc(bilgi)+(km?'<code>'+esc(km)+'</code>':'');
      if(is==='saldir'){
        const a=d[v('Kaynak')]?.guc,b=d[il]?.guc;
        const savunma=kuvvet(d[il]?.birim),ordu=kuvvet(d[v('Kaynak')]?.birim);
-       const oran=Math.min(75,savunma.s400*15);
-       $('#svBilgi').innerHTML+=`<p>Kaynak gücü ${esc(a??'?')} · Hedef gücü ${esc(b??'?')}<br>Temel savunma (+%25) ${b==null?'?':(b*1.25).toLocaleString('tr-TR')}<br>${oran?'S-400 · Hava gücü −%'+oran+(ordu.hava?' (≈'+Math.round(ordu.hava*oran/100)+' güç)':''):'S-400 etkisi bilinmiyor'}</p><small>Yeşil çerçeve komşu rakipleri gösterir. İttifak, deniz ve hava etkilerini ayrıca kontrol et.</small>`;
+       const oran=Math.min(75,savunma.s400*15+savunma.s300*7);
+       $('#svBilgi').innerHTML+=`<p>Kaynak gücü ${esc(a??'?')} · Hedef gücü ${esc(b??'?')}<br>Temel savunma (+%25) ${b==null?'?':(b*1.25).toLocaleString('tr-TR')}<br>${oran?'S-300 / S-400 · Hava gücü −%'+oran+(ordu.hava?' (≈'+Math.round(ordu.hava*oran/100)+' güç)':''):'Hava savunması bilinmiyor'}</p><small>Yeşil çerçeve komşu rakipleri gösterir. İttifak, deniz ve hava etkilerini ayrıca kontrol et.</small>`;
      }
      $('#svOnay').disabled=!km;
+     if(zoom>1)odak(zoom);
+     b5?.ciz({d,sav,il,kaynak:+v('Kaynak'),is,ortak:topluluk().son,hareket,km});
    }
-   $('#svIl').value=String(ilkIl);ilkIl=6;
+   $('#svIl').value=String(ilkIl);ilkIl=160;
    $('#sv23').oninput=e=>{
      if(e.target.id==='svAra'){
        const q=slug(e.target.value.trim());
@@ -425,31 +440,43 @@
      bulunamadi=false;$('#svAra').value='';$('#svIl').value=n;ciz();
    }
    for(const id of ['svSahipler','svKomsu','svGozlem','svOrtakOlay'])$('#'+id).onclick=e=>sec(e.target.closest('[data-yer]')?.dataset.yer);
+   if(b5)$('#b5Olay').onclick=e=>sec(e.target.closest('[data-yer]')?.dataset.yer);
    $('#svGit').onclick=()=>sec(v('Ordu'));
    const canvas=$('#svCanvas');
+   let zoom=1;
+   function odak(z){
+     const svg=canvas.querySelector('svg');
+     if(!svg)return;
+     zoom=z;
+     const [x,y]=window.KazDunya.merkez[+v('Il')];
+     const w=1080/z,h=450/z;
+     svg.setAttribute('viewBox',[Math.max(0,Math.min(1080-w,x-w/2)),Math.max(0,Math.min(450-h,y-h/2)),w,h].join(' '));
+   }
+   $('#svZoom').onclick=()=>odak(Math.min(16,zoom*2));
+   $('#svReset').onclick=()=>odak(1);
    canvas.onclick=e=>sec(e.target.closest('[data-il]')?.dataset.il);
    function harita(){
      if(canvas!==$('#svCanvas'))return;
-     if(window.KazIlSinirlari){
+     if(window.KazDunyaSinirlari){
        canvas.innerHTML=sekil();
-       $('#svHint').innerHTML='Turuncu çerçeve seçimi, renkler son bildirilen sahipleri gösterir. Kesik çizgi doğrulanmamış bildirimi, koyu renk bilinmeyen ili gösterir. <a href="https://github.com/dnomak/svg-turkiye-haritasi" target="_blank" rel="noopener noreferrer">Harita · D. G. Nomak</a>';
+       $('#svHint').innerHTML='Turuncu çerçeve seçimi, renkler son bildirilen sahipleri gösterir. Kesik çizgi doğrulanmamış bildirimi, koyu renk bilinmeyen ülkeyi gösterir. <a href="https://www.naturalearthdata.com/about/terms-of-use/" target="_blank" rel="noopener">Natural Earth · world-atlas</a>';
      }else{
        canvas.classList.add('svYedek');
        canvas.innerHTML=grid.map(n=>n?`<button title="${iller[n]}" data-il="${n}">${plaka(n)}</button>`:'<i></i>').join('');
-       $('#svHint').textContent='İl sınırları yüklenemedi. Şematik plaka görünümü açık.';
+       $('#svHint').textContent='Ülke sınırları yüklenemedi. Ülke kodu görünümü açık.';
      }
      ciz();
    }
    secili=sec;
    $('#svCepheler').onclick=e=>sec(e.target.closest('[data-cephe]')?.dataset.cephe);
    yenile=ciz;
-   if(window.KazIlSinirlari)harita();else yukle().then(harita,harita);
+   if(window.KazDunyaSinirlari)harita();else yukle().then(harita,harita);
    $('#svOnay').onclick=()=>{
      const {km,bilgi}=hesap(),hesapKey=key(),panel=$('#sv23');
      if(!km||bulunamadi)return;
      const sahipler=()=>JSON.stringify([durum()[v('Il')]?.ad,durum()[v('Kaynak')]?.ad]);
      const ilkSahipler=sahipler();
-     K.perde(`<div class="panel"><h3>Savaş komutunu onayla</h3><p>${esc(bilgi)}</p><p class="ack">#${esc(K.sohbetAyar.kanal)} · ${esc(km)}</p><button class="btn" data-kapat>Vazgeç</button> <button class="btn kirmizi" id="svGonder">Onayla ve gönder</button></div>`);
+     K.perde(`<div class="panel"><h3>Savaş komutunu onayla</h3><p>${esc(iller[+v("Il")])} · ${esc(bilgi)}</p><p class="ack">#${esc(K.sohbetAyar.kanal)} · ${esc(km)}</p><button class="btn" data-kapat>Vazgeç</button> <button class="btn kirmizi" id="svGonder">Onayla ve gönder</button></div>`);
      const gecerli=()=>!bulunamadi&&hesapKey===key()&&panel===$('#sv23')&&hesap().km===km&&sahipler()===ilkSahipler;
      const btn=$('#svGonder');
      btn.onclick=()=>{

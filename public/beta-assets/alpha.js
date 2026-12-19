@@ -1,13 +1,13 @@
-// Alpha yalnızca mevcut sohbeti dinler. Ağ ve komut gönderim yetkisi yok.
+// Oyuncu kartı ve komut defteri yalnızca mevcut sohbeti dinler. Ağ ve komut gönderim yetkisi yok.
 (()=>{
- if(window.KazSurum?.aktif!=='alpha')return;
+ if(!['alpha','beta'].includes(window.KazSurum?.aktif))return;
  const {$,esc}=K;
  const kim=x=>String(x||'').toLowerCase();
  const uygun=x=>/^[\w-]{1,32}$/.test(x)&&kim(x)!=='throwmadeni'&&kim(x)!==kim(K.aktifBenimNick());
  const tipler={gonderKim:'Para gönder',duelloKim:'Düello',takasKim:'Takas',hediye:'Hediye'};
  const ikon={kaz:'⛏️',calis:'💼',uret:'⚙️',ciftlik:'🌾',deposat:'📦',bakiye:'💰',gonder:'💸',duello:'⚔️',takas:'🔁',ordu:'🛡️',saldir:'⚔️',fethet:'🏰',tahmin:'⚽',takimim:'⚽',slot:'🎰',envanter:'🎒',harita:'🗺️',banka:'🏦',vergi:'🧾'};
  const cmd=s=>String(s).trim().match(/^!([\p{L}\d_-]{1,32})(?:\s+([\s\S]*))?$/u);
- const anahtar=()=> 'kaz.alpha.1.'+K.sohbetAyar.kanal+'.'+(K.aktifBenimNick()||'misafir');
+ const anahtar=()=> 'kaz.'+window.KazSurum.aktif+'.1.'+K.sohbetAyar.kanal+'.'+(K.aktifBenimNick()||'misafir');
  let a,d,hedef;
  const sira=new Map(),gorulen=new Set();
  function durum(){
@@ -93,7 +93,14 @@
      const takip=dip()&&!yeni&&!ara.value&&!tur.value;
      liste.push(m);
      if(liste.length>Number(window.KazTercih?.v.bellek||250))liste.shift();
-     if(takip)goster();
+     if(takip){
+       if(kutu.children.length===liste.length-1&&liste.length>1){
+         kutu.insertAdjacentHTML('beforeend',satirHTML(m));
+         kutu.scrollTop=kutu.scrollHeight;
+         $('#aSay').textContent=liste.length+' mesaj';
+         gez();
+       }else goster();
+     }
      else if(uyum(m)){yeni++;gez()}
    };
    $('#aEtiket').onclick=()=>{
@@ -138,6 +145,7 @@
    if(!state.ogren||m.kanal!==K.sohbetAyar.kanal||!m.id||gorulen.has(m.id))return;
    gorulen.add(m.id);
    if(gorulen.size>500)gorulen.delete(gorulen.values().next().value);
+   if(!String(m.content||'').trim().startsWith('!')&&kim(m.sender)!=='throwmadeni')return;
    const user=kim(m.sender),now=Date.parse(m.createdAt)||Date.now();
    if(user!=='throwmadeni'){
      const v=cmd(m.content);
@@ -171,7 +179,7 @@
  }
  K.sekme('defter',{ciz(el){
    const state=durum();
-   el.innerHTML=K.bas('📒','Komut defteri','Bu kanalda görülen son 100 komut türü.','<span class="etiket">Alpha</span>')+
+   el.innerHTML=K.bas('📒','Komut defteri','Bu kanalda görülen son 100 komut türü.','<span class="etiket">Yerel</span>')+
     '<div class="panel aDefter"><label><input id="aStil" type="checkbox" '+(state.stil?'checked':'')+'> Sohbette komutları biçimlendir</label>'+
     '<label><input id="aOgren" type="checkbox" '+(state.ogren?'checked':'')+'> Komut ve yanıt türlerini yerelde eşleştir</label>'+
     '<p class="ack">Doğrudan yanıtlar mesaj kimliğiyle eşleşir. İlk 12 saniyedeki tek kullanıcı etiketinden çıkarılan eşleşmeler yanılabilir. Defter sohbet metnini saklamaz, kendiliğinden komut göndermez.</p>'+

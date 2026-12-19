@@ -621,7 +621,7 @@ window.K = (() => {
   });
   function botCevabiIsle(msg) {
     if(['beta','alpha'].includes(window.KazSurum?.aktif) && normNick(msg.sender)===BOT_ADI &&
-       /(?:^|[^\p{L}])(?:ordu(?:su|n|m|lar)?|harita(?:sı)?|garnizon|fethedildi|fethetti|fetih|saldır(?:dı|ı(?:ya|sı)?)|savaş(?:ı)?|koruma(?:sı)?|ganimet|ittifak(?:lar|ı)?|yağma|başkent|!askeral|!tankal|!gemial|!saldır|!fethet)(?!\p{L})/iu.test(msg.content||'') &&
+       /(?:^|[^\p{L}])(?:ordu(?:su|n|m|lar)?|harita(?:sı)?|garnizon|fethedildi|fethetti|fetih|saldır(?:dı|ı(?:ya|sı)?)|savaş(?:ı)?|koruma(?:sı)?|ganimet|ittifak(?:lar(?:ın)?|ı)?|müttefiklerin|yağma|başkent|!askeral|!tankal|!gemial|!saldır|!fethet)(?!\p{L})/iu.test(msg.content||'') &&
        !/depoyu sattı|deposunu sattı|toplam servet|buldu!|vergi ödüyorsun/iu.test(msg.content||'')) {
       olayYay({tip:'savas23',id:msg.id,kanal:msg.kanal||sohbetAyar.kanal,metin:msg.content,tarih:msg.createdAt});
       if(/yağma|ganimet/iu.test(msg.content))return;
@@ -1229,7 +1229,7 @@ window.K = (() => {
     const buyuk = sadeceEmoteMu(metin);
     const kacis = esc(metin);
     return kacis
-      .replace(/\[emote:(\d+):([^\]]+)\]/g, (_, id, ad) =>
+      .replace(/\[emote:(\d+):([^\]@]+)\]/g, (_, id, ad) =>
         `<img class="tc-emote-img${buyuk ? ' buyuk' : ''}" src="${emoteUrl(id)}" alt=":${ad}:" title="${ad}" loading="lazy" decoding="async" onerror="const s=document.createElement('span');s.className='tc-emote';s.textContent=this.alt;this.replaceWith(s)">`
       )
       .replace(/@([a-zA-Z0-9_çğıöşüÇĞİÖŞÜ]+)/g, '<span class="tc-mention">@$1</span>');
@@ -1310,7 +1310,7 @@ window.K = (() => {
       sonEmoteler.set(key, Array.isArray(eski) ? eski.filter(e => /^\d+$/.test(e?.id) && typeof e.name === 'string').slice(0,120) : []);
     }
     let liste = sonEmoteler.get(key);
-    for (const [,id,name] of metin.matchAll(/\[emote:(\d+):([^\]]+)\]/g)) {
+    for (const [,id,name] of metin.matchAll(/\[emote:(\d+):([^\]@]+)\]/g)) {
       liste = [{id,name}, ...liste.filter(e => e.id !== id)].slice(0,120);
     }
     if (liste !== sonEmoteler.get(key)) {

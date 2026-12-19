@@ -54,3 +54,29 @@
 #sv23 svg g.svIddia{stroke-dasharray:4 3;stroke-width:3;fill-opacity:.65}
 #svOrtakDurum{flex:1}
 #svGozlem,#svOrtakOlay{font-size:13px;color:#a5b5ba;margin:12px 0}
+
+#sv23 #b5Durum{margin:12px 0 5px;line-height:1.65;font-size:14px;overflow-wrap:anywhere}
+#sv23 .b5Anahtar{display:flex;gap:12px;flex-wrap:wrap;color:#60e4d4;font-size:12px}
+#sv23 .b5Anahtar span:nth-child(2){color:#ff8f79}
+#sv23 .b5Anahtar span:nth-child(3){color:#d3b3ff}
+#sv23 svg g.b5Dost:not([aria-pressed=true]){stroke:#d1a4ff;stroke-width:4}
+#sv23 svg g.b5Katman,#sv23 svg .b5Katman g{pointer-events:none;cursor:default;stroke:none;fill:currentColor;color:#ff755c}
+#sv23 svg .b5Katman .b5Prova{color:#63ffed}
+#sv23 .b5Hat{stroke:currentColor;stroke-width:4;stroke-linecap:round;stroke-dasharray:10 9;fill:none;filter:drop-shadow(0 2px 2px #101010)}
+@media(prefers-reduced-motion:no-preference){
+ #sv23.svHareket .b5Hat{animation:b5Akis 1.4s linear infinite}
+ #sv23.svHareket svg g.b5Zafer{animation:b5Altin 1.1s ease-out 3}
+ @keyframes b5Akis{to{stroke-dashoffset:-38}}
+ @keyframes b5Altin{30%{fill:#ffcb58;stroke:#fff7ba;stroke-width:7;filter:drop-shadow(0 0 9px #ffcd64)}}
+}
+#b5Istat{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:8px;margin-top:14px}
+#b5Istat div{display:grid;gap:6px;background:#181d20;border:1px solid #313738;border-radius:12px;padding:12px;overflow-wrap:anywhere}
+#b5Istat small,#b5Olay time{color:#a2b2bc;font-size:12px}
+#b5Istat b{color:#ffd281;font-variant-numeric:tabular-nums}
+#sv23 #b5Olay{max-height:290px;overflow:auto;margin-bottom:16px}
+#sv23 #b5Olay button{display:flex;gap:12px;flex-wrap:wrap;align-items:center;width:100%;background:#171d21;text-align:left;color:#dfeaed;padding:10px 12px}
+#sv23 #b5Olay button:hover{background:#293539}
+#b5Olay b{margin-right:auto}
+#b5Olay span{color:#ffcd76}
+
+#sv23 svg [data-il] path{vector-effect:non-scaling-stroke}

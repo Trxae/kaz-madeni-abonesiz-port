@@ -96,8 +96,10 @@
    if(!until.has(k)){
      until.set(k,1);
      const id='kaz.sonBeta.'+k;
-     if(localStorageSafe(id)!=='23.4'&&note('nSurum','v23 Beta 4 · İl sahipleri ve komşuluk haritası')){
-       try{localStorage.setItem(id,'23.4')}catch{}
+     const yeniBeta=window.KazSurum?.aktif==='beta';
+     const rev=yeniBeta?'23.5':'23.4';
+     if(localStorageSafe(id)!==rev&&note('nSurum',yeniBeta?'v23 Beta 5 · Sohbet geçmişi, savaş rotaları ve 17 birlik':'Alpha · Dünya haritası ve sohbet geçmişi')){
+       try{localStorage.setItem(id,rev)}catch{}
      }
    }
    badge();

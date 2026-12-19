@@ -8,6 +8,8 @@ const assert=require('node:assert/strict'),fixture=require('./chat-fixture');
    sessionStorage:{getItem:k=>cache.get(k),setItem:(k,v)=>{writes++;cache.set(k,v);history=v}},
    setTimeout(fn,ms){if(fn.name==='gecmisBosalt')flush=fn;return 1}
  },22);
+ s.K=K;
+ require('node:vm').runInContext(require('node:fs').readFileSync('public/beta-assets/alpha.js','utf8'),s);
  await K.basla();
  s.window.KazTercih={v:{bellek:'250',gecmis:'20'},note:()=>true};
  s.window.KazOrtak=true;
