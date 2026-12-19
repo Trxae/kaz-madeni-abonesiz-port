@@ -38,3 +38,16 @@
 #svCephe{overflow-wrap:anywhere;line-height:1.65}
 #svCephe time{font-variant-numeric:tabular-nums;color:#ffcf84}
 #svUyari:not([hidden]){position:fixed;bottom:82px;left:16px;display:flex;align-items:center;gap:8px;z-index:118;max-width:calc(100vw - 32px);box-sizing:border-box;padding:12px;background:#1d1613;border:1px solid #925330;border-radius:14px;color:#ffe4be;box-shadow:0 8px 24px #0007}
+
+#svIce{margin:10px 0;font-size:13px;line-height:1.5}
+#svIce summary,#svIce a{color:#ffc26b;cursor:pointer}
+#svMetin{width:100%;box-sizing:border-box;background:#131719;color:#eee;border:1px solid #485053;border-radius:8px;padding:9px;resize:vertical}
+#svOnizle,#svSahipler{max-height:200px;overflow:auto;margin:8px 0;overflow-wrap:anywhere}
+#sv23 .svSahip{padding:8px 0;font-size:14px}
+#sv23 .svSahip b{padding-left:7px;border-left:5px solid}
+#sv23 [data-yer]{margin:4px 3px 0 0;background:#1f2c31;color:#dce9ec;border:0;border-radius:6px;padding:6px 9px;cursor:pointer}
+#sv23 [data-yer]:hover{background:#3a4e55}
+#svKomsu{margin:12px 0}
+#sv23 svg g.svYakin{stroke:#e8d7ad;stroke-width:2}
+#sv23 svg g.svHedef{stroke:#76ffba;stroke-width:4}
+#sv23 svg g[aria-pressed=true]{stroke:#ffb234;stroke-width:5}

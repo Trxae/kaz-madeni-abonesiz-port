@@ -72,6 +72,21 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('nod
  assert.match(el('Cephe').innerHTML,/Süre doldu/);
  assert.doesNotMatch(el('Cephe').innerHTML,/Bot sonucu bekleniyor/);
  assert.equal(K.O().nakit,500);
+ const input=value=>el('Metin').oninput({target:{value}});
+ input('06: @Eski\nAnkara: @Yeni');assert(el('Kaydet').disabled);
+ input('35: @Foo<img>');assert(el('Kaydet').disabled);
+ input('KazHarita '+Date.now()+'\n34: @Trxae\n52: @Trxae\n41: @Diger\n16: boş');
+ assert(!el('Kaydet').disabled);el('Kaydet').onclick();
+ assert.match(el('Sahipler').innerHTML,/@Trxae · 2 il/);
+ set('Il',34);assert.match(el('Meta').innerHTML,/Aktarılan liste/);
+ assert.match(el('Komsu').innerHTML,/Kocaeli/);
+ set('Is','fethet');assert(el('Onay').disabled);
+ set('Is','al');set('Adet',1);
+ for(let i=0;i<13;i++){set('Tip',i);assert(!el('Onay').disabled)}
+ set('Il',41);assert(el('Onay').disabled);
+ set('Is','ittifakkabul');set('Nick','@Foo');assert.match(el('Bilgi').innerHTML,/!ittifakkabul Foo/);
+ set('Is','saldir');set('Kaynak',34);assert.match(el('Bilgi').innerHTML,/Temel savunma/);
+ assert.equal(calls.length,1);
  assert(!fs.readFileSync('public/v22.html','utf8').includes('savas23'));
  console.log('v23 Beta OK');
 })().catch(e=>{console.error(e);process.exitCode=1});

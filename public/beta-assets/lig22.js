@@ -61,7 +61,7 @@
       kart.innerHTML=`<div class="mkUst"><strong>⚽ ${baslik}</strong><time></time><button type="button" aria-label="Maç bildirimini kapat">×</button></div>
         ${ac?`<div class="mkSec">${K.macPanel.hizli.map(v=>`<button data-tutar="${v}">${v==='hepsi'?'Hepsi':v.toUpperCase()}</button>`).join('')}</div>
         <label>Miktar <input aria-label="Tahmin miktarı" maxlength="20" value="100k" autocomplete="off"></label>
-        <div class="mkTaraf">${[m.ev,m.dep].map((ad,i)=>`<button class="btn altin" data-taraf="${i+1}">${i+1} · ${esc(ad)}</button>`).join('')}</div>`:
+        <div class="mkTaraf">${[m.ev,m.dep].map((ad,i)=>`<button class="btn altin" data-taraf="${i+1}"><span>${i+1} · ${esc(ad)}</span><small>Güç ${esc(m.guc?.[i]??'—')}</small></button>`).join('')}</div>`:
         `<b>${esc(takimlar)}</b>${sonuc?`<div>Kazanan · ${esc(m.kazanan)}</div>`:''}`}`;
       kart.hidden=false;
       kart.querySelector('.mkUst button').onclick=kapat;

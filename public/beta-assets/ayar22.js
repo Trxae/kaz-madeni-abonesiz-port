@@ -96,8 +96,8 @@
    if(!until.has(k)){
      until.set(k,1);
      const id='kaz.sonBeta.'+k;
-     if(localStorageSafe(id)!=='23.3'&&note('nSurum','v23 Beta 3 · Akıcı kazma halkası ve savaş takibi')){
-       try{localStorage.setItem(id,'23.3')}catch{}
+     if(localStorageSafe(id)!=='23.4'&&note('nSurum','v23 Beta 4 · İl sahipleri ve komşuluk haritası')){
+       try{localStorage.setItem(id,'23.4')}catch{}
      }
    }
    badge();

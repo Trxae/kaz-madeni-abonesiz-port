@@ -34,3 +34,6 @@
 #macKart22 .mkSec button:is(:hover,[aria-pressed=true]){color:#96ffc1;border-color:#4dbc78;background:#173526}
 #macKart22 .mkTaraf{margin:0;align-items:stretch}
 #macKart22 .mkTaraf button{white-space:normal}
+
+#macKart22 .mkTaraf button{display:flex;flex-direction:column;gap:3px;align-items:center;justify-content:center;height:auto}
+#macKart22 .mkTaraf small{font-size:12px;font-weight:700;font-variant-numeric:tabular-nums;opacity:.86}

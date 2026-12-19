@@ -120,7 +120,7 @@
    return durumlar.get(key());
  }
  // Yalnızca açık il ve alan etiketlerini kabul et. Kısmi listeler diğer illeri silmez.
- function isle(text,ts){
+ function isle(text,ts,elle=false){
    const d=durum();
    let fark=false;
    function yaz(i,alan,value){
@@ -132,6 +132,7 @@
        if(ts>=(r.birimTs||0)){delete r.birim;delete r.birimTs}
      }
      if(alan!=='ad'&&ts<(r.adTs||0))return;
+     if(alan==='ad')r.kaynak=elle?'Aktarılan liste':'Bot raporu';
      r[alan]=value;r[alan+'Ts']=ts;fark=true;
    }
    const ham=text.replace(/\*\*|[\u200b-\u200f\ufe0f]/g,'').trim();
@@ -160,7 +161,7 @@
        if(b)yaz(i,'birim',b[1]);
      }
    }
-   if(fark)try{localStorage.setItem(key()+'.iller',JSON.stringify(d))}catch{}
+   if(fark&&!elle)try{localStorage.setItem(key()+'.iller',JSON.stringify(d))}catch{}
  }
  let yenile,istek;
  function sekil(){
@@ -185,7 +186,7 @@
    const sahip=r.ad===undefined?'Sahip bilinmiyor':r.ad?'@'+r.ad:'Boş';
    const tarih=t=>t?' · '+new Date(t).toLocaleString('tr-TR'):'';
    return `<b>${iller[i]}</b> · ${buyuk.has(i)?'Büyükşehir':'İl'} · ${kiyi.has(i)?'Kıyı':'İç bölge'}<br>Yayın saati başına ${para(buyuk.has(i)?10000000:1000000)} gelir<hr>
-   ${esc(sahip)}<small>${tarih(r.adTs)}</small><br>Güç · ${r.guc==null?'Bilinmiyor':Number(r.guc).toLocaleString('tr-TR')}<small>${tarih(r.gucTs)}</small>
+   ${esc(sahip)}<small> ${esc(r.kaynak||"")}${tarih(r.adTs)}</small><br>Güç · ${r.guc==null?'Bilinmiyor':Number(r.guc).toLocaleString('tr-TR')}<small>${tarih(r.gucTs)}</small>
    ${r.birim?'<br>Garnizon · '+esc(r.birim)+'<small>'+tarih(r.birimTs)+'</small>':''}`;
  }
  function raporlar(){
@@ -202,19 +203,80 @@
    try{localStorage.setItem(key(),JSON.stringify(rows))}catch{}
    raporlar();
  });
+ // Yaklaşık kara komşulukları, yerel SVG sınırlarından çıkarıldı.
+ const komsu=[null,[31,33,38,46,51,80],[21,27,44,46,63],[15,20,26,32,42,43,64],[13,25,36,49,65,76],[19,55,60,66],[14,18,26,40,42,68,71],[15,32,33,42,48,70],[25,53,75],[20,35,45,48],[16,17,35,43,45],[14,16,26,43,54],[21,23,24,25,49,62],[4,49,56,65,72],[6,11,26,54,67,78,81,18],[3,7,20,32,48],[10,11,41,43,54,77],[10,59],[6,14,19,37,71,78],[5,18,37,55,57,66,71],[3,9,15,45,48,64],[2,12,23,44,47,49,63,72],[39,59],[12,21,44,62],[12,25,28,29,44,58,62,69],[4,8,12,24,36,49,53,69,75],[3,6,11,14,42,43],[2,31,46,63,79,80],[24,29,52,58,61],[24,28,61,69],[65,73],[1,27,80],[3,7,15,42],[1,7,42,51,70],[39,41,59],[9,10,45],[4,25,75,76],[18,19,57,74,78],[1,46,50,51,58,66],[22,59,34],[6,50,66,68,71],[16,34,54,77],[3,6,7,26,32,33,51,68,70],[3,10,11,16,26,45,64],[2,21,23,24,46,58],[9,10,20,35,43,64],[1,2,27,38,44,58,80],[21,56,63,72,73],[7,9,15,20],[4,12,13,21,25,72],[38,40,51,66,68],[1,33,38,42,50,68],[28,55,58,60],[8,25,61,69],[11,14,16,41,81],[5,19,52,57,60],[13,47,65,72,73],[19,37,55],[24,28,38,44,46,52,60,66],[17,22,34,39],[5,52,55,58,66],[28,29,53,69],[12,23,24],[2,21,27,47],[3,20,43,45],[4,13,30,56,73],[5,19,38,40,50,58,60,71],[14,74,78,81],[6,40,42,50,51],[24,25,29,53,61],[7,33,42],[6,18,19,40,66],[13,21,47,49,56],[30,47,56,65],[37,67,78],[8,25,36],[4,36],[16,41],[14,18,37,67,74],[27],[1,27,31,46],[14,54,67]];
+ const ayni=(a,b)=>!!a&&!!b&&a.toLowerCase()===b.toLowerCase();
+ const benim=a=>ayni(a,K.aktifBenimNick());
+ const kodlar=['askeral','bordoal','atlıal','ihaal','tankal','sihaal','gemial','ağırsihaal','f16al','denizaltıal','s400al','süpersonikal','atomal'];
+ function aktarim(text){
+   const satir=text.trim().split(/[\n;,]+/).map(x=>x.trim()).filter(Boolean);
+   let ts=Date.now();
+   if(/^KazHarita /.test(satir[0])){
+     ts=Number(satir.shift().slice(10));
+     if(!Number.isSafeInteger(ts)||ts<=0||ts>Date.now()+60000)return null;
+   }
+   const liste=new Map();
+   for(const line of satir){
+     const m=line.match(/^(\d{1,2}|\p{L}+)\s*[:=-]\s*(?:@([\w-]{1,32})|(boş))$/iu);
+     if(!m)return null;
+     const i=Number(m[1])||ilNo(m[1]);
+     if(!iller[i]||i<1||liste.has(i))return null;
+     liste.set(i,m[2]||'');
+   }
+   return liste.size?{ts,liste}:null;
+ }
+ function kuvvet(s){
+   const r={adet:0,deger:0,hava:0,s400:0};
+   for(const parca of String(s||'').split(/[,·+]/)){
+     const m=parca.trim().match(/^(\d{1,5})\s*[×x]?\s*(.+)$/u);
+     if(!m)continue;
+     const n=Number(m[1]),i=birlik.findIndex(b=>slug(b[0])===slug(m[2]));
+     if(i<0||!n)continue;
+     r.adet+=n;r.deger+=birlik[i][1]*1000*n;
+     if([3,5,7,8].includes(i))r.hava+=birlik[i][2]*n;
+     if(i===10)r.s400+=n;
+   }
+   return r;
+ }
+ function ozet(d){
+   const sahipler=new Map();
+   let bilinen=0;
+   for(let i=1;i<=81;i++){
+     const ad=d[i]?.ad;
+     if(ad!==undefined)bilinen++;
+     if(!ad)continue;
+     const k=ad.toLowerCase();
+     if(!sahipler.has(k))sahipler.set(k,{ad,ids:[],gelir:0,ordu:0});
+     const x=sahipler.get(k);x.ids.push(i);x.ordu+=kuvvet(d[i].birim).deger;x.gelir+=buyuk.has(i)?10000000:1000000;
+   }
+   return '<small>'+bilinen+'/81 ilde sahiplik bilgisi var · '+(81-bilinen)+' bilinmiyor</small>'+
+     [...sahipler.values()].sort((a,b)=>b.ids.length-a.ids.length).map(x=>`<div class="svSahip"><b style="border-color:${renk(x.ad)}">@${esc(x.ad)} · ${x.ids.length} il</b> <small>${para(x.gelir)} / yayın saati${x.ordu?' · Bilinen birlikler '+para(x.ordu):''}</small><div>${x.ids.map(i=>`<button data-yer="${i}">${iller[i]}</button>`).join('')}</div></div>`).join('');
+ }
+ function kural(il,is,kaynak){
+   const d=durum(),ad=d[il]?.ad;
+   if(is==='fethet'&&ad)return 'Son kayıtta bu il sahipli. Bilgiyi güncelle veya başka bir il seç.';
+   if(is==='saldir'&&(benim(ad)||ad===''))return 'Kendi iline veya boş ile saldırılamaz.';
+   if(['aktar','al'].includes(is)&&ad!==undefined&&!benim(ad))return 'Son kayda göre bu il senin değil.';
+   if(['aktar','saldir'].includes(is)&&kaynak&&d[kaynak]?.ad!==undefined&&!benim(d[kaynak].ad))return 'Kaynak il senin olmalı.';
+   if(is==='saldir'&&cephe()[il]?.koruma>Date.now())return 'Hedef koruma altında.';
+ }
+
  function plan(il,is,tip,adet,kaynak,nick){
+   const engel=kural(il,is,kaynak);
+   if(engel)return {bilgi:engel};
    const hedef=iller[il].toLocaleLowerCase('tr-TR'),metro=buyuk.has(il);
    if(is==='al'){
-     const [ad,k,g,max,cmd,kural]=birlik[tip];
+     const [ad,k,g,max,,kural]=birlik[tip],cmd=kodlar[tip];
      if(!Number.isSafeInteger(adet)||adet<1||adet>(max||99999))return {bilgi:'Geçerli bir tam sayı gir.'};
      const bilgi=adet+' × '+ad+' · '+para(k*1000*adet)+' · '+(g*adet).toLocaleString('tr-TR')+' güç'+(max?' · Sınır '+max:'')+(kural?' · '+kural:'');
      if([6,9].includes(tip)&&!kiyi.has(il))return {bilgi:bilgi+' · Bu il kıyıda değil.'};
      return {bilgi:bilgi+(cmd?'':' · Komut biçimi doğrulanana kadar yalnızca hesaplama.'),km:cmd?'!'+cmd+' '+adet+' '+hedef:null};
    }
    if(is==='fethet')return {km:'!fethet '+hedef,bilgi:para(metro?50000000:10000000)+' · En az 10 güç. İlk il serbest, sonraki illerde komşuluk veya deniz koşulu var. Hedef boş olmalı.'};
-   if(is==='ittifak'){
+   if(is.startsWith('ittifak')){
      const ad=nick.trim().replace(/^@/,'');
      if(!/^[\w-]{1,32}$/.test(ad)||slug(ad)===slug(K.aktifBenimNick()||''))return {bilgi:'Başka bir oyuncunun Kick adını gir.'};
+     if(is!=='ittifak')return {km:'!'+is+' '+ad,bilgi:({ittifakkabul:'İttifakı kabul et',ittifakred:'Teklifi reddet',ittifakboz:'İttifakı boz'})[is]+' · @'+ad};
      return {km:'!ittifak @'+ad,bilgi:'Teklif eden ₺100.000.000 öder. En fazla 3 ittifak.'};
    }
    if(!kaynak||il===kaynak)return {bilgi:'Hedef ilinden farklı bir kaynak il seç.'};
@@ -224,18 +286,25 @@
  }
  const list=iller.map((ad,i)=>i?`<option value="${i}">${plaka(i)} · ${ad}</option>`:'').join('');
  K.sekme('savas',{saniye:saat,cik(){yenile=null;secili=null},ciz(el){
-   el.innerHTML=K.bas('⚔️','Savaş','81 il · Ordu planlama ve savaş raporları','<span class="etiket">v23 Beta 3</span>')+`
+   el.innerHTML=K.bas('⚔️','Savaş','81 il · Ordu planlama ve savaş raporları','<span class="etiket">v23 Beta 4</span>')+`
    <div id="sv23">
     <div class="panel svAtlas">
      <div class="svRow"><h3>Türkiye</h3><button class="btn" data-komut="!harita">Harita iste</button><button class="btn" data-komut="!ordu">Ordu iste</button></div>
      <div class="svRow"><input id="svAra" type="search" placeholder="İl veya plaka ara" aria-label="İl veya plaka ara"><select id="svIl" aria-label="Hedef il">${list}</select></div>
+     <details id="svIce"><summary>İl sahiplerini aktar</summary>
+      <p>Orijinal haritayı görebiliyorsan <a href="./beta-assets/kaz-harita.zip" download>Kaz Harita eklentisini indir</a>. ZIP’i açıp Chrome veya Brave’de Uzantılar → Geliştirici modu → Paketlenmemiş öğe yükle ile klasörü seç. Orijinal Savaş ekranında eklentiden listeyi kopyala.</p>
+      <p>Listeyi elle de girebilirsin. Yalnızca bu tarayıcıda saklanır. Güncel liste için yeniden aktar. Oturum bilgisi veya token yapıştırma.</p>
+      <textarea id="svMetin" maxlength="6000" rows="4" aria-label="İl sahipliği listesi" placeholder="Ankara: @Trxae&#10;35: @Oyuncu&#10;Bursa: boş"></textarea>
+      <div id="svOnizle" role="status"></div><button class="btn" id="svKaydet" disabled>Listeyi uygula</button>
+     </details>
      <div id="svCanvas" class="svMap"></div>
      <p id="svHint" class="ack">İl sınırları yükleniyor…</p>
      <div class="svRow"><select id="svOrdu" aria-label="Kayıtlı iller"></select><button class="btn" id="svGit">İle git</button></div>
-     <div id="svCepheler" class="svRow"></div><div id="svMeta"></div><div id="svCephe"></div>
+     <div id="svSahipler"></div><div id="svKomsu"></div>
+     <div id="svCepheler"  class="svRow"></div><div id="svMeta"></div><div id="svCephe"></div>
     </div>
     <div class="panel svForm"><h3>Komut hazırla</h3>
-     <label>İşlem<select id="svIs"><option value="al">Birlik al</option><option value="fethet">İl fethet</option><option value="aktar">Tüm orduyu aktar</option><option value="saldir">Saldır</option><option value="ittifak">İttifak teklif et</option></select></label>
+     <label>İşlem<select id="svIs"><option value="al">Birlik al</option><option value="fethet">İl fethet</option><option value="aktar">Tüm orduyu aktar</option><option value="saldir">Saldır</option><option value="ittifak">İttifak teklif et</option><option value="ittifakkabul">İttifakı kabul et</option><option value="ittifakred">Teklifi reddet</option><option value="ittifakboz">İttifakı boz</option></select></label>
      <div id="svAl"><label>Birlik<select id="svTip">${birlik.map(([ad],i)=>`<option value="${i}">${ad}</option>`).join('')}</select></label><label>Adet<input id="svAdet" type="number" min="1" value="1"></label></div>
      <div id="svNereden" hidden><label>Kaynak il<select id="svKaynak"><option value="">Seç</option>${list}</select></label></div>
      <div id="svKime" hidden><label>Oyuncu<input id="svNick" placeholder="@oyuncu" maxlength="33"></label></div>
@@ -255,6 +324,8 @@
      K.$$('#sv23 [data-il]').forEach(b=>{
        const n=+b.dataset.il,ad=d[n]?.ad;
        b.setAttribute('aria-pressed',String(n===il));
+       b.classList.toggle('svYakin',komsu[il].includes(n));
+       b.classList.toggle('svHedef',is==='saldir'&&komsu[+v('Kaynak')]?.includes(n)&&!!ad&&!benim(ad)&&!kural(n,is,+v('Kaynak')));
        b.classList.toggle('svSavas',sav[n]?.son>Date.now());
        b.classList.toggle('svKalkan',sav[n]?.koruma>Date.now());
        b.style.setProperty('--il',ad?renk(ad):ad===''?'#516574':'#263841');
@@ -262,14 +333,22 @@
        if(title)title.textContent=iller[n]+(ad?' · @'+ad:ad===''?' · Boş':' · Bilinmiyor');
      });
      $('#svMeta').innerHTML=ilBilgi(il);cepheCiz(il);
+     $('#svSahipler').innerHTML=ozet(d);
+     $('#svKomsu').innerHTML='<small>Yaklaşık kara komşuları</small><div>'+komsu[il].map(i=>`<button data-yer="${i}">${iller[i]}</button>`).join('')+'</div>';
      const kayit=$('#svOrdu'),once=kayit.value;
      const ids=Object.keys(d).filter(i=>iller[i]&&d[i]);
      kayit.innerHTML='<option value="">Kayıtlı iller · '+ids.length+'/81</option>'+ids.map(i=>`<option value="${i}">${iller[i]} · ${d[i].ad?'@'+esc(d[i].ad):d[i].ad===''?'Boş':'?'} · ${esc(d[i].guc??'?')} güç</option>`).join('');
      if(ids.includes(once))kayit.value=once;
-     $('#svAl').hidden=is!=='al';$('#svKime').hidden=is!=='ittifak';
+     $('#svAl').hidden=is!=='al';$('#svKime').hidden=!is.startsWith('ittifak');
      $('#svNereden').hidden=!['aktar','saldir'].includes(is);
      const {bilgi,km}=bulunamadi?{bilgi:'İl bulunamadı. Haritadan veya listeden seç.'}:hesap();
      $('#svBilgi').innerHTML=esc(bilgi)+(km?'<code>'+esc(km)+'</code>':'');
+     if(is==='saldir'){
+       const a=d[v('Kaynak')]?.guc,b=d[il]?.guc;
+       const savunma=kuvvet(d[il]?.birim),ordu=kuvvet(d[v('Kaynak')]?.birim);
+       const oran=Math.min(75,savunma.s400*15);
+       $('#svBilgi').innerHTML+=`<p>Kaynak gücü ${esc(a??'?')} · Hedef gücü ${esc(b??'?')}<br>Temel savunma (+%25) ${b==null?'?':(b*1.25).toLocaleString('tr-TR')}<br>${oran?'S-400 · Hava gücü −%'+oran+(ordu.hava?' (≈'+Math.round(ordu.hava*oran/100)+' güç)':''):'S-400 etkisi bilinmiyor'}</p><small>Yeşil çerçeve komşu rakipleri gösterir. İttifak, deniz ve hava etkilerini ayrıca kontrol et.</small>`;
+     }
      $('#svOnay').disabled=!km;
    }
    $('#svIl').value=String(ilkIl);ilkIl=6;
@@ -289,6 +368,28 @@
      if(!n)return;
      bulunamadi=false;$('#svAra').value='';$('#svIl').value=n;ciz();
    }
+   for(const id of ['svSahipler','svKomsu'])$('#'+id).onclick=e=>sec(e.target.closest('[data-yer]')?.dataset.yer);
+   let taslak;
+   $('#svMetin').oninput=e=>{
+     taslak=aktarim(e.target.value);
+     $('#svKaydet').disabled=!taslak;
+     $('#svOnizle').textContent=taslak?[...taslak.liste].map(([i,ad])=>iller[i]+' → '+(ad?'@'+ad:'boş')).join(' · '):'Her satıra bir il ve @oyuncu ya da boş yaz.';
+     if(taslak)taslak.hesap=key();
+   };
+   $('#svKaydet').onclick=()=>{
+     if(!taslak||taslak.hesap!==key())return;
+     const d=durum(),{ts,liste}=taslak;
+     let adet=0;
+     for(const [i,ad] of liste){
+       if((d[i]?.adTs||0)>=ts)continue;
+       isle(iller[i]+': '+(ad?'@'+ad:'boş'),ts,true);
+       adet++;
+     }
+     try{localStorage.setItem(key()+'.iller',JSON.stringify(d))}catch{K.tost('Liste yalnızca bu oturumda tutuluyor.','kotu')}
+     taslak=null;$('#svMetin').value='';$('#svKaydet').disabled=true;
+     $('#svOnizle').textContent=adet+' il güncellendi. Daha yeni kayıtlar korundu.';
+     ciz();
+   };
    $('#svGit').onclick=()=>sec(v('Ordu'));
    const canvas=$('#svCanvas');
    canvas.onclick=e=>sec(e.target.closest('[data-il]')?.dataset.il);

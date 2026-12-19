@@ -62,6 +62,8 @@ const {K,sandbox:s,getEl,store,sent}=require('./chat-fixture')({},22);
   for(const amount of ['50m','hepsi'])assert(panel.innerHTML.includes('data-m="'+amount+'"'));
   bot('⚽ MAÇ! Ferrari Spor (güç 126) – Wolf Spor (güç 60) · 30 sn tahmin açık','m3');
   assert.equal(kart.hidden,false);
+  assert.match(kart.innerHTML,/Ferrari Spor<\/span><small>Güç 126/);
+  assert.match(kart.innerHTML,/Wolf Spor<\/span><small>Güç 60/);
   assert.match(kart.innerHTML,/50M/);
   assert.match(kart.innerHTML,/Hepsi/);
   quick.onclick();side.onclick();side.onclick();

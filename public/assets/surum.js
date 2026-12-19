@@ -8,7 +8,7 @@
     ['v18', ['v18 · Kararlı', 'v17’ye maç takibi eklendi. Maç şeridinde sıradaki maçı ve sonucu, Lig’de takım güçlerini ve tahmin sayacını görürsün. Süre dolunca kuyruktaki tahmin gönderilmez. Slot, rulet, yazı tura ve patlatma animasyonları devam eder.']],
     ['v17', ['v17 · Animasyonlar', 'Şans oyunlarında bot yanıtına bağlı animasyonlar ve klasik lig ekranı.']],
     ['v16', ['v16 · Klasik', 'Komut kuyruğu ve çıkış onayı. Maç şeridi ve yeni sonuç animasyonları kapalı.']],
-    ['beta', ['v23 Beta 3 · Savaş', 'Kazma halkası kesintisiz dolar. Tanınan bot raporlarında savaş ve koruma sürelerini, yağmayı ve saldırı bildirimlerini takip edebilirsin. Bildirimden hedef ile git. Efektler ayarlardan kapatılabilir.']],
+    ['beta', ['v23 Beta 4 · Savaş', 'İl sahiplerini yerel listeden aktar, oyuncuların illerini ve gelirlerini gör. Komşu iller, güç karşılaştırması, 13 birlik komutu ve ittifak işlemleri eklendi. Otomatik sahiplik eşitlemesi yok. Maç tahmin kartı her iki takımın gücünü gösterir.']],
   ]);
   let aktif = 'v22';
   try {
