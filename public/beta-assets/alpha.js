@@ -41,12 +41,61 @@
    if(x&&cmd(m.content)&&durum().stil)x.innerHTML=icerik(m);
  }
  const saat=t=>t&&Number.isFinite(Date.parse(t))?new Date(t).toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'}):'';
+ let acikKart;
+ const araMetni=x=>kim(x).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replaceAll('ı','i');
+ function satirHTML(m){
+   const reply=m.reply?.sender?'<small>↳ @'+esc(m.reply.sender)+'</small>':'';
+   return '<article><time>'+saat(m.createdAt)+'</time><div>'+reply+icerik(m)+'</div></article>';
+ }
  function kart(name,recent){
-   K.perde('<div class="panel aKart"><div class="aBar"><h3>@'+esc(name)+'</h3><button class="btn" data-kapat>Kapat</button></div>'+
-     '<p class="ack">Sohbet belleğindeki '+recent.length+' görünür mesaj · En yeni üstte</p><div class="aMesaj">'+
-     [...recent].reverse().map(m=>'<article><time>'+saat(m.createdAt)+'</time><div>'+icerik(m)+'</div></article>').join('')+
-     '</div><div class="aBar"><button class="btn altin" id="aEtiket">Etiketle</button>'+
+   K.perde('<div class="panel aKart"><div class="aBar"><h3>@'+esc(name)+'</h3><span id="aSay"></span><button class="btn" data-kapat>Kapat</button></div>'+
+     '<div class="aBul"><input type="search" placeholder="Mesaj, emote veya komut ara" aria-label="Mesaj geçmişinde ara" id="aAra">'+
+     '<select id="aTur" aria-label="Mesaj türü"><option value="">Tümü</option><option value="yazi">Mesajlar</option><option value="komut">Komutlar</option><option value="yanit">Yanıtlar</option></select></div>'+
+     '<div class="aMesaj" id="aGecmis" tabindex="0" role="region" aria-label="Mesaj geçmişi">'+recent.map(satirHTML).join('')+'</div>'+
+     '<div class="aGez"><button id="aBas">↑ En eski</button><button id="aSon">↓ En yeni</button></div>'+
+     '<div class="aBar"><button class="btn altin" id="aEtiket">Etiketle</button>'+
      (uygun(name)?Object.entries(tipler).map(([id,t])=>'<button type="button" class="btn" data-kisi="'+id+'">'+t+'</button>').join(''):'')+'</div></div>');
+   const kutu=$('#aGecmis'),ara=$('#aAra'),tur=$('#aTur'),son=$('#aSon'),bas=$('#aBas');
+   const hesap=anahtar();
+   let liste=recent.slice(),yeni=0;
+   const dip=()=>kutu.scrollHeight-kutu.clientHeight-kutu.scrollTop<12;
+   const uyum=m=>{
+     const v=cmd(m.content),isKomut=v&&!['konus','throw'].includes(K.norm(v[1]));
+     if(tur.value==='yanit'&&!m.reply)return false;
+     if(tur.value==='yazi'&&isKomut||tur.value==='komut'&&!isKomut)return false;
+     return araMetni(m.content+' '+(m.reply?.sender||'')).includes(araMetni(ara.value.trim()));
+   };
+   function gez(){
+     bas.disabled=kutu.scrollTop<2;
+     son.disabled=!yeni&&dip();
+     son.textContent=yeni?'↓ '+yeni+' yeni mesaj':'↓ En yeni';
+     son.classList.toggle('yeni',yeni>0);
+   }
+   function goster(altta=true){
+     const bulunan=liste.filter(uyum);
+     kutu.innerHTML=bulunan.map(satirHTML).join('')||'<p class="ack">Eşleşen mesaj yok.</p>';
+     $('#aSay').textContent=(ara.value||tur.value?bulunan.length+' / ':'')+liste.length+' mesaj';
+     yeni=0;
+     kutu.scrollTop=altta?kutu.scrollHeight:0;
+     gez();
+   }
+   kutu.onscroll=gez;
+   ara.oninput=tur.onchange=()=>goster(false);
+   bas.onclick=()=>{kutu.scrollTop=0;gez()};
+   son.onclick=()=>{if(yeni)goster();else{kutu.scrollTop=kutu.scrollHeight;gez()}};
+   $('#aSay').textContent=liste.length+' mesaj';
+   if(!liste.length)goster();
+   kutu.scrollTop=kutu.scrollHeight;gez();
+   acikKart=m=>{
+     if($('#aGecmis')!==kutu||anahtar()!==hesap){acikKart=null;return}
+     if(kim(m.sender)!==kim(name)||!K.mesajDegerlendir(m).goster||!K.mesajlar().includes(m))return;
+     if(liste.some(x=>x===m||m.id&&x.id===m.id))return;
+     const takip=dip()&&!yeni&&!ara.value&&!tur.value;
+     liste.push(m);
+     if(liste.length>Number(window.KazTercih?.v.bellek||250))liste.shift();
+     if(takip)goster();
+     else if(uyum(m)){yeni++;gez()}
+   };
    $('#aEtiket').onclick=()=>{
      K.perdeKapat();
      const el=$('#komut');el.append(document.createTextNode((el.textContent?' ':'')+'@'+name+' '));
@@ -84,6 +133,7 @@
  }
  // Yalnızca komut adı, türler ve sayaçlar kalıcıdır. Sohbet metni kaydedilmez.
  function gozle(m){
+   acikKart?.(m);
    const state=durum();
    if(!state.ogren||m.kanal!==K.sohbetAyar.kanal||!m.id||gorulen.has(m.id))return;
    gorulen.add(m.id);

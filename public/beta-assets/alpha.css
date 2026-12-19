@@ -4,7 +4,7 @@
 .ak>span{padding-left:6px;font-variant-numeric:tabular-nums}
 .aBar{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
 .aBar h3{margin:0 auto 0 0}
-.aMesaj{max-height:48vh;overflow:auto;margin:12px 0;scrollbar-gutter:stable}
+
 .aMesaj article,#aNotlar article{display:flex;align-items:baseline;gap:10px;padding:9px 3px;border-bottom:1px solid #ffffff14;overflow-wrap:anywhere}
 .aMesaj time,#aNotlar small{font-size:12px;font-variant-numeric:tabular-nums;color:#a0a6ac}
 .aMesaj .tc-emote-img{height:28px;vertical-align:middle}
@@ -13,3 +13,25 @@
 #aNotlar small{margin-left:auto}
 #aNotlar b{color:#ffcd76}
 #menu a[data-s="defter"]{color:#a7cafe}
+
+.perde-ic:has(.aKart){width:min(660px,100%);min-width:0;min-height:0}
+.aKart.panel{display:flex;flex-direction:column;gap:12px;margin:0;max-height:calc(100dvh - 44px);box-sizing:border-box;text-align:left;overflow:auto;overscroll-behavior:contain}
+.aKart .aBar h3{overflow-wrap:anywhere}
+#aSay,.aMesaj small{font-size:12px;color:#a0aab6}
+.aBul,.aGez{display:flex;gap:8px;justify-content:space-between}
+.aBul input,.aBul select{color:inherit;background:#111418;border:1px solid #353942;border-radius:9px;font:inherit;padding:9px;min-width:0}
+.aBul input{flex:1}
+.aKart :focus-visible{outline:2px solid #ffb747;outline-offset:1px}
+.aMesaj{height:clamp(160px,49dvh,510px);min-height:88px;overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable;scrollbar-color:#797f8d #16191e;scrollbar-width:auto;border:1px solid #30333b;border-radius:12px;background:#101216;padding:0 10px}
+.aMesaj article{line-height:1.55;font-size:14px;padding:10px 4px;align-items:flex-start}
+.aMesaj article:last-child{border-bottom:0}
+.aMesaj article:hover{background:#ffffff06}
+.aMesaj time{flex:none;font-variant-numeric:tabular-nums;min-width:38px;padding-top:2px}
+.aMesaj small{display:block;color:#a7cafe}
+.aMesaj article>div{min-width:0;white-space:pre-wrap}
+.aMesaj img.tc-emote-img,.aMesaj img.tc-emote-img.buyuk{height:28px;width:30px;object-fit:contain;margin:0;vertical-align:middle}
+.aGez button{cursor:pointer;font:inherit;font-size:13px;color:#ffd08a;padding:5px 9px;border:0;border-radius:7px;background:#ffffff08}
+.aGez button:disabled{cursor:default;color:#848a95}
+.aGez button.yeni{background:#ffbd58;color:#221401;font-weight:700}
+.aKart .aBar:last-child .btn{flex:1;padding:9px 11px}
+@media(max-width:540px){.aKart.panel{padding:12px;gap:8px}.aKart .btn,.aBul select{font-size:12px}.aMesaj{padding:0 5px}.aMesaj article{gap:5px}.aBul input{font-size:16px}}
