@@ -6,8 +6,8 @@ for (const path of ['/','/v19','/beta','/beta-v21']) {
   const beta=path!=='/';
   const html = src((beta?path.slice(1):'index')+'.html');
   assert.equal(html.includes('id="yayinKaynak"'),beta);
-  for (const file of ['cekirdek.js','kumarhane.js','mulk.js','site.css']) {
-    assert(html.includes('./'+(path==='/beta-v21' && file==='mulk.js'?'beta21/':path==='/v19' && file==='cekirdek.js'?'v19-assets/':beta?'beta-assets/':'assets/')+file));
+  for (const file of ['cekirdek.js','kumarhane.js','mulk.js','site.css','lig.js']) {
+    assert(html.includes('./'+(path==='/beta-v21' && ['mulk.js','lig.js'].includes(file)?'beta21/':path==='/v19' && file==='cekirdek.js'?'v19-assets/':beta?'beta-assets/':'assets/')+file));
   }
   for (const [,file] of html.matchAll(/(?:src|href)="\.\/([^"?]+)/g)) assert(fs.existsSync('public/'+file),file);
   for (const id of ['beta','v20','v19','v16','v17','v18',null,'invalid']) {
