@@ -1,3 +1,4 @@
+import '../../public/beta-assets/iz10.js';
 import {ulkeler as iller} from './ulkeler.js';
 const norm=s=>s.toLocaleLowerCase('tr-TR').replaceAll('ı','i').normalize('NFD').replace(/\p{M}/gu,'');
 const no=s=>s?iller.findIndex(x=>norm(x)===norm(s)):0;
@@ -34,16 +35,24 @@ export function olaylar(m){
  return rows;
 }
 const goruldu=new Map();
+const numaralar=new Map(iller.map((x,i)=>[norm(x),i]));
+export const sonKayitlar=m=>String(m?.sender?.username||m?.sender?.slug).toLowerCase()==='throwmadeni'&&m.id
+ ? globalThis.KazIz10(String(m.content||'').slice(0,2000),x=>numaralar.get(norm(x))) : [];
+export const sonSQL=`INSERT INTO dunya_son(kanal,id,ts,veri) VALUES(?,?,?,?)
+ ON CONFLICT(kanal,id) DO UPDATE SET ts=excluded.ts,veri=excluded.veri
+ WHERE excluded.ts>dunya_son.ts`;
 export async function kaydet(db,k,m){
  if(!db||!kanalOk(k))return;
- const rows=olaylar(m);
- if(!rows.length)return;
+
  const id=k+':'+m.id;
  if(goruldu.has(id))return;
+ const son=sonKayitlar(m);
+ const rows=son.length?[]:olaylar(m);
+ if(!rows.length&&!son.length)return;
  goruldu.set(id,true);
  if(goruldu.size>512)goruldu.delete(goruldu.keys().next().value);
  const ts=Date.parse(m.created_at)||Date.now();
  if(ts>Date.now()+30000)return;
  const sql='INSERT OR IGNORE INTO dunya_olay(kanal,mid,il,tur,ad,ts,bitis,kaynak,ganimet) VALUES(?,?,?,?,?,?,?,?,?)';
- try{await db.batch(rows.map(r=>db.prepare(sql).bind(k,String(m.id),r.il,r.tur,r.ad??null,ts,r.sn==null?null:ts+r.sn*1000,r.kaynak??null,r.ganimet??null)));}catch(e){goruldu.delete(id);throw e}
+ try{await db.batch(son.length?son.map(r=>db.prepare(sonSQL).bind(k,r.id,ts,JSON.stringify(r))):rows.map(r=>db.prepare(sql).bind(k,String(m.id),r.il,r.tur,r.ad??null,ts,r.sn==null?null:ts+r.sn*1000,r.kaynak??null,r.ganimet??null)));}catch(e){goruldu.delete(id);throw e}
 }

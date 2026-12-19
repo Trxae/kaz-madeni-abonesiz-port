@@ -213,7 +213,10 @@
    if(o.tip!=='savas23'||o.kanal!==K.sohbetAyar.kanal)return;
    const text=String(o.metin||'').slice(0,1600),rows=oku(),ts=Date.parse(o.tarih)||Date.now();
    if(rows.some(r=>(o.id&&r.id===o.id)||(r.text===text&&Math.abs(ts-r.ts)<5000)))return;
-   b5?.ittifak(text,ts);isle(text,ts);savas(text,ts);yenile?.();
+   const takip=globalThis.KazIz10?.(text,ilNo)||[];
+   if(takip.length)guncelle10(takip.map(x=>({...x,ts})));
+   else {b5?.ittifak(text,ts);isle(text,ts);savas(text,ts)}
+   yenile?.();
    rows.push({text,ts,id:o.id});rows.sort((a,b)=>b.ts-a.ts);rows.splice(30);
    try{localStorage.setItem(key(),JSON.stringify(rows))}catch{}
    raporlar();
@@ -225,6 +228,43 @@
  const kodlar=['askeral','bordoal','atlıal','ihaal','tankal','sihaal','gemial','ağırsihaal','f16al','denizaltıal','s400al','süpersonikal','atomal','s300al','f35al','hidrojenal','gazapal'];
  const ortak=new Map();
  const topluluk=()=>ortak.get(key())||{gozlem:[],son:[]};
+ const baglar=new Map();
+ function iliskiler(){
+   const k=key()+'.ag10';
+   if(!baglar.has(k)){
+     let veri;
+     try{veri=JSON.parse(localStorage.getItem(k))}catch{}
+     baglar.set(k,new Map(Array.isArray(veri)?veri.filter(x=>Array.isArray(x)&&x.length===2):[]));
+   }
+   return baglar.get(k);
+ }
+ function guncelle10(rows){
+   const ag=iliskiler(),d=durum();
+   let agYeni=false,ulkeYeni=false;
+   for(const x of rows){
+     if(!Number.isFinite(x.ts)||!/^[-\w]{1,32}$/.test(x.ad))continue;
+     if(x.il&&iller[x.il]){
+       const r=d[x.il];
+       if(r?.adTs>=x.ts&&r.kaynak!=='Aktarılan liste')continue;
+       if(r?.kaynak==='Aktarılan liste')delete r.adTs;
+       isle(iller[x.il]+': @'+x.ad,x.ts,true);
+       const u=d[x.il];if(!u||u.ad!==x.ad)continue;
+       if(Number.isSafeInteger(x.guc)&&x.guc>=0&&x.ts>=(u.gucTs||0)){
+         u.guc=x.guc;u.gucTs=x.ts;
+         if(!x.birim&&u.birimTs<x.ts){delete u.birim;delete u.birimTs}
+       }
+       if(x.birim&&x.ts>=(u.birimTs||0)){
+         u.birim=x.birim.split('·').map(t=>t.replace(/^[^\d]+/u,'')).join(', ');u.birimTs=x.ts;
+       }
+       ulkeYeni=true;
+     }else if((x.diger||Object.hasOwn(renkler,x.renk))&&x.ts>(ag.get(x.id)?.ts||0)){
+       ag.set(x.id,x);agYeni=true;
+     }
+   }
+   if(ulkeYeni)try{localStorage.setItem(key()+'.iller',JSON.stringify(d))}catch{}
+   if(agYeni)try{localStorage.setItem(key()+'.ag10',JSON.stringify([...ag]))}catch{}
+   b5?.agGuncelle?.([...ag.values()]);
+ }
  function birlestir(data){
    for(const {il,ad,ts} of data.iller){
      if(!iller[il]||typeof ad!=='string')continue;
@@ -232,6 +272,7 @@
      if(r?.kaynak==='Aktarılan liste')delete r.adTs;
      isle(iller[il]+': '+(ad?'@'+ad:'boş'),ts,true);
    }
+   guncelle10(data.takip||[]);
    if(data.iller.length)try{localStorage.setItem(key()+'.iller',JSON.stringify(durum()))}catch{}
    const d=cephe();
    for(const e of [...data.son].reverse()){
@@ -262,8 +303,16 @@
    let bekle=false;
    async function getir(zorla=false){
      if(!uygun()||bekle)return;
-     if(!zorla&&Date.now()-topluluk().zaman<60000){
-       durumEl.textContent='Son dakika içinde eşitlendi.';return;
+     if(!zorla&&!ortak.has(kim)){
+       try{
+         const once=JSON.parse(sessionStorage.getItem(kim+'.ortak10'));
+         if(once&&Date.now()-once.zaman<1800000&&once.zaman<=Date.now()){
+           ortak.set(kim,once);yenile?.();
+         }
+       }catch{}
+     }
+     if(!zorla&&Date.now()-topluluk().zaman<1800000){
+       durumEl.textContent='Sohbetten takip · Son eşitleme '+new Date(topluluk().zaman).toLocaleTimeString('tr-TR');return;
      }
      bekle=true;$('#svEsitle').disabled=true;
      durumEl.textContent='Ortak harita yükleniyor…';
@@ -273,6 +322,7 @@
        const data=await res.json();
        if(!uygun())return;
        birlestir(data);ortak.set(kim,{...data,zaman:Date.now()});
+       try{sessionStorage.setItem(kim+'.ortak10',JSON.stringify(ortak.get(kim)))}catch{}
        durumEl.textContent='Ortak kayıt · #'+kanal+' · '+new Date().toLocaleTimeString('tr-TR');
        yenile?.();
      }catch{if(uygun())durumEl.textContent='Ortak kayıt alınamadı. Yerel kayıtlar gösteriliyor.'}
@@ -376,7 +426,7 @@
  }
  const list=iller.map((ad,i)=>i?`<option value="${i}">${plaka(i)} · ${ad}</option>`:'').join('');
  K.sekme('savas',{saniye:saat,cik(){yenile=null;secili=null},ciz(el){
-   el.innerHTML=K.bas('⚔️','Savaş','175 ülke · 17 birlik · Ordu planlama ve savaş raporları',b5?'<span class="etiket">v23 Beta 9</span>':'<span class="etiket">Alpha</span>')+`
+   el.innerHTML=K.bas('⚔️','Savaş','175 ülke · 17 birlik · Ordu planlama ve savaş raporları',b5?'<span class="etiket">v23 Beta 10</span>':'<span class="etiket">Alpha</span>')+`
    <div id="sv23">
     <div class="panel svAtlas">
      <div class="svRow"><h3>Dünya</h3><button class="btn" data-komut="!harita">Harita iste</button><button class="btn" data-komut="!ordu">Ordu iste</button><button class="btn" data-komut="!ittifaklar">İttifaklar</button></div>
@@ -393,6 +443,7 @@
      <p id="svHint"  class="ack">Ülke sınırları yükleniyor…</p>
      <div class="svRow"><select id="svOrdu" aria-label="Kayıtlı ülkeler"></select><button class="btn" id="svGit">Ülkeye git</button></div>
      ${b5?'<div id="svCephe9"></div><div id="svSon9" role="status"></div>':''}
+     <details><summary>İttifaklar ve renkler · Son bot kayıtları</summary><div id="svAg10"></div></details>
      <div id="svSahipler"></div><div id="svKomsu"></div>
      <div id="svCepheler"  class="svRow"></div><div id="svMeta"></div><div id="svCephe"></div>
     </div>
@@ -419,9 +470,13 @@
      const il=+v('Il'),is=v('Is');
      const d=durum(),sav=cephe();
      ortakCiz();
+     const ag=[...iliskiler().values()];
+     b5?.agGuncelle?.(ag);
      const boyalar=new Map();
-     for(const r of Object.values(d))if(r.ad&&Object.hasOwn(renkler,r.boya)&&(!boyalar.has(r.ad)||boyalar.get(r.ad).boyaTs<r.boyaTs))boyalar.set(r.ad,r);
+     for(const x of ag)if(Object.hasOwn(renkler,x.renk))boyalar.set(x.ad.toLowerCase(),{boya:x.renk,boyaTs:x.ts});
+     for(const r of Object.values(d))if(r.ad&&Object.hasOwn(renkler,r.boya)&&(!boyalar.has(r.ad.toLowerCase())||boyalar.get(r.ad.toLowerCase()).boyaTs<r.boyaTs))boyalar.set(r.ad.toLowerCase(),r);
      const gozlem=new Map(topluluk().gozlem.filter(x=>x.tur==='il'&&Date.now()-x.ts<86400000).map(x=>[x.il,x.ad]));
+     $('#svAg10').innerHTML=ag.filter(x=>x.aktif||x.renk).map(x=>`<p>${x.renk?'🎨':'🤝'} @${esc(x.ad)} · ${x.renk?esc(x.renk):'@'+esc(x.diger)} <small>${new Date(x.ts).toLocaleString('tr-TR')}</small></p>`).join('')||'Henüz kayıt yok.';
      $('#svPaylas').textContent=iller[il]+' için paylaş';
      const hareket=!window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches&&window.KazTercih?.v.savasEfekt!==false&&window.KazTercih?.v.performans!=='Tasarruf';
      $('#sv23').classList.toggle('svHareket',hareket);
@@ -435,7 +490,7 @@
        b.classList.toggle('svKalkan',sav[n]?.koruma>Date.now());
        const iddia=ad===undefined&&gozlem.get(n);
        b.classList.toggle('svIddia',!!iddia);
-       b.style.setProperty('--il',ad?(renkler[boyalar.get(ad)?.boya]||renk(ad)):ad===''?'#516574':iddia?renk(iddia):'#263841');
+       b.style.setProperty('--il',ad?(renkler[boyalar.get(ad.toLowerCase())?.boya]||renk(ad)):ad===''?'#516574':iddia?renk(iddia):'#263841');
        const title=b.querySelector('title');
        if(title)title.textContent=(d[n]?.ozel?d[n].ozel+" · ":"")+iller[n]+(ad?' · @'+ad:ad===''?' · Boş':iddia?' · @'+iddia+' (bildirim)':' · Bilinmiyor');
      });

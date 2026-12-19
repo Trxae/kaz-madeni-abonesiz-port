@@ -9,6 +9,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('nod
   komut:{value:(km,opt)=>calls.push({km,opt})}
  });
  s.K=app;
+ vm.runInContext(fs.readFileSync('public/beta-assets/iz10.js','utf8'),s);
  vm.runInContext(fs.readFileSync('public/beta-assets/cephe5.js','utf8'),s);
  vm.runInContext(fs.readFileSync('public/beta-assets/dunya5.js','utf8'),s);
  vm.runInContext(fs.readFileSync('public/beta-assets/savas23.js','utf8'),s);
@@ -133,6 +134,12 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('nod
  set('Il',83);assert.match(el('Meta').innerHTML,/Kartal Yuvası/);
  bot('changed',"@Yeni Kanada'yı fethetti!");
  assert.doesNotMatch(el('Meta').innerHTML,/Kartal Yuvası/);
+ bot('power10','🌐 !tankal 1 138 → 🛡️ @Bar 1 Tank aldı (−₺10.000.000)! Rusya ülkesinin gücü 1.150 oldu · Nakit ₺99');
+ set('Il',138);assert.match(el('Meta').innerHTML,/@Bar/);assert.match(el('Meta').innerHTML,/1.150/);
+ bot('renk10','🎨 @Bar haritadaki rengin artık kırmızı! Bütün ülkelerin bu renge boyandı.');
+ bot('ag10','🤝🎉 İTTİFAK KURULDU! @Trxae ve @Bar artık müttefik!');
+ assert.match(el('Ag10').innerHTML,/kırmızı/);
+ set('Is','saldir');assert(el('Onay').disabled);assert.match(el('Bilgi').innerHTML,/müttefikin/);
  assert(!fs.readFileSync('public/v22.html','utf8').includes('savas23'));
  console.log('v23 Beta OK');
 })().catch(e=>{console.error(e);process.exitCode=1});

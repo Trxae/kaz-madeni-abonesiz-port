@@ -6,14 +6,15 @@ export async function onRequestGet({request,env}){
  const k=new URL(request.url).searchParams.get('kanal');
  if(!kanalOk(k))return cevap({},400);
  const db=env.KAZ_SAVAS;
- const [iller,son,gozlem]=await db.batch([
+ const [iller,son,gozlem,takip]=await db.batch([
   db.prepare(`WITH RECURSIVE iller(n) AS (SELECT 1 UNION ALL SELECT n+1 FROM iller WHERE n<175)
   SELECT il,ad,ts FROM iller JOIN dunya_olay ON dunya_olay.rowid=(SELECT o.rowid FROM dunya_olay o
   WHERE o.kanal=? AND o.il=iller.n AND o.tur='il' ORDER BY o.ts DESC LIMIT 1)`).bind(k),
   db.prepare("SELECT il,ad,ts,tur,bitis,kaynak,ganimet FROM dunya_olay WHERE kanal=? AND tur!='il' AND ts>? ORDER BY ts DESC LIMIT 60").bind(k,Date.now()-86400000),
-  db.prepare("SELECT il,ad,tur,ts FROM (SELECT il,ad,tur,ts,row_number() OVER(PARTITION BY il,tur ORDER BY ts DESC) n FROM dunya_gozlem WHERE kanal=? AND ts>?) WHERE n=1").bind(k,Date.now()-86400000)
+  db.prepare("SELECT il,ad,tur,ts FROM (SELECT il,ad,tur,ts,row_number() OVER(PARTITION BY il,tur ORDER BY ts DESC) n FROM dunya_gozlem WHERE kanal=? AND ts>?) WHERE n=1").bind(k,Date.now()-86400000),
+  db.prepare("SELECT ts,veri FROM dunya_son WHERE kanal=?").bind(k)
  ]);
- return cevap({iller:iller.results,son:son.results,gozlem:gozlem.results});
+ return cevap({takip:takip.results.map(x=>({...JSON.parse(x.veri),ts:x.ts})),iller:iller.results,son:son.results,gozlem:gozlem.results});
 }
 export async function onRequestPost({request,env,data}){
  if(new URL(request.url).searchParams.get("v")!=="5")return cevap({},409);

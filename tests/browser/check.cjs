@@ -6,13 +6,14 @@ const b=await chromium.launch({executablePath:process.env.BROWSER_PATH||'C:/Prog
 try{
 for(const width of [1440,390]){
 const c=await b.newContext({viewport:{width,height:900},serviceWorkers:'block'}),posts=[],errors=[];
-let ws;await c.routeWebSocket(/.*/,w=>{if(w.url().includes('chat-ws'))ws=w});
+let ws,syncCount=0;await c.routeWebSocket(/.*/,w=>{if(w.url().includes('chat-ws'))ws=w});
 await c.route('**/*',r=>{
 const req=r.request(),u=new URL(req.url()),p=u.pathname;
 if(u.hostname==='files.kick.com')return r.fulfill({contentType:'image/svg+xml',body:'<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24"/>'});if(u.origin!=='https://offline.test')return r.abort();
 if(p.startsWith('/api/')){
+if(p==='/api/savas')syncCount++;
 if(req.method()!=='GET')posts.push([p,req.postData()]);
-return r.fulfill({json:p==='/api/me'?{loggedIn:true,oauthEnabled:true,user:{name:'Trxae',id:999},kanallar:['pressthrow']}:p==='/api/savas'?{iller:[],son:[],gozlem:[]}:{ok:true,live:true,emotes:[]}})
+return r.fulfill({json:p==='/api/me'?{loggedIn:true,oauthEnabled:true,user:{name:'Trxae',id:999},kanallar:['pressthrow']}:p==='/api/savas'?{iller:[],son:[],gozlem:[],takip:[{id:'u160',il:160,ad:'Trxae',guc:16575,ts:Date.now()-30000}]}:{ok:true,live:true,emotes:[]}})
 }
 const f=path.resolve('public',p==='/beta-v22'?'beta-v22.html':p.slice(1));
 if(f.startsWith(path.resolve('public')+path.sep)&&fs.existsSync(f)&&fs.statSync(f).isFile())return r.fulfill({path:f})
@@ -32,6 +33,7 @@ assert.ok(info[0]&&info[1]<=width&&!info[2],n+JSON.stringify(info));assert.equal
 if(n==='savas'){
 await loc('#svCanvas svg').waitFor()
 assert.equal(await t.locator('#svCanvas [data-il]').count(),175)
+assert.match(await loc('#svMeta').innerText(),/16.575/)
 await click('#svZoom')
 const map=loc('#svCanvas svg'),box=await map.boundingBox()
 await t.mouse.move(box.x+box.width/2,box.y+box.height/2)
@@ -83,6 +85,8 @@ send('⚽ 🥈 2. LİG MAÇ! Kurbağa Spor (güç 50) – Zümrüt FK (güç 54)
 await t.waitForTimeout(750)
 assert.ok(await loc('#macKart22').isVisible());for(const s of ['Güç 50','Güç 54','50M','Hepsi'])assert.ok((await loc('#macKart22').innerText()).includes(s));console.log('match',await loc('#macKart22').isVisible(),(await loc('#macKart22').innerText()).slice(0,150),'cash',await t.evaluate(()=>K.O().nakit))
 await t.reload({waitUntil:'domcontentloaded'});await t.waitForTimeout(400);assert.deepEqual(await t.evaluate(()=>[K.mesajlar().length,K.O().envanter?.[64],K.O().nakit]),[20,1,422899978])
+await go('savas');await loc('#svCanvas svg').waitFor()
+assert.equal(syncCount,1);assert.match(await loc('#svMeta').innerText(),/16.575/)
 assert.deepEqual(errors,[]);assert.deepEqual(posts,[])
 console.log('errors',errors.length,posts);await c.close()
 }

@@ -14,7 +14,14 @@ window.KazCephe5=({key,iller,ilNo,benim,komsu,kuvvet,gelir:saatlik})=>{
  function kaydet(d){
    try{localStorage.setItem(d.k,JSON.stringify(d))}catch{}
  }
- const dost=ad=>!!ad&&durum().dost.some(a=>String(a).toLowerCase()===ad.toLowerCase());
+ let ag=[];
+ const agGuncelle=liste=>{ag=liste.filter(x=>x.diger&&typeof x.ad==='string'&&typeof x.diger==='string')};
+ const ayni=(a,b)=>!!a&&!!b&&a.toLowerCase()===b.toLowerCase();
+ function dost(ad){
+   if(!ad)return false;
+   const d=durum(),x=ag.find(x=>benim(x.ad)&&ayni(x.diger,ad)||benim(x.diger)&&ayni(x.ad,ad));
+   return x&&x.ts>d.ts?x.aktif:d.dost.some(a=>ayni(String(a),ad));
+ }
  function ittifak(text,ts){
    const m=text.trim().replaceAll('**','').match(/^[^\p{L}@!]*(?:ittifaklar(?:ın)?\s*[:·]\s*@([\w-]+)|@([\w-]+)\s*[,·]?\s*(?:müttefiklerin|ittifakların))\s*[:·]\s*(.+)$/iu);
    if(!m||!benim(m[1]||m[2]))return;
@@ -81,6 +88,17 @@ window.KazCephe5=({key,iller,ilNo,benim,komsu,kuvvet,gelir:saatlik})=>{
    const ids=Object.keys(d).map(Number).filter(i=>iller[i]&&d[i]?.ad);
    for(const a of ids.filter(i=>benim(d[i].ad)))
      for(const b of ids.filter(i=>dost(d[i].ad)))yol.push([a,b,false,'ittifak']);
+   const ulkeler=new Map();
+   for(const i of ids){
+     const k=d[i].ad.toLowerCase();
+     if(!ulkeler.has(k))ulkeler.set(k,[]);
+     ulkeler.get(k).push(i);
+   }
+   for(const x of ag){
+     if(!x.aktif||benim(x.ad)||benim(x.diger))continue;
+     for(const a of ulkeler.get(x.ad.toLowerCase())||[])
+       for(const b of ulkeler.get(x.diger.toLowerCase())||[])yol.push([a,b,false,'ittifak']);
+   }
    for(const x of aktif)if(x.no)yol.push([x.no,x.i,false,x.tur,x.mod]);
    if(onizle&&kaynak&&il!==kaynak)yol.push([kaynak,il,true,'plan']);
    const imza=JSON.stringify([yol,hareket]);
@@ -161,5 +179,5 @@ window.KazCephe5=({key,iller,ilNo,benim,komsu,kuvvet,gelir:saatlik})=>{
    return Math.min(Infinity,...aktif.map(x=>x.bitis));
 
  }
- return {ciz,olay,ittifak,dost,aktif:ortak=>acik(tarihce(ortak))};
+ return {ciz,olay,ittifak,dost,agGuncelle,aktif:ortak=>acik(tarihce(ortak))};
 };

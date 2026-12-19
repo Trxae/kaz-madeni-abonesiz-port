@@ -5,6 +5,7 @@ import {kaydet} from '../functions/_lib/savas.js';
 import {onRequestGet,onRequestPost} from '../functions/api/savas.js';
 const sql=new DatabaseSync(':memory:');
 sql.exec(readFileSync('savas-dunya.sql','utf8'));
+sql.exec(readFileSync('savas-takip.sql','utf8'));
 const db={prepare:q=>({bind:(...a)=>({q,a})}),batch:async arr=>arr.map(({q,a})=>{
  const p=sql.prepare(q);
  return /^INSERT|^DELETE/.test(q)?{meta:p.run(...a)}:{results:p.all(...a)};
@@ -49,4 +50,20 @@ await bot(10,'Kaynak: Türkiye · Hedef: Fransa · Savaş bitti · Ganimet ₺12
 const son=(await oku()).son;
 assert.equal(son.find(x=>x.tur==='destek').kaynak,160);
 assert.equal(son.find(x=>x.ganimet===12000).kaynak,160);
+const tank='🌐 !tankal 1 160 → 🛡️ @Bar 1 Tank aldı (−₺10.000.000)! Türkiye ülkesinin gücü 1.150 oldu · Nakit ₺32';
+await Promise.all(Array.from({length:15},()=>bot(21,tank)));
+await bot(20,tank.replace('1.150','150'));
+await bot(22,tank.replace('1.150','999'),'fake');
+await bot(23,'🌐 !konuş → '+tank);
+await bot(24,'🎨 @Bar bu renk @Foo adına kayıtlı.');
+await bot(25,'🤝🎉 İTTİFAK KURULDU! @Foo ve @Bar artık müttefik!');
+await bot(26,'🎨 @Bar haritadaki rengin artık mavi! Bütün ülkelerin bu renge boyandı.');
+await bot(27,'🪖 @Foo toplam ordun: 🪖 10 Er · ülkelerin: Portekiz 🛡️10 · saatte +₺1.000.000 · 🏳️ ülke alma hakkın 1');
+const sonuc=(await oku()).takip;
+assert.equal(sonuc.length,4);
+assert.equal(sonuc.find(x=>x.il===160).guc,1150);
+assert.equal(sonuc.find(x=>x.il===134).birim,'🪖 10 Er');
+assert.equal(sonuc.find(x=>x.aktif).diger,'Bar');
+assert.equal(sonuc.find(x=>x.renk).renk,'mavi');
+assert(!JSON.stringify(sonuc).includes('Nakit'));
 console.log('Ortak savaş OK');
