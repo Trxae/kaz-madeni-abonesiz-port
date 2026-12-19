@@ -1,0 +1,18 @@
+.tc-durum{flex-wrap:wrap;gap:5px}
+.tc-baglanti{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.tc-msg .tc-ad{cursor:pointer}
+.tc-msg .tc-ad:hover{text-decoration:underline}
+.tc-msg.bana22{background:#172a40;border-left-color:#67baff}
+.tc-msg .yanit-dugme{opacity:0;color:#99ceff}
+.tc-msg:hover .yanit-dugme,.tc-msg:focus-within .yanit-dugme{opacity:1}
+@media(hover:none){.tc-msg .yanit-dugme{opacity:1}}
+#anma22[aria-pressed=true],#ara22[aria-expanded=true],#yildiz22[aria-pressed=true]{background:#20441c;color:#8aff73}
+#arama22:not([hidden]),#sira22>div,#hata22>div{display:flex;align-items:center;gap:8px;padding:5px 10px}
+#sorgu22{flex:1;min-width:0}
+#sira22,#hata22{font-size:12px;overflow:auto;max-height:115px;flex-shrink:0;background:#13161a;border-top:1px solid #35393e}
+#sira22 span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#sira22 small{color:#ffd278;font-variant-numeric:tabular-nums}
+#hata22{color:#ffa5a5;overflow-wrap:anywhere}
+#sira22 button,#hata22 button{font:inherit;border-radius:5px;padding:3px 6px;background:#302329;color:#ffa5a5;border:1px solid #603443;cursor:pointer}
+.emote-hucre.fav22::before{content:'★';position:absolute;top:0;left:0;color:#ffc75a;font-size:11px}
+#tcMesajlar [hidden]{display:none}

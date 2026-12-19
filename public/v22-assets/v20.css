@@ -1,0 +1,12 @@
+#hPay{color:#94ee80;font-size:13px;font-weight:700;white-space:nowrap}
+.yanit-alan:empty,.anma-liste:empty{display:none}
+.yanit-alan,.anma-liste{min-width:0;padding:4px;background:#121518}
+.yanit-alan button,.anma-liste button,.yanit-alinti,.yanit-dugme{border:none;background:transparent;color:#abd5ff;cursor:pointer;font:inherit;padding:3px 6px}
+.yanit-alan button,.yanit-alinti{display:block;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px}
+.yanit-alinti{border-left:2px solid #84ceff;background:#8cbaff12}
+.yanit-dugme{opacity:.6;line-height:1}
+.anma-liste .secili,.anma-liste button:hover,.yanit-alinti:hover,.yanit-dugme:hover{background:#273441;opacity:1}
+.yanit-agac{max-height:75vh;overflow:auto;text-align:left;overflow-wrap:anywhere}
+.yanit-agac div{margin:8px 0;border-left:2px solid #408752;padding:6px 10px}
+.yanit-agac b{color:#80ee82}
+.yanit-agac img{height:24px}

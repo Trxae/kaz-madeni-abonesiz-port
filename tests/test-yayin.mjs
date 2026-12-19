@@ -9,7 +9,7 @@ const req=async (path,id,name='Trxae',exp=Date.now()+360000)=>{
  const cookie=id?await sealCookie(env,{at:'local-test',u:{id,name},exp}):'invalid';
  return onRequest({env,request:new Request('https://example.org'+path,{headers:{Cookie:'kaz_sess='+cookie}}),data:{},next:async()=>new Response('ok')});
 };
-for(const path of ['/','/beta-v21','/beta-v22','/v19','/beta','/api/lig','/api/chat','/api/chat-ws','/api/realtime','/api/me']){
+for(const path of ['/','/beta-v21','/beta-v22','/v22','/v19','/beta','/api/lig','/api/chat','/api/chat-ws','/api/realtime','/api/me']){
  assert.equal((await req(path)).status,403);
  assert.equal((await req(path,100)).status,403);
  assert.equal((await req(path,26964921)).status,200);

@@ -1,7 +1,7 @@
 const assert=require('node:assert/strict');
 const fixture=require('./chat-fixture');
 (async()=>{
- for(const version of [22,true,false]){
+ for(const version of ['v22',22,true,false]){
   const {K,getEl,sent,sandbox:s,store}=fixture({setTimeout:()=>0},version);
   const btn=getEl('#quick');
   getEl('#sonEmoteler').querySelectorAll=()=>[btn];
@@ -22,18 +22,18 @@ const fixture=require('./chat-fixture');
   assert.equal(d.pay,2013516);
   bot('7',first);
   assert.equal(d.pay,0);assert.equal(d.odenen,8534602);assert.equal(d.depo['🥛'].adet,0);
-  if(version===22){
+  if([22,'v22'].includes(version)){
     bot('7',first);
     bot('7b','🌐 !deposat → '+first);
     assert.equal(d.satislar.length,1);
   }
-  assert.equal(K.O().nakit,version===22?8589602:55000);assert.equal(K.O().banka,123456);
-  if(version===22)assert.equal(d.satislar[0].satici,'Eleman');
+  assert.equal(K.O().nakit,[22,'v22'].includes(version)?8589602:55000);assert.equal(K.O().banka,123456);
+  if([22,'v22'].includes(version))assert.equal(d.satislar[0].satici,'Eleman');
   bot('8','⚙️ @Trxae (@Patron) üretti: 🥛+37 ≈₺3.225.000 · !deposat');
   assert.equal(d.pay,1290000);
   bot('9','🌐 !deposat → 📦 @Patron depoyu sattı (₺22.254.000) → @Patron +₺22.182.486 · 💼 üretenlere: @Trxae +₺23.664 · Nakit ₺261.330.950');
-  assert.equal(d.pay,0);assert.equal(d.odenen,23664);assert.equal(K.O().nakit,version===22?8613266:55000);
-  if(version===22){
+  assert.equal(d.pay,0);assert.equal(d.odenen,23664);assert.equal(K.O().nakit,[22,'v22'].includes(version)?8613266:55000);
+  if([22,'v22'].includes(version)){
     bot('9b','💰 @Trxae Nakit ₺8.613.266 · Banka ₺123.456');
     bot('7',first);
     assert.equal(K.O().nakit,8613266);

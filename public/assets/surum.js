@@ -1,15 +1,16 @@
 (() => {
   const anahtar = 'kaz.surum.1';
   const secimler = new Map([
-    ['v21', ['v21 · Güncel', '!takımım ile takım kartını güncelle. Dolu mevkiler işaretlenir, satışta kart sıfırlanır. İki lig sohbetten ve 30 dakikalık ortak kayıttan güncellenir. Çiftlik vitrini, damızlıklar, yavru satışları ve vergi dilimleri eklendi. Çiftliğin deposu satılınca tahmini pay sıfırlanır. Nakit ve banka ayrı izlenir. Meşe Sap ve enerjiyle 5, 6 veya 7 sn seçebilirsin. Yayın kapalıyken erişim sınırlandı, tekrarlanan bağlantı istekleri azaltıldı.']],
+    ['v22', ['v22 · Kararlı', 'Envanter hareketleri, günlük istatistikler, sohbet araması, favoriler ve sıra iptali eklendi. Çiftlik satış payın nakde bir kez eklenir. Maç bildiriminden 50M, Hepsi veya özel miktarla tahmin yapabilirsin. Ayarlarda profil, efekt, performans ve yerel yedek seçenekleri var.']],
+    ['v21', ['v21 · Önceki kararlı', '!takımım ile takım kartını güncelle. Dolu mevkiler işaretlenir, satışta kart sıfırlanır. İki lig sohbetten ve 30 dakikalık ortak kayıttan güncellenir. Çiftlik vitrini, damızlıklar, yavru satışları ve vergi dilimleri eklendi. Çiftliğin deposu satılınca tahmini pay sıfırlanır. Nakit ve banka ayrı izlenir. Meşe Sap ve enerjiyle 5, 6 veya 7 sn seçebilirsin. Yayın kapalıyken erişim sınırlandı, tekrarlanan bağlantı istekleri azaltıldı.']],
     ['v20', ['v20 · Önceki kararlı', 'Mesajlara yanıt verip zinciri açabilir, @ ile kişi seçebilirsin. Yazdığın mesajlar ve butonlar 3 saniyelik sırayı paylaşır. Patronun raporu çiftliği günceller. Tahmini üretim payın nakdin yanında görünür. Satıcının bakiyesi sana yazılmaz. Enerji içeceği kazma süresini yarıya indirir. İstifada onay istenir. Elle token girişi kaldırıldı.']],
     ['v19', ['v19 · Önceki Beta', 'Hızlı komutlar sohbet altına taşınabilir. Son 5 saniyede sıraya girer, daha uzunsa kilitlenir. Animasyon ve spoiler ayarları, kısmi envanter listelerini birleştirme, çalışanlar için animasyonlu çiftlik, Zenginler’de pasif takip, yenilemede son 20 mesaj, görsel emote girişi ve son kullanılanlar eklendi. Kick koleksiyon aktarımı ve yayın hızlandırma için eklenti desteği geldi.']],
     ['v18', ['v18 · Kararlı', 'v17’ye maç takibi eklendi. Maç şeridinde sıradaki maçı ve sonucu, Lig’de takım güçlerini ve tahmin sayacını görürsün. Süre dolunca kuyruktaki tahmin gönderilmez. Slot, rulet, yazı tura ve patlatma animasyonları devam eder.']],
     ['v17', ['v17 · Animasyonlar', 'Şans oyunlarında bot yanıtına bağlı animasyonlar ve klasik lig ekranı.']],
     ['v16', ['v16 · Klasik', 'Komut kuyruğu ve çıkış onayı. Maç şeridi ve yeni sonuç animasyonları kapalı.']],
-    ['beta', ['Beta · Deneysel', '22.9 · Etkileşimli maç bildirimleri, 50M ve Hepsi seçenekleri. Vergi ve depo satışı düzeltmeleri, tek tıkla hızlı emote gönderimi ve sabit sürüm açıklamaları. Önceki Beta yenilikleri sürüm geçmişinde.']],
+    ['beta', ['Beta · Deneysel', '22.9 · Etkileşimli maç bildirimleri, 50M ve Hepsi seçenekleri. Vergi ve depo satışı düzeltmeleri, tek tıkla hızlı emote gönderimi ve sabit sürüm açıklamaları. Bu özellikler v22 Kararlı sürümüne dahil edildi.']],
   ]);
-  let aktif = 'v21';
+  let aktif = 'v22';
   try {
     const kayit = localStorage.getItem(anahtar);
     if (secimler.has(kayit)) aktif = kayit;
@@ -54,7 +55,7 @@
   }
 
   window.KazSurum = Object.freeze({ aktif, alan, bagla,
-    gecmis:()=>[...secimler].reverse().map(([id,[ad,bilgi]])=>`<details><summary>${ad}${aktif===id?' · Kullanılıyor':''}</summary><p>${bilgi}</p>${id==='beta'?'<p>22.8 · Kategorili ayarlar, görünüm, profiller, bildirim merkezi, performans ve yedekler<br>22.7 · Maç geçmişi ve takım değeri<br>22.6 · Kazma efektleri ve klasik mod<br>22.5 · Çiftlik payı ve satışlar<br>22.4 · Sohbet araması, favoriler ve sıra iptali<br>22.3 · Envanter hareketleri<br>22.2 · İstatistikler<br>22.1 · Ortak sohbet bağlantısı</p><small>Canlı yayın testleri sürüyor. Eksik bot raporları tahminleri etkileyebilir.</small>':''}</details>`).join(''),
-    yol: aktif === 'beta' ? '/beta-v22' : aktif === 'v21' ? '/beta-v21' : aktif === 'v20' ? '/beta' : aktif === 'v19' ? '/v19' : '/',
+    gecmis:()=>[...secimler].reverse().map(([id,[ad,bilgi]])=>`<details><summary>${ad}${aktif===id?' · Kullanılıyor':''}</summary><p>${bilgi}</p>${id==='v22'?'<p>22.9 · Maç bildirimleri, depo ödemeleri, hızlı emote ve vergi düzeltmeleri<br>22.8 · Kategorili ayarlar, görünüm, profiller, bildirim merkezi, performans ve yedekler<br>22.7 · Maç geçmişi ve takım değeri<br>22.6 · Kazma efektleri ve klasik mod<br>22.5 · Çiftlik payı ve satışlar<br>22.4 · Sohbet araması, favoriler ve sıra iptali<br>22.3 · Envanter hareketleri<br>22.2 · İstatistikler<br>22.1 · Ortak sohbet bağlantısı</p>':''}</details>`).join(''),
+    yol: aktif === 'v22' ? '/v22' : aktif === 'beta' ? '/beta-v22' : aktif === 'v21' ? '/beta-v21' : aktif === 'v20' ? '/beta' : aktif === 'v19' ? '/v19' : '/',
     mac: !['v16','v17'].includes(aktif), animasyon: aktif !== 'v16' });
 })();
