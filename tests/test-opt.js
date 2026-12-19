@@ -21,7 +21,7 @@ const fixture=require('./chat-fixture');
   await K.basla();
   assert.equal(count('/api/me'),1);
   assert.equal(count('/api/config'),0);
-  for(let i=1;i<=1260;i++){
+  for(let i=1;i<=1440;i++){
     now+=30000;
     if(i%3===0) ws.onmessage({data:JSON.stringify({type:'access',live:true})});
     await poll();
@@ -52,7 +52,7 @@ const fixture=require('./chat-fixture');
   await poll();
   const retries=[];
   s.setTimeout=(fn,ms)=>retries.push({fn,ms});
-  for(const base of [3500,7000,14000,28000,56000,60000,60000]){
+  for(const base of [3500,7000,14000,28000,56000,...Array(95).fill(60000)]){
     const old=ws;
     old.onclose({code:1006});
     const retry=retries.pop();
@@ -69,5 +69,5 @@ const fixture=require('./chat-fixture');
   await poll();await poll();
   assert.equal(state.reloads,1);
   assert.equal(sent.length,0);
-  console.log('10.5h OK');
+  console.log('12h OK');
 })().catch(e=>{console.error(e);process.exitCode=1});

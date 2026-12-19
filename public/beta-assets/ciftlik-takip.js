@@ -106,11 +106,12 @@ window.ciftlikTakibi = ({ V, norm, normNick, ben, rol, eleman, sahip, paraCoz, y
       if(liste) { d.ekip=liste; d.sonKomut=null; }
       return bitir();
     }
-    const satis=s.match(/!deposat\s*→\s*📦\s*@([\w-]+)\s+depoyu sattı/iu);
+    const satis=s.match(/@([\w-]+)\s*[,·:]?\s*(?:\(\s*@([\w-]+)\s*\)\s*|@([\w-]+)['’‘ʼ]?(?:n?[ıiuü]n)\s+)?(?:çiftlik\s+)?depo(?:yu|sunu)\s+satt[ıi]n?(?=$|[\s.,!·(→])/iu);
     if (satis) {
       const paylar=s.split(/üretenlere:\s*/iu)[1]?.split('·')[0] || '';
       const pay=[...paylar.matchAll(/@([\w-]+)\s*\+\s*(₺[\d.]+)/g)].find(x=>ayni(x[1],ben()));
-      if(pay || ayni(satis[1],p) || (p && [ben(),...d.ekip].some(x=>ayni(satis[1],x)))) {
+      const patronAdi=satis[2]||satis[3];
+      if(patronAdi && p ? ayni(patronAdi,p) : pay || ayni(satis[1],p) || (p && [ben(),...d.ekip].some(x=>ayni(satis[1],x)))) {
 
         d.odenen=pay ? paraCoz(pay[2]) : null;
         d.pay=0; d.deger=0;

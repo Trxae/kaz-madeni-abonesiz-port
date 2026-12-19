@@ -642,10 +642,11 @@ window.K = (() => {
 
     // 1) Bakiye güncellemesi (nakit / banka)
     // Bakiye için yalnızca etiketin hemen yanındaki tutarı kabul et.
-    const bilgi=normTr(metin.replace(/\*\*/g,''));
-    const nakitEsles=bilgi.match(/\bnakit(?:in|im|te| para)?\s*[:=→]?\s*(₺\s*\d[\d.,]*(?:\s*[kmb]\b)?)/);
-    const bankaEsles=bilgi.match(/\bbanka(?:da(?:ki paran)?|n| bakiyesi)?\s*[:=→]?\s*(₺\s*\d[\d.,]*(?:\s*[kmb]\b)?)/);
-    const bosBanka=/\bbanka(?:da(?:ki paran)?|n| bakiyesi)?\s*[:=→]?\s*(?:bos|(?:paran? )?yok|0(?:\s*₺)?)(?=\s|$|[·↩!])/.test(bilgi);
+    // Birleşik vergi matrahı bakiye değildir. Vergi kesintisinden sonraki son tutarı kullan.
+    const bakiyeMetni=normTr(metin.replace(/\*\*/g,'')).replace(/\b(?:nakit\s*\+\s*banka|banka\s*\+\s*nakit)\b/g,'toplam');
+    const nakitEsles=[...bakiyeMetni.matchAll(/\bnakit(?:in|im|te| para)?\s*[:=→]?\s*(₺\s*\d[\d.,]*(?:\s*[kmb]\b)?)/g)].at(-1);
+    const bankaEsles=bakiyeMetni.match(/\bbanka(?:da(?:ki paran)?|n| bakiyesi)?\s*[:=→]?\s*(₺\s*\d[\d.,]*(?:\s*[kmb]\b)?)/);
+    const bosBanka=/\bbanka(?:da(?:ki paran)?|n| bakiyesi)?\s*[:=→]?\s*(?:bos|(?:paran? )?yok|0(?:\s*₺)?)(?=\s|$|[·↩!])/.test(bakiyeMetni);
     let bakiyeDegisti = false;
     if (nakitEsles && mentions[0]===ben) {
       const v = paraCoz(nakitEsles[1]);
@@ -1299,7 +1300,15 @@ window.K = (() => {
     bar.innerHTML = liste.slice(0,16).map(e => `<button type="button" title="${esc(e.name)}"><img src="${emoteUrl(e.id)}" alt="${esc(e.name)}"></button>`).join('');
     $$('button',bar).forEach((btn,i) => {
       btn.onmousedown = e => e.preventDefault();
-      btn.onclick = () => emoteEkle(liste[i]);
+      btn.onclick = async () => {
+        const em=liste[i];
+        if(!em) return;
+        if(!$('#emotePanel')?.hidden) return emoteEkle(em);
+        if(!/^\d+$/.test(em.id) || !/^[^\[\]:\r\n]{1,80}$/.test(em.name)) return;
+        const token=`[emote:${em.id}:${em.name}]`;
+        const sonuc=await komut(token,{sohbetten:true});
+        if(sonuc?.api) emoteGecmisi(token);
+      };
     });
   }
   function mesajOku(el) {
@@ -1409,7 +1418,7 @@ window.K = (() => {
     izgara.innerHTML = liste.slice(0, koleksiyon ? 1000 : 120).map(e =>
       `<button type="button" class="emote-hucre${e.sub ? ' sub' : ''}" data-eid="${e.id}" data-ename="${esc(e.name)}" title="${esc(e.name)}${e.sub ? ' (abone)' : ''}"><img src="${emoteUrl(e.id)}" alt="${esc(e.name)}" loading="lazy" decoding="async"></button>`
     ).join('');
-    if (koleksiyon) izgara.insertAdjacentHTML('afterbegin',rehber);
+    if (koleksiyon) izgara.insertAdjacentHTML('beforeend',rehber);
     $$('[data-eid]', izgara).forEach(b => {
       const em={id:Number(b.dataset.eid),name:b.dataset.ename};
       if(sohbet22) sohbet22.hucre(b,em,()=>emoteEkle(em));
@@ -1527,6 +1536,20 @@ window.K = (() => {
     } catch {}
     return [];
   }
+  // Yoğun sohbette aynı geçmişi her mesajda yeniden yazma.
+  let gecmisTimer=null;
+  function gecmisBosalt(){
+    if(gecmisTimer===null) return;
+    clearTimeout(gecmisTimer);
+    gecmisTimer=null;
+    gecmisKaydet();
+  }
+  function gecmisPlanla(){
+    if(!window.KazTercih) return gecmisKaydet();
+    if(gecmisTimer===null) gecmisTimer=setTimeout(gecmisBosalt,500);
+  }
+  window.addEventListener('pagehide',gecmisBosalt);
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)gecmisBosalt()});
   function gecmisKaydet() {
     if (!tcDurum.key) return;
     const son = [];
@@ -1574,7 +1597,7 @@ window.K = (() => {
       if (gz) gz.textContent = `${tcDurum.gizli} gizli`;
       return;
     }
-    gecmisKaydet();
+    gecmisPlanla();
     if(!gizlenenSonuclar.has(msg)) window.KazSohbet22?.bildir(msg);
     if(window.KazOrtak && document.hidden) { bekleyenCizim=true; return; }
     const bos = kutu.querySelector('.tc-bos');
@@ -1586,6 +1609,7 @@ window.K = (() => {
   }
 
   function tcBaglantiKes() {
+    gecmisBosalt();
     tcDurum.kapandi = true;
     if (tcDurum.yenidenZaman) { clearTimeout(tcDurum.yenidenZaman); tcDurum.yenidenZaman = 0; }
     if (tcDurum.ws) {

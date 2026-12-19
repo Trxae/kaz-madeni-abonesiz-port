@@ -66,3 +66,6 @@ html[data-menu=Otomatik] .menu:is(:hover,:focus-within){width:220px;background:v
 .ayarAlt22 .btn{padding:7px;font-size:11px}
 .ayar22 header strong{font-size:16px}
 }
+
+.ayarIcerik22{scrollbar-gutter:stable;overflow-wrap:anywhere}
+@supports not (scrollbar-gutter:stable){.ayarIcerik22{overflow-y:scroll}}

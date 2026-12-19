@@ -535,15 +535,18 @@ window.K = (() => {
     });
 
     // 1) Bakiye güncellemesi (nakit / banka)
-    const nakitEsles = metin.match(/nakit[^₺\n]{0,16}(₺\s*[\d.,]+\s*[KMBkmb]?)/i);
-    const bankaEsles = metin.match(/banka[^₺\n]{0,16}(₺\s*[\d.,]+\s*[KMBkmb]?)/i);
+    // Birleşik vergi matrahı bakiye değildir. Vergi kesintisinden sonraki son tutarı kullan.
+    const bakiyeMetni=normTr(metin.replace(/\*\*/g,'')).replace(/\b(?:nakit\s*\+\s*banka|banka\s*\+\s*nakit)\b/g,'toplam');
+    const nakitEsles=[...bakiyeMetni.matchAll(/\bnakit(?:in|im|te| para)?\s*[:=→]?\s*(₺\s*\d[\d.,]*(?:\s*[kmb]\b)?)/g)].at(-1);
+    const bankaEsles=bakiyeMetni.match(/\bbanka(?:da(?:ki paran)?|n| bakiyesi)?\s*[:=→]?\s*(₺\s*\d[\d.,]*(?:\s*[kmb]\b)?)/);
+    const bosBanka=/\bbanka(?:da(?:ki paran)?|n| bakiyesi)?\s*[:=→]?\s*(?:bos|(?:paran? )?yok|0(?:\s*₺)?)(?=\s|$|[·↩!])/.test(bakiyeMetni);
     let bakiyeDegisti = false;
-    if (nakitEsles) {
+    if (nakitEsles && mentions[0]===ben) {
       const v = paraCoz(nakitEsles[1]);
       if (v != null) { canliDurum.nakit = v; bakiyeDegisti = true; }
     }
-    if (bankaEsles) {
-      const v = paraCoz(bankaEsles[1]);
+    if ((bankaEsles||bosBanka) && mentions[0]===ben) {
+      const v = bankaEsles ? paraCoz(bankaEsles[1]) : 0;
       if (v != null) { canliDurum.banka = v; bakiyeDegisti = true; }
     }
     if (bakiyeDegisti) {
@@ -1184,7 +1187,14 @@ window.K = (() => {
     bar.innerHTML = liste.slice(0,16).map(e => `<button type="button" title="${esc(e.name)}"><img src="${emoteUrl(e.id)}" alt="${esc(e.name)}"></button>`).join('');
     $$('button',bar).forEach((btn,i) => {
       btn.onmousedown = e => e.preventDefault();
-      btn.onclick = () => emoteEkle(liste[i]);
+      btn.onclick = async () => {
+        const em=liste[i];
+        if(!$('#emotePanel')?.hidden) return emoteEkle(em);
+        if(!/^\d+$/.test(em.id) || !/^[^\[\]:\r\n]{1,80}$/.test(em.name)) return;
+        const token=`[emote:${em.id}:${em.name}]`;
+        const sonuc=await komut(token,{sohbetten:true});
+        if(sonuc?.api) emoteGecmisi(token);
+      };
     });
   }
   function mesajOku(el) {
@@ -1292,7 +1302,7 @@ window.K = (() => {
     izgara.innerHTML = liste.slice(0, koleksiyon ? 1000 : 120).map(e =>
       `<button type="button" class="emote-hucre${e.sub ? ' sub' : ''}" data-eid="${e.id}" data-ename="${esc(e.name)}" title="${esc(e.name)}${e.sub ? ' (abone)' : ''}"><img src="${emoteUrl(e.id)}" alt="${esc(e.name)}" loading="lazy" decoding="async"></button>`
     ).join('');
-    if (koleksiyon) izgara.insertAdjacentHTML('afterbegin',rehber);
+    if (koleksiyon) izgara.insertAdjacentHTML('beforeend',rehber);
     $$('[data-eid]', izgara).forEach(b => {
       b.onclick = () => emoteEkle({ id: Number(b.dataset.eid), name: b.dataset.ename });
     });

@@ -94,8 +94,8 @@
    if(!until.has(k)){
      until.set(k,1);
      const id='kaz.sonBeta.'+k;
-     if(localStorageSafe(id)!=='22.8'&&note('nSurum','Beta 22.8 · Yeni ayarlar ve bildirim merkezi')){
-       try{localStorage.setItem(id,'22.8')}catch{}
+     if(localStorageSafe(id)!=='22.9'&&note('nSurum','Beta 22.9 · Bakiye, depo payı ve hızlı emote düzeltmeleri')){
+       try{localStorage.setItem(id,'22.9')}catch{}
      }
    }
    badge();

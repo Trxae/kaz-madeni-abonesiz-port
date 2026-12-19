@@ -37,6 +37,7 @@ function tab(){
   a.bot('1',drop);b.bot('1',drop);a.bot('2',drop,'other');
   a.bot('3',drop.replace('Trxae','other'));
   a.bot('4','🌐 !deposat → 📦 @Sh1lds depoyu sattı (₺21.750.000) → @Sh1lds +₺21.483.620 · 💼 üretenlere: @Swortyz1 +₺116.521, @Trxae +₺33.340 · Nakit ₺62.867.483');
+  a.bot('depo2',"📦 **@Isci** **@Patron**'ın deposunu sattı (₺65.598.000) → @Patron +₺39.952.118 · 💼 üretenlere: @Trxae +₺8.534.602, @Biri +₺8.534.595 · Nakit ₺0");
   a.bot('5','👷 @Trxae 2 elemana ₺600.000 maaş ödenecek');
   a.bot('6','🎰 @Trxae net −₺100.000');
   a.bot('7','🎰 @Trxae kazandın ₺100.000');
@@ -44,7 +45,7 @@ function tab(){
   await flush();
   assert.equal(stores.gun.size,1);
   const d=[...stores.gun.values()][0];
-  assert.deepEqual([d.kaz,d.deger,d.depo,d.oyun,d.maas],[1,114000,33340,-100000,300000]);
+  assert.deepEqual([d.kaz,d.deger,d.depo,d.oyun,d.maas],[1,114000,8567942,-100000,300000]);
   assert.equal(d.en.ad,'DJI Mavic 4 Pro');
   b.K.sunucuDurum.user.id=2;
   b.bot('1',drop);

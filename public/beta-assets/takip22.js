@@ -160,9 +160,9 @@ window.ciftlikTakibi = ({ V, norm, normNick, ben, rol, eleman, sahip, paraCoz, y
     // Gönderilen !deposat tek başına satış değildir. Satıcıdan sonra
     // parantez içinde patron da gelebilir. Simge ve oklar zorunlu değil.
     const sonuc=s.replace(/[\u200b-\u200f\ufe0f]/g,'').replace(/\s+/g,' ');
-    const satis=sonuc.match(/@([\w-]+)\s*[,·:]?\s*(?:\(\s*@([\w-]+)\s*\)\s*)?(?:çiftlik\s+)?depo(?:yu|sunu)\s+satt[ıi]n?(?=$|[\s.,!·(→])/iu);
+    const satis=sonuc.match(/@([\w-]+)\s*[,·:]?\s*(?:\(\s*@([\w-]+)\s*\)\s*|@([\w-]+)['’‘ʼ]?(?:n?[ıiuü]n)\s+)?(?:çiftlik\s+)?depo(?:yu|sunu)\s+satt[ıi]n?(?=$|[\s.,!·(→])/iu);
     if(satis && !/satamad|satılmad|başarısız|iptal/iu.test(sonuc)) {
-      const [,satici,patronAdi]=satis;
+      const satici=satis[1],patronAdi=satis[2]||satis[3];
       const paylar=sonuc.split(/üretenlere\s*:\s*/iu)[1]?.split(/nakit|⏰/iu)[0] || '';
       const pay=[...paylar.matchAll(/@([\w-]+)\s*:?\s*\+\s*(₺\s*[\d.]+)/g)].find(x=>ayni(x[1],ben()));
       const ekipte=ayni(satici,ben()) || ayni(satici,p) || d.ekip.some(x=>ayni(x,satici));

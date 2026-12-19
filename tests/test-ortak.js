@@ -28,7 +28,7 @@ const open=(channel='a')=>{
   return c;
 };
 (async()=>{
-  const a=open(),b=open(),other=open('b');
+  const a=open(),b=open(),c=open(),d=open(),other=open('b');
   await Promise.resolve();
   assert.equal(sockets.length,2);
   const s=sockets[0];
@@ -36,6 +36,7 @@ const open=(channel='a')=>{
   s.sendPacket({type:'ready',live:true,slowMode:3});
   s.sendPacket({type:'msg',content:'a'});
   assert.deepEqual(a.messages,b.messages);
+  assert.deepEqual(c.messages,d.messages);assert.equal(c.messages.length,2);
   assert.equal(other.messages.length,0);
   const late=open();
   await Promise.resolve();

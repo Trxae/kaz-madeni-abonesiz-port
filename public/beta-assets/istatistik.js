@@ -83,7 +83,7 @@
     const s=text.replaceAll('**','').trim();
     const first=s.match(/@([\w-]+)/);
     if(!first || !me) return;
-    if(/!deposat\s*→.*depoyu sattı/i.test(s)){
+    if(/@[\w-]+\s+(?:\(\s*@[\w-]+\s*\)\s*|@[\w-]+['’‘ʼ]?n?[ıiuü]n\s+)?(?:çiftlik\s+)?depo(?:yu|sunu)\s+satt[ıi]n?(?=$|[\s.,!·(→])/iu.test(s) && !/başarısız|iptal/iu.test(s)){
       for(const m of s.matchAll(/@([\w-]+)\s*\+\s*₺(\d{1,3}(?:\.\d{3})+|\d+)(?=\s|$|,\s|·|↩)/g)){
         if(norm(m[1])===me) return {depo:amount(m[2])};
       }

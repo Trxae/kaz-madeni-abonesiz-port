@@ -351,15 +351,18 @@ window.K = (() => {
     if (mentions.length === 1) olayYay({ tip: 'botYaniti', metin: temizMetin, sade: normTr(temizMetin) });
 
     // 1) Bakiye güncellemesi (nakit / banka)
-    const nakitEsles = metin.match(/nakit[^₺\n]{0,16}(₺\s*[\d.,]+\s*[KMBkmb]?)/i);
-    const bankaEsles = metin.match(/banka[^₺\n]{0,16}(₺\s*[\d.,]+\s*[KMBkmb]?)/i);
+    // Birleşik vergi matrahı bakiye değildir. Vergi kesintisinden sonraki son tutarı kullan.
+    const bakiyeMetni=normTr(metin.replace(/\*\*/g,'')).replace(/\b(?:nakit\s*\+\s*banka|banka\s*\+\s*nakit)\b/g,'toplam');
+    const nakitEsles=[...bakiyeMetni.matchAll(/\bnakit(?:in|im|te| para)?\s*[:=→]?\s*(₺\s*\d[\d.,]*(?:\s*[kmb]\b)?)/g)].at(-1);
+    const bankaEsles=bakiyeMetni.match(/\bbanka(?:da(?:ki paran)?|n| bakiyesi)?\s*[:=→]?\s*(₺\s*\d[\d.,]*(?:\s*[kmb]\b)?)/);
+    const bosBanka=/\bbanka(?:da(?:ki paran)?|n| bakiyesi)?\s*[:=→]?\s*(?:bos|(?:paran? )?yok|0(?:\s*₺)?)(?=\s|$|[·↩!])/.test(bakiyeMetni);
     let bakiyeDegisti = false;
-    if (nakitEsles) {
+    if (nakitEsles && mentions[0]===ben) {
       const v = paraCoz(nakitEsles[1]);
       if (v != null) { canliDurum.nakit = v; bakiyeDegisti = true; }
     }
-    if (bankaEsles) {
-      const v = paraCoz(bankaEsles[1]);
+    if ((bankaEsles||bosBanka) && mentions[0]===ben) {
+      const v = bankaEsles ? paraCoz(bankaEsles[1]) : 0;
       if (v != null) { canliDurum.banka = v; bakiyeDegisti = true; }
     }
     if (bakiyeDegisti) {
