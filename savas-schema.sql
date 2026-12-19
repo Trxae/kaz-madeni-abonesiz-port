@@ -1,0 +1,14 @@
+CREATE TABLE IF NOT EXISTS olay (
+ kanal TEXT NOT NULL, mid TEXT NOT NULL, il INTEGER NOT NULL CHECK(il BETWEEN 1 AND 81),
+ tur TEXT NOT NULL, ad TEXT, ts INTEGER NOT NULL, bitis INTEGER,
+ PRIMARY KEY(kanal,mid,il,tur)
+);
+CREATE INDEX IF NOT EXISTS olay_zaman ON olay(kanal,ts DESC);
+CREATE INDEX IF NOT EXISTS olay_il ON olay(kanal,il,tur,ts DESC);
+CREATE TABLE IF NOT EXISTS gozlem (
+ kanal TEXT NOT NULL, il INTEGER NOT NULL CHECK(il BETWEEN 1 AND 81),
+ tur TEXT NOT NULL, ad TEXT, kisi TEXT NOT NULL, ts INTEGER NOT NULL,
+ PRIMARY KEY(kanal,il,tur,kisi)
+);
+CREATE INDEX IF NOT EXISTS gozlem_kisi ON gozlem(kisi,ts DESC);
+CREATE INDEX IF NOT EXISTS gozlem_zaman ON gozlem(ts);

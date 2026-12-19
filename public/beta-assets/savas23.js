@@ -120,7 +120,7 @@
    return durumlar.get(key());
  }
  // Yalnızca açık il ve alan etiketlerini kabul et. Kısmi listeler diğer illeri silmez.
- function isle(text,ts,elle=false){
+ function isle(text,ts){
    const d=durum();
    let fark=false;
    function yaz(i,alan,value){
@@ -132,7 +132,7 @@
        if(ts>=(r.birimTs||0)){delete r.birim;delete r.birimTs}
      }
      if(alan!=='ad'&&ts<(r.adTs||0))return;
-     if(alan==='ad')r.kaynak=elle?'Aktarılan liste':'Bot raporu';
+     if(alan==='ad')r.kaynak='Bot raporu';
      r[alan]=value;r[alan+'Ts']=ts;fark=true;
    }
    const ham=text.replace(/\*\*|[\u200b-\u200f\ufe0f]/g,'').trim();
@@ -161,7 +161,7 @@
        if(b)yaz(i,'birim',b[1]);
      }
    }
-   if(fark&&!elle)try{localStorage.setItem(key()+'.iller',JSON.stringify(d))}catch{}
+   if(fark)try{localStorage.setItem(key()+'.iller',JSON.stringify(d))}catch{}
  }
  let yenile,istek;
  function sekil(){
@@ -208,22 +208,72 @@
  const ayni=(a,b)=>!!a&&!!b&&a.toLowerCase()===b.toLowerCase();
  const benim=a=>ayni(a,K.aktifBenimNick());
  const kodlar=['askeral','bordoal','atlıal','ihaal','tankal','sihaal','gemial','ağırsihaal','f16al','denizaltıal','s400al','süpersonikal','atomal'];
- function aktarim(text){
-   const satir=text.trim().split(/[\n;,]+/).map(x=>x.trim()).filter(Boolean);
-   let ts=Date.now();
-   if(/^KazHarita /.test(satir[0])){
-     ts=Number(satir.shift().slice(10));
-     if(!Number.isSafeInteger(ts)||ts<=0||ts>Date.now()+60000)return null;
+ const ortak=new Map();
+ const topluluk=()=>ortak.get(key())||{gozlem:[],son:[]};
+ function birlestir(data){
+   for(const {il,ad,ts} of data.iller){
+     if(!iller[il]||typeof ad!=='string')continue;
+     const r=durum()[il];
+     if(r?.kaynak==='Aktarılan liste')delete r.adTs;
+     isle(iller[il]+': '+(ad?'@'+ad:'boş'),ts);
    }
-   const liste=new Map();
-   for(const line of satir){
-     const m=line.match(/^(\d{1,2}|\p{L}+)\s*[:=-]\s*(?:@([\w-]{1,32})|(boş))$/iu);
-     if(!m)return null;
-     const i=Number(m[1])||ilNo(m[1]);
-     if(!iller[i]||i<1||liste.has(i))return null;
-     liste.set(i,m[2]||'');
+   const d=cephe();
+   for(const e of [...data.son].reverse()){
+     if(!iller[e.il]||d[e.il]?.ts>=e.ts)continue;
+     const r=d[e.il]??={};
+     if(e.tur==='savas'){r.son=e.bitis;delete r.koruma;delete r.sonuc;delete r.odul}
+     if(e.tur==='son'){delete r.son;r.sonuc=e.ad?'Fetih · @'+e.ad:'Savaş sonuçlandı'}
+     if(e.tur==='koruma')r.koruma=e.bitis;
+     r.ts=e.ts;
    }
-   return liste.size?{ts,liste}:null;
+   try{localStorage.setItem(key()+'.cephe',JSON.stringify(d))}catch{}
+ }
+ function ortakCiz(){
+   const {gozlem,son}=topluluk();
+   const satir=(x,elle)=>`<button data-yer="${x.il}">${iller[x.il]} · ${esc(x.tur==='il'?'@'+x.ad:x.tur==='savas'?'Savaş başladı':x.tur==='koruma'?'Koruma':x.ad?'Fetih · @'+x.ad:'Savaş bitti')} · ${new Date(x.ts).toLocaleString('tr-TR')}${elle?' · Bildirim':''}</button>`;
+   $('#svOrtakOlay').innerHTML=son.map(x=>satir(x,false)).join('')||'Son 24 saatte kayıtlı savaş yok.';
+   $('#svGozlem').innerHTML=gozlem.filter(x=>Date.now()-x.ts<86400000).map(x=>satir(x,true)).join('')||'Henüz oyuncu bildirimi yok.';
+ }
+ function ortakBagla(){
+   const durumEl=$('#svOrtakDurum'),kim=key(),kanal=K.sohbetAyar.kanal;
+   const uygun=()=>kim===key()&&durumEl===$('#svOrtakDurum');
+   let bekle=false;
+   async function getir(zorla=false){
+     if(!uygun()||bekle)return;
+     if(!zorla&&Date.now()-topluluk().zaman<60000){
+       durumEl.textContent='Son dakika içinde eşitlendi.';return;
+     }
+     bekle=true;$('#svEsitle').disabled=true;
+     durumEl.textContent='Ortak harita yükleniyor…';
+     try{
+       const res=await fetch('/api/savas?kanal='+encodeURIComponent(kanal));
+       if(!res.ok)throw Error();
+       const data=await res.json();
+       if(!uygun())return;
+       birlestir(data);ortak.set(kim,{...data,zaman:Date.now()});
+       durumEl.textContent='Ortak kayıt · #'+kanal+' · '+new Date().toLocaleTimeString('tr-TR');
+       yenile?.();
+     }catch{if(uygun())durumEl.textContent='Ortak kayıt alınamadı. Yerel kayıtlar gösteriliyor.'}
+     finally{bekle=false;if(uygun())$('#svEsitle').disabled=false}
+   }
+   $('#svEsitle').onclick=()=>getir(true);
+   $('#svTur').onchange=()=>$('#svOyuncu').hidden=$('#svTur').value!=='il';
+   $('#svPaylas').onclick=async()=>{
+     const il=+$('#svIl').value,tur=$('#svTur').value,ad=$('#svOyuncu').value.trim().replace(/^@/,'');
+     if(!uygun()||bekle)return;
+     if(tur==='il'&&!/^[\w-]{1,32}$/.test(ad))return K.tost('Kick kullanıcı adını gir.','kotu');
+     const btn=$('#svPaylas');
+     btn.disabled=true;
+     try{
+       const res=await fetch('/api/savas',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({il,tur,kanal,ad:tur==='il'?ad:null})});
+       if(!uygun())return;
+       if(!res.ok)return K.tost(res.status===401?'Kick ile giriş yap.':res.status===429?'Bildirimler arasında 15 saniye bekle.':'Bildirim kaydedilemedi.','kotu');
+       K.tost(iller[il]+' için gözlem paylaşıldı.');
+       await getir(true);
+     }catch{K.tost('Bildirim gönderilemedi.','kotu')}
+     finally{btn.disabled=false}
+   };
+   getir();
  }
  function kuvvet(s){
    const r={adet:0,deger:0,hava:0,s400:0};
@@ -291,11 +341,11 @@
     <div class="panel svAtlas">
      <div class="svRow"><h3>Türkiye</h3><button class="btn" data-komut="!harita">Harita iste</button><button class="btn" data-komut="!ordu">Ordu iste</button></div>
      <div class="svRow"><input id="svAra" type="search" placeholder="İl veya plaka ara" aria-label="İl veya plaka ara"><select id="svIl" aria-label="Hedef il">${list}</select></div>
-     <details id="svIce"><summary>İl sahiplerini aktar</summary>
-      <p>Orijinal haritayı görebiliyorsan <a href="./beta-assets/kaz-harita.zip" download>Kaz Harita eklentisini indir</a>. ZIP’i açıp Chrome veya Brave’de Uzantılar → Geliştirici modu → Paketlenmemiş öğe yükle ile klasörü seç. Orijinal Savaş ekranında eklentiden listeyi kopyala.</p>
-      <p>Listeyi elle de girebilirsin. Yalnızca bu tarayıcıda saklanır. Güncel liste için yeniden aktar. Oturum bilgisi veya token yapıştırma.</p>
-      <textarea id="svMetin" maxlength="6000" rows="4" aria-label="İl sahipliği listesi" placeholder="Ankara: @Trxae&#10;35: @Oyuncu&#10;Bursa: boş"></textarea>
-      <div id="svOnizle" role="status"></div><button class="btn" id="svKaydet" disabled>Listeyi uygula</button>
+     <div class="svRow"><small id="svOrtakDurum" role="status"></small><button class="btn" id="svEsitle">Ortak kaydı yenile</button></div>
+     <details id="svIce"><summary>Seçili il için gözlem paylaş</summary>
+      <p>Bot onayı olmayan gözlemler 24 saat boyunca ayrı gösterilir. Tahminler komutları engellemez. Kick ile giriş gerekir.</p>
+      <div class="svRow"><select id="svTur" aria-label="Gözlem türü"><option value="il">İl sahibi</option><option value="savas">Savaş başladı</option><option value="son">Savaş bitti</option></select>
+      <input id="svOyuncu" placeholder="@oyuncu" aria-label="İl sahibi" maxlength="33"><button class="btn" id="svPaylas">Gözlemi paylaş</button></div>
      </details>
      <div id="svCanvas" class="svMap"></div>
      <p id="svHint" class="ack">İl sınırları yükleniyor…</p>
@@ -311,6 +361,7 @@
      <div id="svBilgi" aria-live="polite"></div><button class="btn altin" id="svOnay">Komutu incele</button>
      <p class="ack">Sahiplik, mevcut birlik sayısı ve kalan hakları göndermeden önce kontrol et.</p>
     </div>
+    <div class="panel svLogs"><h3>Ortak savaş kayıtları · Son 24 saat</h3><div id="svOrtakOlay"></div><h3>Oyuncu bildirimleri · Doğrulanmadı</h3><div id="svGozlem"></div></div>
     <div class="panel svLogs"><div class="svRow"><h3>Savaş günlüğü</h3><button class="btn" data-komut="!ittifaklar">İttifakları iste</button></div><div id="svLog"></div></div>
    </div>`;
    const v=id=>$('#sv'+id).value;
@@ -319,6 +370,9 @@
    function ciz(){
      const il=+v('Il'),is=v('Is');
      const d=durum(),sav=cephe();
+     ortakCiz();
+     const gozlem=new Map(topluluk().gozlem.filter(x=>x.tur==='il'&&Date.now()-x.ts<86400000).map(x=>[x.il,x.ad]));
+     $('#svPaylas').textContent=iller[il]+' için paylaş';
      const hareket=window.KazTercih?.v.savasEfekt!==false&&window.KazTercih?.v.performans!=='Tasarruf';
      $('#sv23').classList.toggle('svHareket',hareket);
      K.$$('#sv23 [data-il]').forEach(b=>{
@@ -328,11 +382,13 @@
        b.classList.toggle('svHedef',is==='saldir'&&komsu[+v('Kaynak')]?.includes(n)&&!!ad&&!benim(ad)&&!kural(n,is,+v('Kaynak')));
        b.classList.toggle('svSavas',sav[n]?.son>Date.now());
        b.classList.toggle('svKalkan',sav[n]?.koruma>Date.now());
-       b.style.setProperty('--il',ad?renk(ad):ad===''?'#516574':'#263841');
+       const iddia=ad===undefined&&gozlem.get(n);
+       b.classList.toggle('svIddia',!!iddia);
+       b.style.setProperty('--il',ad?renk(ad):ad===''?'#516574':iddia?renk(iddia):'#263841');
        const title=b.querySelector('title');
-       if(title)title.textContent=iller[n]+(ad?' · @'+ad:ad===''?' · Boş':' · Bilinmiyor');
+       if(title)title.textContent=iller[n]+(ad?' · @'+ad:ad===''?' · Boş':iddia?' · @'+iddia+' (bildirim)':' · Bilinmiyor');
      });
-     $('#svMeta').innerHTML=ilBilgi(il);cepheCiz(il);
+     $('#svMeta').innerHTML=ilBilgi(il)+(gozlem.has(il)?'<br>Doğrulanmamış bildirim · @'+esc(gozlem.get(il)):'');cepheCiz(il);
      $('#svSahipler').innerHTML=ozet(d);
      $('#svKomsu').innerHTML='<small>Yaklaşık kara komşuları</small><div>'+komsu[il].map(i=>`<button data-yer="${i}">${iller[i]}</button>`).join('')+'</div>';
      const kayit=$('#svOrdu'),once=kayit.value;
@@ -368,28 +424,7 @@
      if(!n)return;
      bulunamadi=false;$('#svAra').value='';$('#svIl').value=n;ciz();
    }
-   for(const id of ['svSahipler','svKomsu'])$('#'+id).onclick=e=>sec(e.target.closest('[data-yer]')?.dataset.yer);
-   let taslak;
-   $('#svMetin').oninput=e=>{
-     taslak=aktarim(e.target.value);
-     $('#svKaydet').disabled=!taslak;
-     $('#svOnizle').textContent=taslak?[...taslak.liste].map(([i,ad])=>iller[i]+' → '+(ad?'@'+ad:'boş')).join(' · '):'Her satıra bir il ve @oyuncu ya da boş yaz.';
-     if(taslak)taslak.hesap=key();
-   };
-   $('#svKaydet').onclick=()=>{
-     if(!taslak||taslak.hesap!==key())return;
-     const d=durum(),{ts,liste}=taslak;
-     let adet=0;
-     for(const [i,ad] of liste){
-       if((d[i]?.adTs||0)>=ts)continue;
-       isle(iller[i]+': '+(ad?'@'+ad:'boş'),ts,true);
-       adet++;
-     }
-     try{localStorage.setItem(key()+'.iller',JSON.stringify(d))}catch{K.tost('Liste yalnızca bu oturumda tutuluyor.','kotu')}
-     taslak=null;$('#svMetin').value='';$('#svKaydet').disabled=true;
-     $('#svOnizle').textContent=adet+' il güncellendi. Daha yeni kayıtlar korundu.';
-     ciz();
-   };
+   for(const id of ['svSahipler','svKomsu','svGozlem','svOrtakOlay'])$('#'+id).onclick=e=>sec(e.target.closest('[data-yer]')?.dataset.yer);
    $('#svGit').onclick=()=>sec(v('Ordu'));
    const canvas=$('#svCanvas');
    canvas.onclick=e=>sec(e.target.closest('[data-il]')?.dataset.il);
@@ -397,7 +432,7 @@
      if(canvas!==$('#svCanvas'))return;
      if(window.KazIlSinirlari){
        canvas.innerHTML=sekil();
-       $('#svHint').innerHTML='Turuncu çerçeve seçimi, renkler son bildirilen sahipleri gösterir. Koyu iller bilinmiyor. <a href="https://github.com/dnomak/svg-turkiye-haritasi" target="_blank" rel="noopener noreferrer">Harita · D. G. Nomak</a>';
+       $('#svHint').innerHTML='Turuncu çerçeve seçimi, renkler son bildirilen sahipleri gösterir. Kesik çizgi doğrulanmamış bildirimi, koyu renk bilinmeyen ili gösterir. <a href="https://github.com/dnomak/svg-turkiye-haritasi" target="_blank" rel="noopener noreferrer">Harita · D. G. Nomak</a>';
      }else{
        canvas.classList.add('svYedek');
        canvas.innerHTML=grid.map(n=>n?`<button title="${iller[n]}" data-il="${n}">${plaka(n)}</button>`:'<i></i>').join('');
@@ -424,6 +459,6 @@
        return K.komut(km,{gecerli,iptalMesaji:'Savaş seçimi değişti. Komut iptal edildi.'});
      };
    };
-   ciz();raporlar();
+   ciz();raporlar();ortakBagla();
  }});
 })();

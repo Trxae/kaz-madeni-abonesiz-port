@@ -5,3 +5,8 @@ pages_build_output_dir = "public"
 [[kv_namespaces]]
 binding = "KAZ_LIG"
 id = "557b0cd94884478bad52342f3dc369a3"
+
+[[d1_databases]]
+binding = "KAZ_SAVAS"
+database_name = "kaz-savas"
+database_id = "4be5cbad-694b-4b54-a492-f325f97edd04"

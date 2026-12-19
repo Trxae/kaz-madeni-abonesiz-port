@@ -1,3 +1,4 @@
+import { kaydet } from '../_lib/savas.js';
 import { yayin, sahip } from '../_lib/yayin.js';
 import { cleanChannel } from '../_lib/kick.js';
 import { getRealtimeCredentials } from './realtime.js';
@@ -75,7 +76,8 @@ export async function onRequestGet({ request, env, data }) {
       upstream.accept();
       upstream.send(JSON.stringify({ id: 1, connect: { token: info.token } }));
 
-      upstream.addEventListener('message', ev => {
+      upstream.addEventListener('message', async ev => {
+        const writes=[];
         if (closed) return;
         const lines = String(ev.data || '').split('\n');
         for (const raw of lines) {
@@ -121,8 +123,11 @@ export async function onRequestGet({ request, env, data }) {
               content: m.content,
               createdAt: m.created_at,
             });
+            if(String(m.sender?.username||m.sender?.slug).toLowerCase()==='throwmadeni')
+              writes.push(kaydet(env.KAZ_SAVAS,slug,m).catch(()=>console.warn('Savaş kaydı tamamlanamadı')));
           }
         }
+        if(writes.length)await Promise.all(writes);
       });
 
       upstream.addEventListener('close', () => safeClose(1000, 'upstream closed'));
