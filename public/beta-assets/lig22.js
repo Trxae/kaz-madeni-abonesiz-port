@@ -32,13 +32,55 @@
   function bildirim(){
     try {return localStorage.getItem(bildirimKey())!=='0'} catch {return true}
   }
-  if(K.macPanel) K.macPanel.bildir=m=>{
-    const ad=raporOku()?.ad;
-    if(!ad || !bildirim() || document.hidden || Date.now()-m.zaman>45000 ||
-        ![m.ev,m.dep].some(x=>K.norm(x)===K.norm(ad))) return;
-    const durum={tahmin:'Tahmin açıldı',oyun:'Maç başladı',son:'Kazanan '+m.kazanan}[m.tip];
-    if(durum && window.KazTercih?.note('nMac',m.ev+' – '+m.dep+' · '+durum)!==false) K.tost('⚽ '+m.ev+' '+(m.skor||'–')+' '+m.dep+' · '+durum,'',5000);
-  };
+  if(K.macPanel){
+    const kart=$('#macKart22');
+    let aktif;
+    function kapat(){
+      aktif=null;
+      kart.hidden=true;
+      kart.innerHTML='';
+    }
+    K.macPanel.tik=()=>{
+      if(!aktif)return;
+      const {m,key,son}=aktif;
+      if(key!==takimKey() || Date.now()>=son || (m.tip==='tahmin'&&!K.macPanel.acik(m)))return kapat();
+      if(m.tip==='tahmin') kart.querySelector('time').textContent=Math.ceil((son-Date.now())/1000)+' sn';
+    };
+    K.macPanel.bildir=m=>{
+      if(m.tip==='sirada')return;
+      kapat();
+      const ad=raporOku()?.ad;
+      const benim=ad && [m.ev,m.dep].some(x=>K.norm(x)===K.norm(ad));
+      const ac=m.tip==='tahmin', sonuc=m.tip==='son';
+      const son=ac?m.bitis:Math.min(m.bitis||Infinity,m.zaman+(sonuc?15000:5000));
+      if((benim&&!bildirim()) || Date.now()>=son || (ac&&!K.macPanel.acik(m)))return;
+      const baslik=ac?'Tahmin açık':sonuc?'Maç bitti':'Maç başladı · Tahmin kapandı';
+      const takimlar=m.ev+' '+(m.skor||'–')+' '+m.dep;
+      if(window.KazTercih?.note('nMac',baslik+' · '+takimlar+(sonuc?' · Kazanan '+m.kazanan:''))===false)return;
+      aktif={m,key:takimKey(),son};
+      kart.innerHTML=`<div class="mkUst"><strong>⚽ ${baslik}</strong><time></time><button type="button" aria-label="Maç bildirimini kapat">×</button></div>
+        ${ac?`<div class="mkSec">${K.macPanel.hizli.map(v=>`<button data-tutar="${v}">${v==='hepsi'?'Hepsi':v.toUpperCase()}</button>`).join('')}</div>
+        <label>Miktar <input aria-label="Tahmin miktarı" maxlength="20" value="100k" autocomplete="off"></label>
+        <div class="mkTaraf">${[m.ev,m.dep].map((ad,i)=>`<button class="btn altin" data-taraf="${i+1}">${i+1} · ${esc(ad)}</button>`).join('')}</div>`:
+        `<b>${esc(takimlar)}</b>${sonuc?`<div>Kazanan · ${esc(m.kazanan)}</div>`:''}`}`;
+      kart.hidden=false;
+      kart.querySelector('.mkUst button').onclick=kapat;
+      K.macPanel.tik();
+      if(!ac)return;
+      const input=kart.querySelector('input');
+      const sec=()=>kart.querySelectorAll('[data-tutar]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tutar===input.value.trim().toLowerCase())));
+      input.oninput=sec;
+      sec();
+      kart.querySelectorAll('[data-tutar]').forEach(b=>b.onclick=()=>{input.value=b.dataset.tutar;sec()});
+      kart.querySelectorAll('[data-taraf]').forEach(b=>b.onclick=()=>{
+        if(aktif?.m!==m || !K.macPanel.acik(m))return;
+        const tutar=input.value.trim().toLowerCase();
+        if(!tutar || /\s/.test(tutar))return K.tost('Tek bir miktar yaz','kotu');
+        kapat();
+        return komut('!tahmin '+b.dataset.taraf+' '+tutar,{gecerli:()=>K.macPanel.acik(m)});
+      });
+    };
+  }
   function gecmisPanel(r,d,x){
     const rows=r.gecmis||[],ilk=rows[0]?.deger??r.deger,fark=r.deger-ilk;
     const max=Math.max(1,...rows.map(y=>y.deger));
@@ -103,7 +145,7 @@
               : `<div style="font-family:var(--emo);font-size:70px">⚽</div><h3>Şu an maç yok</h3><p class="ack">Maçlar yayında belli aralıklarla oynanır.</p>`}
             <div style="margin-top:12px"><button class="btn" data-komut="!sıradakimaç">Sıradaki maç</button> <button class="btn" data-komut="!maçlarım">Maçlarım</button> <button class="btn" data-komut="!maç">Şu anki maç</button></div></div>
           <div class="panel"><h3>🎯 Tahmin yap</h3><p class="ack">Tahmin sadece maç başlarken açıktır. Kendi takımının maçında tahmin yok.</p>
-            ${K.miktarAlan('tahminM', { varsayilan: '100k', hizli: ['10k', '100k', '1m', '10m'] })}
+            ${K.miktarAlan('tahminM', { varsayilan: '100k', hizli: K.macPanel.hizli })}
             <div style="display:flex;gap:8px;margin-top:12px"><button class="btn altin" style="flex:1" data-tahmin="1">1 · ${esc(g.mac?.evAd || 'Ev sahibi')}</button><button class="btn altin" style="flex:1" data-tahmin="2">2 · ${esc(g.mac?.depAd || 'Deplasman')}</button></div></div></div>`;
         $$('[data-tahmin]', ic).forEach(b => b.onclick = async () => { await komut(`!tahmin ${b.dataset.tahmin} ${K.miktar('tahminM') || '100k'}`); });
       }

@@ -33,6 +33,7 @@
 
   let onceki, oncekiKanal;
   function yenile() {
+    K.macPanel?.tik?.();
     const { mac, son } = durum();
     const serit = $('#macSerit');
     if (!serit) return;
@@ -84,7 +85,7 @@
       <button class="btn" data-komut="!maç">Şu anki maç</button><button class="btn" data-komut="!maçlarım">Maçlarım</button></div>
       ${son ? `<h3>Son maç</h3><p>${esc(son.ev)} <b>${son.skor}</b> ${esc(son.dep)}</p><p class="ack">Kazanan · ${esc(son.kazanan)}</p>` : ''}</section>
       <section class="panel"><h3>Tahmin yap</h3><p class="ack">Tahminler bot duyurusuyla açılır. Kendi takımının maçına tahmin yapamazsın.</p>
-      ${K.miktarAlan('tahminM', { varsayilan:'100k', hizli:['10k','100k','1m','10m'] })}
+      ${K.miktarAlan('tahminM', { varsayilan:'100k', hizli:K.macPanel.hizli })}
       <div class="sohbet-hizli">${[m?.ev || 'Ev sahibi',m?.dep || 'Deplasman'].map((ad,i)=>`<button class="btn altin" data-tahmin="${i+1}" ${acik(m)?'':'disabled'}>${i+1} · ${esc(ad)}</button>`).join('')}</div></section></div>`;
     $$('[data-tahmin]',ic).forEach(b => b.onclick = () => {
       if (!acik(m)) return;
@@ -93,6 +94,6 @@
       return K.komut('!tahmin '+b.dataset.tahmin+' '+miktar, { gecerli: () => acik(m) });
     });
   }
-  K.macPanel = { ciz };
+  K.macPanel = { ciz, acik, hizli:['10k','100k','1m','10m','50m','hepsi'] };
   setInterval(yenile, 1000);
 })();

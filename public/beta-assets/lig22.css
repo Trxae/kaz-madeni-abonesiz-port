@@ -19,3 +19,18 @@
 .lig22-deger summary{cursor:pointer;color:var(--gold)}
 .oyuncu-nokta.bos22 i{background:#175037;border:2px solid #89efb0}
 @media(max-width:750px){.lig22-mac small,.lig22-mac small:last-child{width:100%}.lig22-mac{gap:5px}}
+
+#macKart22{position:fixed;bottom:max(18px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(400px,94vw);box-sizing:border-box;z-index:120;background:#101619;color:#f4faf7;padding:14px;border:1px solid #365b48;border-radius:16px;box-shadow:0 12px 42px #000a;overflow-wrap:anywhere}
+#macKart22[hidden]{display:none}
+#macKart22 :is(.mkUst,.mkSec,.mkTaraf,label){display:flex;align-items:center;gap:6px;margin-bottom:9px}
+#macKart22 time{color:#83efa7;font-variant-numeric:tabular-nums}
+#macKart22 strong{margin-right:auto}
+#macKart22 input,#macKart22 button:not(.btn){background:#202c30;color:inherit;border:1px solid #39494d;padding:7px 4px;border-radius:8px;min-width:0}
+#macKart22 button{cursor:pointer}
+#macKart22 .mkUst button{width:30px;font-size:18px;line-height:1}
+#macKart22 .mkSec{flex-wrap:wrap}
+#macKart22 :is(.mkSec button,.mkTaraf button,input){flex:1;min-width:0}
+#macKart22 .mkSec button{min-width:40px;font-size:12px}
+#macKart22 .mkSec button:is(:hover,[aria-pressed=true]){color:#96ffc1;border-color:#4dbc78;background:#173526}
+#macKart22 .mkTaraf{margin:0;align-items:stretch}
+#macKart22 .mkTaraf button{white-space:normal}

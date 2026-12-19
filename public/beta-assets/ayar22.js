@@ -15,7 +15,7 @@
  slot:[4,'Slot animasyonu',true],rulet:[4,'Rulet animasyonu',true],kasa:[4,'Kasa animasyonu',true],sars:[4,'Yeni kazma sarsıntısı',true],
  ses:[4,'Kazma ses düzeyi (%)',['45','0','10','25','60','80','100']],
  nKaz:[5,'Kazma hazır',true],nCalis:[5,'Çalışma hazır',true],nUret:[5,'Üretim hazır',true],nEsya:[5,'Nadir buluntular',true],
- nDepo:[5,'Maaş ve depo ödemeleri',true],nChat:[5,'Etiketler ve yanıtlar',true],nMac:[5,'Takım maçları',true],
+ nDepo:[5,'Maaş ve depo ödemeleri',true],nChat:[5,'Etiketler ve yanıtlar',true],nMac:[5,'Maç tahminleri ve sonuçları',true],
  nBuff:[5,'Enerji ve Meşe Sap bitişi',true],nBag:[5,'Sohbet bağlantısı',true],nSurum:[5,'Yeni Beta sürümü',true],
  sure:[5,'Bildirim süresi',['Otomatik','2','4','6','8']],konum:[5,'Bildirim konumu',['Üst orta','Sağ üst','Sol alt','Alt orta']],
  yayinSes:[6,'Başlangıç sesi · eklenti (%)',['Kick','0','10','25','50','75','100']],otomatik:[6,'Oynatma · eklenti',['Kick','Başlat','Duraklat']],
