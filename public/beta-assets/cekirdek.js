@@ -117,13 +117,15 @@ window.K = (() => {
     }
   }
   const canliDurum = canliDurumYukle();
-  let paraAnahtar;
+  let paraAnahtar, nakitTarihi=0, sonPaylar=[];
   function bakiyeYukle() {
     if(!v21Mi()) return;
     const hesap=sunucuDurum.user?.id || aktifBenimNick();
     paraAnahtar=hesap?'kaz.para.2.'+hesap:null;
     let eski;
     try { if(paraAnahtar) eski=JSON.parse(localStorage.getItem(paraAnahtar)); } catch {}
+    nakitTarihi=Number(eski?.nakitTarihi)||0;
+    sonPaylar=Array.isArray(eski?.sonPaylar)?eski.sonPaylar:[];
     canliDurum.nakit=Number.isFinite(eski?.nakit)?eski.nakit:null;
     canliDurum.banka=Number.isFinite(eski?.banka)?eski.banka:null;
   }
@@ -131,7 +133,7 @@ window.K = (() => {
     try {
       if(v21Mi()) {
         const {nakit,banka,...kalanDurum}=canliDurum;
-        if(paraAnahtar) localStorage.setItem(paraAnahtar,JSON.stringify({nakit,banka}));
+        if(paraAnahtar) localStorage.setItem(paraAnahtar,JSON.stringify({nakit,banka,...(sonPaylar.length||nakitTarihi?{nakitTarihi,sonPaylar}:{})}));
         const once=JSON.parse(localStorage.getItem(CANLI_ANAHTAR)||'{}');
         localStorage.setItem(CANLI_ANAHTAR,JSON.stringify({...once,...kalanDurum}));
       } else localStorage.setItem(CANLI_ANAHTAR,JSON.stringify(canliDurum));
@@ -604,6 +606,16 @@ window.K = (() => {
   }
   const takip = window.ciftlikTakibi?.({V,norm,normNick,ben:aktifBenimNick,rol:rolYaz,paraCoz,
     eleman(){ if(!elemanMi() && rolOku()!=='hayir') rolYaz('tespit'); },
+    payEkle(tutar,msg){
+      if(!Number.isFinite(canliDurum.nakit) || !Number.isSafeInteger(tutar))return;
+      const ts=Date.parse(msg.createdAt);
+      if(Number.isFinite(ts) && ts<nakitTarihi)return;
+      if(msg.id && sonPaylar.includes(msg.id))return;
+      if(msg.id)sonPaylar=[msg.id,...sonPaylar].slice(0,40);
+      canliDurum.nakit+=tutar;
+      canliKaydet();
+      bakiyeBarGuncelle();
+    },
     sahip:()=>elemanMi()?sonUretim()?.sahip:null,
     yenile(){ payGoster(); if(aktif?.ad==='ciftlik') ciz(); }
   });
@@ -650,7 +662,11 @@ window.K = (() => {
     let bakiyeDegisti = false;
     if (nakitEsles && mentions[0]===ben) {
       const v = paraCoz(nakitEsles[1]);
-      if (v != null) { canliDurum.nakit = v; bakiyeDegisti = true; }
+      if (v != null) {
+        canliDurum.nakit = v;
+        nakitTarihi=Date.parse(msg.createdAt)||0;
+        bakiyeDegisti = true;
+      }
     }
     if ((bankaEsles || bosBanka) && mentions[0]===ben) {
       const v = bankaEsles ? paraCoz(bankaEsles[1]) : 0;

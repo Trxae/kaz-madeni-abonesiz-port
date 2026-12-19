@@ -1,5 +1,5 @@
 /* Mevcut Kick sohbetinden alınan çiftlik durumu. Sunucuya istek göndermez. */
-window.ciftlikTakibi = ({ V, norm, normNick, ben, rol, eleman, sahip, paraCoz, yenile }) => {
+window.ciftlikTakibi = ({ V, norm, normNick, ben, rol, eleman, sahip, paraCoz, payEkle, yenile }) => {
   const raporlar = new Map();
   const kanalKey = () => key()+':'+(window.K?.sohbetAyar?.kanal || '');
   function vitrin() {
@@ -170,8 +170,17 @@ window.ciftlikTakibi = ({ V, norm, normNick, ben, rol, eleman, sahip, paraCoz, y
       if(bizim) {
         const tutar=sonuc.match(/satt[ıi]n?\s*\(\s*(₺[\d.]+)\s*\)/iu);
         const alan=[...sonuc.split(/nakit|⏰/iu)[0].matchAll(/@([\w-]+)\s*\+\s*(₺[\d.]+)/g)].find(x=>ayni(x[1],ben()));
-        d.odenen=alan ? paraCoz(alan[2]) : null;
-        d.satislar=[{ts,satici,toplam:tutar?paraCoz(tutar[1]):null,pay:d.odenen},...(d.satislar||[])].slice(0,30);
+        const odeme=alan||pay;
+        const odenen=odeme ? paraCoz(odeme[2]) : null;
+        const toplam=tutar?paraCoz(tutar[1]):null;
+        // Aynı sonuç doğrudan ve !deposat duyurusu olarak farklı kimliklerle gelebilir.
+        if(d.satislar?.some(x=>ayni(x.satici,satici) && x.toplam===toplam &&
+            x.pay===odenen && Math.abs(ts-x.ts)<5000))return true;
+        d.odenen=odenen;
+        // Satıcının son Nakit değeri zaten kendi payını ve vergi kesintisini içerir.
+        if(!ayni(satici,ben()) && odenen>0) payEkle?.(odenen,msg);
+
+        d.satislar=[{ts,satici,toplam,pay:d.odenen},...(d.satislar||[])].slice(0,30);
         d.taban=0; d.katki=0; d.brut=0; d.uretimAdet=0;
         delete d.efekt;
         saat(d,sonuc,ts);

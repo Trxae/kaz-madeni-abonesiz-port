@@ -22,12 +22,24 @@ const fixture=require('./chat-fixture');
   assert.equal(d.pay,2013516);
   bot('7',first);
   assert.equal(d.pay,0);assert.equal(d.odenen,8534602);assert.equal(d.depo['🥛'].adet,0);
-  assert.equal(K.O().nakit,55000);assert.equal(K.O().banka,123456);
+  if(version===22){
+    bot('7',first);
+    bot('7b','🌐 !deposat → '+first);
+    assert.equal(d.satislar.length,1);
+  }
+  assert.equal(K.O().nakit,version===22?8589602:55000);assert.equal(K.O().banka,123456);
   if(version===22)assert.equal(d.satislar[0].satici,'Eleman');
   bot('8','⚙️ @Trxae (@Patron) üretti: 🥛+37 ≈₺3.225.000 · !deposat');
   assert.equal(d.pay,1290000);
   bot('9','🌐 !deposat → 📦 @Patron depoyu sattı (₺22.254.000) → @Patron +₺22.182.486 · 💼 üretenlere: @Trxae +₺23.664 · Nakit ₺261.330.950');
-  assert.equal(d.pay,0);assert.equal(d.odenen,23664);assert.equal(K.O().nakit,55000);
+  assert.equal(d.pay,0);assert.equal(d.odenen,23664);assert.equal(K.O().nakit,version===22?8613266:55000);
+  if(version===22){
+    bot('9b','💰 @Trxae Nakit ₺8.613.266 · Banka ₺123.456');
+    bot('7',first);
+    assert.equal(K.O().nakit,8613266);
+    bot('9c','📦 @Trxae depoyu sattı (₺90.000) → @Patron +₺80.000 · 💼 üretenlere: @Trxae +₺10.000 · Nakit ₺8.623.266');
+    assert.equal(K.O().nakit,8623266);
+  }
   bot('10',first.replaceAll('Trxae','Biri').replaceAll('Eleman','Trxae').replace("'ın","’ın"));
   assert.equal(K.O().nakit,0);
   getEl('#emotePanel').hidden=true;
