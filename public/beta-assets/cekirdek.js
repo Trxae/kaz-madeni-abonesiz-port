@@ -620,6 +620,12 @@ window.K = (() => {
     yenile(){ payGoster(); if(aktif?.ad==='ciftlik') ciz(); }
   });
   function botCevabiIsle(msg) {
+    if(window.KazSurum?.aktif==='beta' && normNick(msg.sender)===BOT_ADI &&
+       /(?:^|[^\p{L}])(?:ordu(?:su|n|m|lar)?|harita(?:sı)?|garnizon|fethedildi|fethetti|fetih|saldırı(?:ya|sı)?|savaş(?:ı)?|ittifak(?:lar|ı)?|yağma|başkent|!askeral|!tankal|!gemial|!saldır|!fethet)(?!\p{L})/iu.test(msg.content||'') &&
+       !/depoyu sattı|deposunu sattı|toplam servet|buldu!|vergi ödüyorsun/iu.test(msg.content||'')) {
+      olayYay({tip:'savas23',id:msg.id,kanal:msg.kanal||sohbetAyar.kanal,metin:msg.content,tarih:msg.createdAt});
+      if(/yağma/iu.test(msg.content))return;
+    }
     if(window.KazIstatistik && normNick(msg.sender)===BOT_ADI && msg.id) {
       try { window.KazIstatistik(msg,esyaAdiBul,normNick); } catch {}
     }
@@ -2153,7 +2159,7 @@ window.K = (() => {
         try {
           if (is.secenekler?.gecerli && !is.secenekler.gecerli()) {
             is.resolve(null);
-            tost('Tahmin süresi kapandı. Komut gönderilmedi.', 'kotu');
+            tost(is.secenekler.iptalMesaji || 'Tahmin süresi kapandı. Komut gönderilmedi.', 'kotu');
             continue;
           }
           if (normTr(is.metin) === '!zenginler') zenginIstegi.set(siraKey(), Date.now()+20000);
