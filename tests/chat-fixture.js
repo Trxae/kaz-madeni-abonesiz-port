@@ -47,7 +47,7 @@ const sandbox = {
   navigator: {},
   fetch: async (url, opts) => {
     if (url === '/api/config') return { ok: true, status: 200, json: async () => ({ oauthEnabled: true, kanallar: ['pressthrow', 'sh1lds'] }) };
-    if (url === '/api/me') return { ok: true, status: 200, json: async () => ({ loggedIn: true, oauthEnabled: true, user: { id: 1, name: 'Trxae' } }) };
+    if (url === '/api/me') return { ok: true, status: 200, json: async () => ({ loggedIn: true, oauthEnabled: true, kanallar:['pressthrow','sh1lds'], user: { id: 1, name: 'Trxae' } }) };
     if (url === '/api/chat') {
       const b = JSON.parse(opts.body);
       state.lastBody=b;
@@ -77,7 +77,7 @@ if (beta21) {
 vm.runInContext(fs.readFileSync('public/'+(beta21?'beta21':'beta-assets')+'/ciftlik-takip.js', 'utf8'), sandbox);
 vm.runInContext(fs.readFileSync('public/beta-assets/cekirdek.js', 'utf8'), sandbox);
 const K = sandbox.window.K;
-store['kaz.surum.1'] = 'beta';
+store['kaz.surum.1'] = beta21?'v21':'beta';
 vm.runInContext(fs.readFileSync('public/assets/surum.js', 'utf8'), sandbox);
 
 sandbox.location.reload = () => state.reloads++;

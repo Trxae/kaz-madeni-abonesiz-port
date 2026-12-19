@@ -153,16 +153,22 @@ window.KazPuan = (K,TK) => {
     yaz(d);
   }
   // Yalnızca puan tablosu açıkken ortak kayda bak. Artifact kullanıcı başına açılmaz.
-  let sonKontrol=0;
+  const denemeler=new Map();
   async function kontrol(){
-    if(!K.$('#puanKaynak') || document.hidden || Date.now()-sonKontrol<1800000) return;
+    if(!K.$('#puanKaynak') || document.hidden) return;
     const k=key();
-    sonKontrol=Date.now();
+    const simdi=Date.now(), son=oku().kontrol;
+    if((son<=simdi && simdi-son<1800000) || simdi-denemeler.get(k)<300000) return;
+    denemeler.set(k,simdi);
     try {
-      const r=await fetch('/api/lig',{cache:'no-store'});
+      const r=await fetch('/api/lig',{cache:'no-store',signal:AbortSignal.timeout(15000)});
       if(!r.ok) return;
       const {snapshot}=await r.json();
-      if(k===key() && snapshot?.tarih>oku().tarih && typeof snapshot.metin==='string') aktar(snapshot.metin);
+      if(k!==key()) return;
+      if(snapshot?.tarih>oku().tarih && typeof snapshot.metin==='string') aktar(snapshot.metin);
+      const d=oku();
+      d.kontrol=simdi;
+      yaz(d);
     } catch {}
   }
   if(typeof document!=='undefined') {

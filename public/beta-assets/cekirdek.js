@@ -119,7 +119,7 @@ window.K = (() => {
   const canliDurum = canliDurumYukle();
   let paraAnahtar;
   function bakiyeYukle() {
-    if(window.KazSurum?.aktif!=='beta') return;
+    if(!v21Mi()) return;
     const hesap=sunucuDurum.user?.id || aktifBenimNick();
     paraAnahtar=hesap?'kaz.para.2.'+hesap:null;
     let eski;
@@ -129,7 +129,7 @@ window.K = (() => {
   }
   function canliKaydet() {
     try {
-      if(window.KazSurum?.aktif==='beta') {
+      if(v21Mi()) {
         const {nakit,banka,...kalanDurum}=canliDurum;
         if(paraAnahtar) localStorage.setItem(paraAnahtar,JSON.stringify({nakit,banka}));
         const once=JSON.parse(localStorage.getItem(CANLI_ANAHTAR)||'{}');
@@ -532,9 +532,9 @@ window.K = (() => {
     return true;
   }
   const sapUrun=V.BAKKAL.urunler.find(x=>x.id==='sap');
-  const betaMi=()=>window.KazSurum?.aktif==='beta';
+  const v21Mi=()=>['beta','v21'].includes(window.KazSurum?.aktif);
   function sapBitis() {
-    if(!betaMi()) return 0;
+    if(!v21Mi()) return 0;
     try { return Number(localStorage.getItem('kaz.sap.'+aktifBenimNick()))||0; } catch { return 0; }
   }
   function kazSiniri() {
@@ -555,7 +555,7 @@ window.K = (() => {
     hizliBarGuncelle();
   }
   function gucYanit(s,id) {
-    const sap=/mese sap|🪵/.test(s) && betaMi();
+    const sap=/mese sap|🪵/.test(s) && v21Mi();
     const enerji=/enerji icece[gk]|🥤/.test(s);
     if(!sap && !enerji) return;
     if(/yetersiz|alamadi|yetmiyor|basarisiz|gerekli|satin alam|kullana[rm]adi/.test(s)) return;
@@ -1558,6 +1558,18 @@ window.K = (() => {
     }
   }
 
+  let tcHata=0;
+  function tcTekrar() {
+    if(tcDurum.kapandi || tcDurum.yenidenZaman || globalThis.navigator?.onLine===false) return;
+    const ms=Math.min(60000,3500 * 2**Math.min(tcHata++,5)) + Math.floor(Math.random()*1000);
+    tcDurum.yenidenZaman=setTimeout(()=>{
+      tcDurum.yenidenZaman=0;
+      if(!tcDurum.kapandi) tcBaglan(true);
+    },ms);
+  }
+  window.addEventListener('online',()=>{
+    if(!tcDurum.kapandi && !tcDurum.ws) { tcHata=0; tcBaglan(true); }
+  });
   async function tcBaglan(zorla = false) {
     const oyunAcik = !$('#oyun')?.hidden;
     const aktifMi = oyunAcik && panelMod === 'chat' && sohbetAyar.chatTur === 'native' && !sohbetAyar.yayinKapla;
@@ -1586,12 +1598,16 @@ window.K = (() => {
     try {
       const wsProto = location.protocol === 'https:' ? 'wss:' : 'ws:';
       const wsUrl = `${wsProto}//${location.host}/api/chat-ws?slug=${encodeURIComponent(kanal)}`;
+      if(globalThis.navigator?.onLine===false) return;
       const ws = new WebSocket(wsUrl);
+      const acilis=Date.now();
       tcDurum.ws = ws;
       ws.onmessage = ev => {
         if (tcDurum.ws !== ws) return;
         let paket;
         try { paket = JSON.parse(String(ev.data || '')); } catch { return; }
+        if((paket.type==='ready' || paket.type==='access') && paket.live===true)
+          window.KazErisim?.dogrulandi();
         if (paket.type === 'ready') {
           if (Number.isFinite(paket.slowMode)) kanalSlowMode.set(kanal, Math.max(0, Number(paket.slowMode)));
           tcDurumYaz(`● #${kanal} canlı`, 'acik');
@@ -1617,12 +1633,14 @@ window.K = (() => {
         if (ev?.code===4003) { location.reload(); return; }
         tcDurum.ws = null;
         tcDurumYaz('● Kopma oldu, tekrar bağlanıyor…', 'hata');
-        tcDurum.yenidenZaman = setTimeout(() => tcBaglan(true), 3500);
+        if(Date.now()-acilis>=60000) tcHata=0;
+        window.KazErisim?.kontrol();
+        tcTekrar();
       };
     } catch (err) {
       if (tcDurum.kapandi) return;
       tcDurumYaz(`● ${err?.message || 'Bağlanamadı'}`, 'hata');
-      tcDurum.yenidenZaman = setTimeout(() => tcBaglan(true), 8000);
+      tcTekrar();
     }
   }
 
@@ -1948,7 +1966,7 @@ window.K = (() => {
   const bekleyenKomut = () => gonderimKuyrugu.length + (aktifIs ? 1 : 0);
   function sayacGuncelle() {
     hizliBarGuncelle();
-    if (!['beta','v20'].includes(window.KazSurum?.aktif)) return;
+    if (!['beta','v21','v20'].includes(window.KazSurum?.aktif)) return;
     const el = $('#kuyrukSayac');
     const adet = bekleyenKomut();
     el.hidden = !adet;
@@ -2187,7 +2205,7 @@ window.K = (() => {
       </div>
       <div class="sohbet-alan"><label class="sohbet-onay"><input type="checkbox" id="ayarCanliHiz" ${sohbetAyar.canliHiz !== false ? 'checked' : ''}> Yayın geride kalınca hızlandır</label>
         <small>Brave / Chrome için <a href="/kaz-canli.zip" download>Canlıya Yaklaş eklentisi</a> gerekir. ZIP’i açıp Uzantılar → Geliştirici modu → Paketlenmemiş öğe yükle ile klasörü seç. Yayını yeniden aç. Hız düğmesi görünürse bağlantı hazır.</small></div>
-      ${betaMi()?`<div class="sohbet-alan"><label for="ayarKazSiniri">Meşe Sap + enerji · en kısa kazma süresi</label>
+      ${v21Mi()?`<div class="sohbet-alan"><label for="ayarKazSiniri">Meşe Sap + enerji · en kısa kazma süresi</label>
         <select id="ayarKazSiniri">${[5,6,7].map(n=>`<option value="${n}" ${kazSiniri()===n?'selected':''}>${n} saniye${n===5?' (varsayılan)':' (+'+(n-5)+' sn gecikme payı)'}</option>`).join('')}</select>
         <small>İki etki de açıkken uygulanır. Daha yavaş kazmalarda normal süre korunur.</small></div>`:''}
       <div class="sohbet-alan"><label for="ayarBarYer">Hızlı komutların konumu</label>
@@ -2251,7 +2269,7 @@ window.K = (() => {
       sohbetAyar.canliHiz = $('#ayarCanliHiz', ic).checked;
       hizAyariniIlet();
       const sinir=Number($('#ayarKazSiniri',ic)?.value);
-      if(betaMi() && [5,6,7].includes(sinir)) {
+      if(v21Mi() && [5,6,7].includes(sinir)) {
         const eski=varsayilanCooldown('kaz');
         try { localStorage.setItem('kaz.sinir.'+aktifBenimNick(),String(sinir)); } catch {}
         kazSureYenile(eski);
@@ -2441,7 +2459,8 @@ window.K = (() => {
     cikiliyor = true;
     bekleyenleriIptalEt();
     if (sunucuDurum.loggedIn) {
-      await fetch('/api/logout', { method: 'POST', credentials: 'same-origin' }).catch(() => {});
+      const cikis=await fetch('/api/logout', { method: 'POST', credentials: 'same-origin' }).catch(() => null);
+      if(cikis?.ok) try { localStorage.setItem('kaz.cikis',String(Date.now())); } catch {}
       sunucuDurum.loggedIn = false;
       sunucuDurum.user = null;
     }
@@ -2456,22 +2475,18 @@ window.K = (() => {
   async function sunucuKontrol() {
     if (location.protocol === 'file:') return;
     try {
-      const [cfgRes, meRes] = await Promise.all([
-        fetch('/api/config', { cache: 'no-store' }),
-        fetch('/api/me', { cache: 'no-store', credentials: 'same-origin' }),
-      ]);
-      if (cfgRes.ok) {
-        const cfg = await cfgRes.json();
-        sunucuDurum.oauthEnabled = !!cfg.oauthEnabled;
-        if (Array.isArray(cfg.kanallar) && cfg.kanallar.length) {
-          KANAL_LISTESI = cfg.kanallar.map(k => String(k).trim().toLowerCase()).filter(Boolean);
-          if (!sohbetAyar.kanal || !localStorage.getItem(SOHBET_ANAHTAR)) sohbetAyar.kanal = KANAL_LISTESI[0];
-        }
+      const r=await fetch('/api/me',{cache:'no-store',credentials:'same-origin'});
+      if(!r.ok) {
+        if(r.status===403 || r.status===503) await window.KazErisim?.kontrol(true);
+        return;
       }
-      if (meRes.ok) {
-        const me = await meRes.json();
-        sunucuDurum.loggedIn = !!me.loggedIn;
-        sunucuDurum.user = me.user || null;
+      const me=await r.json();
+      sunucuDurum.oauthEnabled=!!me.oauthEnabled;
+      sunucuDurum.loggedIn=!!me.loggedIn;
+      sunucuDurum.user=me.user || null;
+      if(Array.isArray(me.kanallar) && me.kanallar.length) {
+        KANAL_LISTESI=me.kanallar.map(k=>String(k).trim().toLowerCase()).filter(Boolean);
+        if(!sohbetAyar.kanal || !localStorage.getItem(SOHBET_ANAHTAR)) sohbetAyar.kanal=KANAL_LISTESI[0];
       }
     } catch {
       // Statik / yerel modda sessizce pano moduna devam et

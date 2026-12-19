@@ -1,14 +1,15 @@
 (() => {
   const anahtar = 'kaz.surum.1';
   const secimler = new Map([
-    ['v20', ['v20 · Güncel', 'Mesajlara yanıt verip zinciri açabilir, @ ile kişi seçebilirsin. Yazdığın mesajlar ve butonlar 3 saniyelik sırayı paylaşır. Patronun raporu çiftliği günceller. Tahmini üretim payın nakdin yanında görünür. Satıcının bakiyesi sana yazılmaz. Enerji içeceği kazma süresini yarıya indirir. İstifada onay istenir. Elle token girişi kaldırıldı.']],
+    ['v21', ['v21 · Güncel', 'Takımını !takımım ile güncelle. Lig tablosu sohbet sonuçlarını ve ortak kaydı kullanır. Çiftlik vitrini, damızlıklar, yavru satışları ve yeni vergi dilimleri eklendi. Nakit ve banka ayrı izlenir. Meşe Sap ve enerji birlikteyken 5, 6 veya 7 saniye seçebilirsin.']],
+    ['v20', ['v20 · Önceki kararlı', 'Mesajlara yanıt verip zinciri açabilir, @ ile kişi seçebilirsin. Yazdığın mesajlar ve butonlar 3 saniyelik sırayı paylaşır. Patronun raporu çiftliği günceller. Tahmini üretim payın nakdin yanında görünür. Satıcının bakiyesi sana yazılmaz. Enerji içeceği kazma süresini yarıya indirir. İstifada onay istenir. Elle token girişi kaldırıldı.']],
     ['v19', ['v19 · Önceki Beta', 'Hızlı komutlar sohbet altına taşınabilir. Son 5 saniyede sıraya girer, daha uzunsa kilitlenir. Animasyon ve spoiler ayarları, kısmi envanter listelerini birleştirme, çalışanlar için animasyonlu çiftlik, Zenginler’de pasif takip, yenilemede son 20 mesaj, görsel emote girişi ve son kullanılanlar eklendi. Kick koleksiyon aktarımı ve yayın hızlandırma için eklenti desteği geldi.']],
     ['v18', ['v18 · Kararlı', 'v17’ye maç takibi eklendi. Maç şeridinde sıradaki maçı ve sonucu, Lig’de takım güçlerini ve tahmin sayacını görürsün. Süre dolunca kuyruktaki tahmin gönderilmez. Slot, rulet, yazı tura ve patlatma animasyonları devam eder.']],
     ['v17', ['v17 · Animasyonlar', 'Şans oyunlarında bot yanıtına bağlı animasyonlar ve klasik lig ekranı.']],
     ['v16', ['v16 · Klasik', 'Komut kuyruğu ve çıkış onayı. Maç şeridi ve yeni sonuç animasyonları kapalı.']],
-    ['beta', ['Beta · Deneysel', 'v21 denemesi · Çiftlik vitrini, damızlıklar, yavru satışları ve yeni vergi dilimleri. Vitrinde bu oturumda sohbete gelen çiftlik raporları görünür.']],
+    ['beta', ['Beta · Deneysel', 'Şu an v21 ile aynı · Çiftlik vitrini, damızlıklar, yavru satışları ve yeni vergi dilimleri. Vitrinde bu oturumda sohbete gelen çiftlik raporları görünür.']],
   ]);
-  let aktif = 'v20';
+  let aktif = 'v21';
   try {
     const kayit = localStorage.getItem(anahtar);
     if (secimler.has(kayit)) aktif = kayit;
@@ -53,6 +54,6 @@
   }
 
   window.KazSurum = Object.freeze({ aktif, alan, bagla,
-    yol: aktif === 'beta' ? '/beta-v21' : aktif === 'v20' ? '/beta' : aktif === 'v19' ? '/v19' : '/',
+    yol: ['beta','v21'].includes(aktif) ? '/beta-v21' : aktif === 'v20' ? '/beta' : aktif === 'v19' ? '/v19' : '/',
     mac: !['v16','v17'].includes(aktif), animasyon: aktif !== 'v16' });
 })();

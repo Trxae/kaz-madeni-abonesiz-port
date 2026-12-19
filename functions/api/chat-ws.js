@@ -32,7 +32,10 @@ export async function onRequestGet({ request, env, data }) {
     if(closed) return;
     const durum=await yayin(env).catch(()=>null);
     if(!durum?.live && !sahip(data?.durum?.auth?.session)) return safeClose(4003,'Yayın yok');
-    if(!closed) timer=setTimeout(kontrol,90000);
+    if(closed) return;
+    // Bu sinyal yalnızca sunucudaki yayın kontrolünden sonra üretilir.
+    safeSend({type:'access',live:durum?.live===true});
+    timer=setTimeout(kontrol,90000);
   };
 
   const safeClose = (code = 1000, reason = '') => {
@@ -86,7 +89,7 @@ export async function onRequestGet({ request, env, data }) {
           try { pkt = JSON.parse(line); } catch { continue; }
           if (pkt.connect?.client) {
             try { upstream.send(JSON.stringify({ id: 2, subscribe: { channel: info.subscribe } })); } catch {}
-            safeSend({ type: 'ready', slug, chatroomId: info.chatroomId, slowMode: Number(info.slowMode || 0) });
+            safeSend({ type: 'ready', live:data?.durum?.live===true, slug, chatroomId: info.chatroomId, slowMode: Number(info.slowMode || 0) });
             continue;
           }
           const pub = pkt.push?.pub?.data;
