@@ -20,3 +20,9 @@ v.paused=false;test(3,1.04);
 toggle(false);test(3,1);
 toggle(true);v.playbackRate=1.25;test(4,1.25);
 console.log('Playback tests passed');
+
+let pauses=0;v.pause=()=>pauses++;
+const pref=origin=>events.message({source:parent,origin,data:{tip:'kaz-canli-ayar',acik:false,ses:'25',oynat:'Duraklat'}});
+pref('https://example.com');assert.equal(pauses,0);
+pref(site);assert.equal(v.volume,.25);assert.equal(pauses,1);
+v.volume=.6;pref(site);assert.equal(v.volume,.6);assert.equal(pauses,1);

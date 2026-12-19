@@ -17,17 +17,21 @@
     bulunanlar.unshift(olay.esya);
     if (bulunanlar.length > 12) bulunanlar.length = 12;
     const sira = NAD[e.nadirlik]?.sira || 0;
-    if (sira >= 3 && K.aktif?.ad === 'maden') acilis(e, olay.cevap);
+    if (sira >= 3 && window.KazTercih?.v.kesif!==false && K.aktif?.ad === 'maden') acilis(e, olay.cevap);
     else K.tost(`${e.emoji} ${e.ad} buldun! (${esyaNad(e)}, ${para(e.deger)})`, 'iyi');
     const sb = $('#sonBulunan');
     if (sb) sb.innerHTML = bulunanlar.slice(0, 8).map(id => esyaKart(id, 1, { islem: false })).join('');
-    if (K.aktif?.ad === 'maden') K.aktif.saniye?.();
+    if (K.aktif?.ad === 'maden') {
+      K.aktif.saniye?.();
+      window.KazEfekt?.buluntu(e,sira);
+    }
   });
 
   function etkiler() {
     const o = O(), s = Date.now(), l = [];
     const bk = o.bakkal || {};
     if (o.etki?.enerjiBitis > s) l.push(`🥤 Enerji · ${sure(Math.ceil((o.etki.enerjiBitis - s) / 1000))}`);
+    if (o.etki?.sapBitis>s && window.KazEfekt?.acik()) l.push(`🪵 Meşe Sap · ${sure(Math.ceil((o.etki.sapBitis-s)/1000))}`);
     if (o.etki?.iksir) l.push('🧪 Şans İksiri hazır');
     if (o.etki?.dinamit) l.push('🧨 Dinamit hazır');
     if (o.etki?.harita) l.push('🗺️ Harita hazır');
@@ -86,6 +90,7 @@
       const et = $('#madenKazmaEtiket'), kz = KAZMA[O().kazma] || KAZMA.pasli;
       if (et) et.textContent = `${kz.emoji} ${kz.ad} · şans ×${kz.sans} · ${K.varsayilanCooldown('kaz')} sn`;
       const k = kalan('kaz'), top = O().bekleme.kazToplam || K.varsayilanCooldown("kaz");
+      window.KazEfekt?.sayac(btn,k,kaziyor);
       btn.classList.toggle('bekliyor', k > 0 && !kaziyor);
       $('#kazYazi').textContent = kaziyor ? '...' : k > 0 ? sure(k) : 'KAZ';
       $('#kazHalka').style.strokeDashoffset = (433.5 * Math.min(1, k / top)).toFixed(1);
@@ -160,6 +165,7 @@
     const s = $('#madenSahne'), tas = $('#madenci .mg-tas'); if (!s) return;
     const sr = s.getBoundingClientRect(), tr = tas ? tas.getBoundingClientRect() : null;
     const x = tr ? tr.left - sr.left + tr.width * .35 : sr.width * .54, y = tr ? tr.top - sr.top + 4 : sr.height * .3;
+    window.KazEfekt?.darbe(s,x,y);
     tas?.classList.remove('sars'); void tas?.getBoundingClientRect(); tas?.classList.add('sars');
     for (let i = 0; i < 14; i++) {
       const p = document.createElement('i'); p.className = 'parca';

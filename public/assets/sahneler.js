@@ -142,6 +142,7 @@ K.sahne = (() => {
     for (const h of hepsi) { const y = yerler.get(h.k), kalan = y ? y.bas + y.sure - Date.now() : 0; if (kalan > 50) yuru(h, y, kalan); }
     const adim = () => {
       if (!el.isConnected) return clearInterval(gezSayac);
+      if(window.KazTercih?.v.hayvan===false) return;
       if (document.hidden) return;
       const n = Date.now();
       for (const h of hepsi) {

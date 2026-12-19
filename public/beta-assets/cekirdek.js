@@ -213,6 +213,7 @@ window.K = (() => {
     if ((ad === 'calis' && elemanMi()) || gonderimKuyrugu.some(is => is.secenekler.hizli === ad)) return;
     const t = COOLDOWN_BILDIRIM[ad];
     if (!t) return;
+    if(window.KazTercih?.note(({kaz:'nKaz',calis:'nCalis',uret:'nUret'})[ad],t.yazi||ad+' hazır')===false) return;
     if (!t.cmd) {
       tost(t.yazi, 'iyi', 4500);
       return;
@@ -325,6 +326,8 @@ window.K = (() => {
     if (msg.id) veri.mesajlar = [msg.id, ...veri.mesajlar].slice(0, 250);
     veri.adet[e.id] = Math.max(0, (veri.adet[e.id] || 0) + fark);
     if (fark > 0 && !veri.album.includes(e.id)) veri.album.push(e.id);
+    if(window.KazSurum?.aktif==='beta') olayYay({tip:'canta22',mid:msg.id,id:e.id,fark,kalan:veri.adet[e.id],
+      ts:Date.parse(msg.createdAt)||Date.now(),tur:fark<0?'Satış':e.kasa?'Kasa':'Kazı'});
     return cantaKaydet(key, veri);
   }
   function cantaKaydet(key, veri) {
@@ -359,6 +362,7 @@ window.K = (() => {
     veri.adet = tam ? gorulen : {...veri.adet, ...gorulen};
     veri.album = [...new Set([...veri.album, ...Object.keys(gorulen).map(Number)])];
     veri.ozet = { toplam, deger:paraCoz(baslik[2]), sayi, tam };
+    if(window.KazSurum?.aktif==='beta') olayYay({tip:'canta22',tur:'liste',adet:veri.adet,ts:Date.parse(msg.createdAt)||Date.now()});
     cantaKaydet(key, veri);
     tost(tam ? 'Envanter güncellendi' : 'Botun gösterdiği ' + sayi + ' / ' + toplam + ' eşya işlendi.', 'iyi');
     return true;
@@ -388,7 +392,7 @@ window.K = (() => {
     const nEl = $('#hNakit'), bBtn = $('#hBankaBtn'), bEl = $('#hBanka');
     if (nEl) {
       if (canliDurum.nakit != null) {
-        nEl.textContent = kisa(canliDurum.nakit);
+        nEl.textContent = (window.KazTercih?.v.tam?para:kisa)(canliDurum.nakit);
         nEl.title = para(canliDurum.nakit);
       } else {
         nEl.textContent = '!bakiye';
@@ -397,7 +401,7 @@ window.K = (() => {
     if (bBtn && bEl) {
       if (canliDurum.banka != null) {
         bBtn.hidden = false;
-        bEl.textContent = kisa(canliDurum.banka);
+        bEl.textContent = (window.KazTercih?.v.tam?para:kisa)(canliDurum.banka);
         bEl.title = para(canliDurum.banka);
       } else {
         bBtn.hidden = true;
@@ -405,7 +409,7 @@ window.K = (() => {
     }
     hizliBarGuncelle();
   }
-  const KISA_BEKLEME = 5;
+  const kisaBekleme = () => Number(window.KazTercih?.v.sinir??5);
   const roller = new Map();
   const rolAnahtar = () => 'kaz.eleman.' + (aktifBenimNick() || 'misafir');
   function rolOku() {
@@ -452,7 +456,7 @@ window.K = (() => {
   function hizliGonder(metin) {
     const ad = komutTipiBul(metin);
     const sn = kalan(ad);
-    if (sn > KISA_BEKLEME || (ad === 'calis' && elemanMi())) return;
+    if (sn > kisaBekleme() || (ad === 'calis' && elemanMi())) return;
     if (sn && !sunucuDurum.loggedIn) return;
     return komut(metin, { hizli: ad, hesap: aktifBenimNick() });
   }
@@ -464,7 +468,7 @@ window.K = (() => {
       const k = kalan(ad);
       const kilit = ad === 'calis' && elemanMi();
       const sirada = [aktifIs, ...gonderimKuyrugu].some(is => is?.secenekler?.hizli === ad);
-      btn.disabled = kilit || sirada || k > KISA_BEKLEME || (k > 0 && !sunucuDurum.loggedIn);
+      btn.disabled = kilit || sirada || k > kisaBekleme() || (k > 0 && !sunucuDurum.loggedIn);
       btn.title = kilit ? 'Çiftlik elemanıyken mesai yapılamaz' : sirada ? 'Sırada' :
         k ? (btn.disabled ? sure(k) + ' sonra hazır' : 'Süre bitince gönder') : btn.dataset.hizliCmd;
       btn.classList.toggle('bekliyor', k > 0);
@@ -596,6 +600,7 @@ window.K = (() => {
     const d = takip?.oku() || {pay:0};
     el.textContent = '≈' + kisa(d.pay);
     el.title = 'Depoda bekleyen tahmini pay ' + para(d.pay);
+    if(window.KazSurum?.aktif==='beta') el.title+=' · Önceki pay '+para(d.taban??d.pay)+' + '+(d.uretimAdet||0)+' üretimden '+para(d.katki||0)+' (%'+(d.oran??40)+')';
   }
   const takip = window.ciftlikTakibi?.({V,norm,normNick,ben:aktifBenimNick,rol:rolYaz,paraCoz,
     eleman(){ if(!elemanMi() && rolOku()!=='hayir') rolYaz('tespit'); },
@@ -603,10 +608,13 @@ window.K = (() => {
     yenile(){ payGoster(); if(aktif?.ad==='ciftlik') ciz(); }
   });
   function botCevabiIsle(msg) {
+    if(window.KazIstatistik && normNick(msg.sender)===BOT_ADI && msg.id) {
+      try { window.KazIstatistik(msg,esyaAdiBul,normNick); } catch {}
+    }
     if (normNick(msg.sender) === BOT_ADI && takip?.bot(msg)) return;
     if (normNick(msg.sender) === BOT_ADI && zenginYanit(msg)) return;
     if (normNick(msg.sender) === BOT_ADI && (/^(⚽|📣|🏁)/u.test(msg.content || '') || (window.KazPuan && /^🏆/.test(msg.content || '')))) {
-      olayYay({ tip: 'ligDuyuru', kanal: msg.kanal || sohbetAyar.kanal, metin: msg.content, tarih: msg.createdAt });
+      olayYay({ tip: 'ligDuyuru', id:msg.id, kanal: msg.kanal || sohbetAyar.kanal, metin: msg.content, tarih: msg.createdAt });
     }
     const ben = aktifBenimNick();
     if (!ben) return;
@@ -628,7 +636,7 @@ window.K = (() => {
     const tLow = normTr(metin);
 
     if (mentions[0] === ben) olayYay({
-      tip: 'botYaniti', metin: temizMetin, sade: normTr(temizMetin),
+      tip: 'botYaniti', tarih:msg.createdAt, metin: temizMetin, sade: normTr(temizMetin),
       sakla: () => sonucuSakla(msg)
     });
 
@@ -698,7 +706,9 @@ window.K = (() => {
       const ad = temizMetin.split(/\s+satt[ıi]n?(?=[:!\s]|$)/iu)[0];
       const satilan = esyaAdiBul(ad);
       const adet = normTr(ad).match(/(?:[x×]\s*(\d+)|(\d+)\s*(?:adet|[×x]))\s*$/);
-      if (satilan) esyaKaydet(msg, satilan, -Number(adet?.[1] || adet?.[2] || 1));
+      const onde=window.KazSurum?.aktif==='beta' && normTr(ad).match(/(?:^|\s)(\d+)\s+(?:adet|[×x])\s+/);
+      const miktar=Number(adet?.[1] || adet?.[2] || onde?.[1] || 1);
+      if (satilan && Number.isSafeInteger(miktar) && miktar>0) esyaKaydet(msg, satilan, -miktar);
       return;
     }
 
@@ -769,6 +779,8 @@ window.K = (() => {
 
   // ---------- bildirim, telsiz, perde ----------
   function tost(m, tur = '', ms = 3200) {
+    const sn=Number(window.KazTercih?.v.sure);
+    if(sn) ms=sn*1000;
     const d = document.createElement('div'); d.className = 'tost ' + tur; d.textContent = m;
     $('#tost').appendChild(d); setTimeout(() => d.remove(), ms);
   }
@@ -839,7 +851,8 @@ window.K = (() => {
   }
   const oynaticiKoken = 'https://player.kick.com';
   function hizAyariniIlet() {
-    $('#kickPlayerFrame')?.contentWindow?.postMessage({tip:'kaz-canli-ayar', acik:sohbetAyar.canliHiz !== false}, oynaticiKoken);
+    $('#kickPlayerFrame')?.contentWindow?.postMessage({tip:'kaz-canli-ayar', acik:sohbetAyar.canliHiz !== false,
+      ses:window.KazTercih?.v.yayinSes,oynat:window.KazTercih?.v.otomatik}, oynaticiKoken);
   }
   function yayinKontrolleri() {
     $('#yayinMini')?.addEventListener('click', () => {
@@ -1367,6 +1380,8 @@ window.K = (() => {
     const aktarilan = koleksiyonOku();
     const kisisel = [...aktarilan, ...kayit.filter(e => !bilinen.has(String(e.id)) && !aktarilan.some(a=>a.id===e.id))];
     const gruplar = [...emoteDepo.groups, {key:'koleksiyon', label:'Collectibles', emotes:kisisel}];
+    const sohbet22=window.KazSohbet22;
+    if(sohbet22) gruplar.push({key:'favori22',label:'★',emotes:sohbet22.favoriler()});
     sekmelerEl.innerHTML = gruplar.map(g =>
       `<button type="button" class="emote-sekme${g.key === emoteDepo.aktifGrup ? ' aktif' : ''}" data-ek="${esc(g.key)}">${esc(g.label)}</button>`
     ).join('');
@@ -1377,7 +1392,7 @@ window.K = (() => {
     const ara = emoteDepo.ara.trim().toLowerCase();
     let liste;
     if (ara) {
-      liste = gruplar.flatMap(g => g.emotes).filter(e => e.name.toLowerCase().includes(ara));
+      liste = gruplar.filter(g=>g.key!=="favori22").flatMap(g => g.emotes).filter(e => e.name.toLowerCase().includes(ara));
     } else {
       liste = (gruplar.find(g => g.key === emoteDepo.aktifGrup) || gruplar[0])?.emotes || [];
     }
@@ -1388,7 +1403,7 @@ window.K = (() => {
       <details ${kisisel.length ? '' : 'open'}><summary>Nasıl aktarırım?</summary>ZIP’i aç. Brave veya Chrome → Uzantılar → Geliştirici modu → Paketlenmemiş öğe yükle. Klasörü seçip Beta’yı yenile. Kick kanalında eklentiye tıkla, Koleksiyon Parçaları’nı açıp Beta’ya aktar. Diğer kanallarda kullandığın emoteler de listelenebilir.</details></div>`;
     if (koleksiyon && !liste.length) { izgara.innerHTML = rehber; return; }
     if (!liste.length) {
-      izgara.innerHTML = '<div class="emote-bos">Eşleşen emote yok.</div>';
+      izgara.innerHTML = emoteDepo.aktifGrup==='favori22' && !ara ? '<div class="emote-bos">☆ düğmesine basıp diğer sekmelerden favori seç.</div>' : '<div class="emote-bos">Eşleşen emote yok.</div>';
       return;
     }
     izgara.innerHTML = liste.slice(0, koleksiyon ? 1000 : 120).map(e =>
@@ -1396,7 +1411,9 @@ window.K = (() => {
     ).join('');
     if (koleksiyon) izgara.insertAdjacentHTML('afterbegin',rehber);
     $$('[data-eid]', izgara).forEach(b => {
-      b.onclick = () => emoteEkle({ id: Number(b.dataset.eid), name: b.dataset.ename });
+      const em={id:Number(b.dataset.eid),name:b.dataset.ename};
+      if(sohbet22) sohbet22.hucre(b,em,()=>emoteEkle(em));
+      else b.onclick=()=>emoteEkle(em);
     });
   }
 
@@ -1405,6 +1422,7 @@ window.K = (() => {
     if (!panel) return;
     const ac = typeof zorlaAcik === 'boolean' ? zorlaAcik : panel.hidden;
     panel.hidden = !ac;
+    if(!ac) window.KazSohbet22?.duzenlemeBitir();
     btn?.classList.toggle('aktif', ac);
     if (ac) {
       emoteleriYukle(sohbetAyar.kanal);
@@ -1466,6 +1484,7 @@ window.K = (() => {
     }
     d.innerHTML = `${ss ? `<span class="tc-saat">${ss}</span> ` : ''}${botEtiket ? botEtiket + ' ' : ''}${rozetHtml}<span class="tc-ad" style="color:${esc(renk)}">${esc(msg.sender)}:</span> <span class="tc-icerik">${icerikHtml(msg.content)}</span>`;
     window.KazYanit?.satir(d,msg);
+    window.KazSohbet22?.satir(d,msg);
     return d;
   }
 
@@ -1500,21 +1519,36 @@ window.K = (() => {
   function gecmisKey(kanal) {
     return 'kaz.chat.20.' + kanal + '.' + (aktifBenimNick() || 'misafir');
   }
+  const gecmisSiniri=()=>Math.min(Number(window.KazTercih?.v.gecmis||20),Number(window.KazTercih?.v.bellek||250));
   function gecmisOku(key) {
     try {
       const l = JSON.parse(sessionStorage.getItem(key));
-      if (Array.isArray(l)) return l.filter(m => typeof m?.sender === 'string' && typeof m.content === 'string').slice(-20);
+      if (Array.isArray(l)) return l.filter(m => typeof m?.sender === 'string' && typeof m.content === 'string').slice(-gecmisSiniri());
     } catch {}
     return [];
   }
   function gecmisKaydet() {
     if (!tcDurum.key) return;
     const son = [];
-    for (let i=tcDurum.mesajlar.length-1; i>=0 && son.length<20; i--) {
+    for (let i=tcDurum.mesajlar.length-1; i>=0 && son.length<gecmisSiniri(); i--) {
       const msg = tcDurum.mesajlar[i];
       if (mesajDegerlendir(msg).goster) son.unshift(msg);
     }
     try { sessionStorage.setItem(tcDurum.key,JSON.stringify(son)); } catch {}
+  }
+  let bekleyenCizim=false;
+  if(window.KazOrtak) {
+    const gorunurluk=()=>{
+      document.documentElement.toggleAttribute('data-arka',document.hidden);
+      if(!document.hidden && bekleyenCizim) {
+        bekleyenCizim=false;
+        tcYenidenCiz();
+      }
+    };
+    gorunurluk();
+    document.addEventListener('visibilitychange',gorunurluk);
+    window.addEventListener('pagehide',tcBaglantiKes);
+    window.addEventListener('pageshow',e=>{if(e.persisted) tcBaglan(true)});
   }
   function tcMesajEkle(msg) {
     if (msg.id && tcDurum.mesajlar.some(m => m.id === msg.id)) return;
@@ -1530,7 +1564,7 @@ window.K = (() => {
     if (ben && normNick(msg.sender) === ben) emoteGecmisi(String(msg.content || ''));
     botCevabiIsle(msg);
     tcDurum.mesajlar.push(msg);
-    if (tcDurum.mesajlar.length > 250) tcDurum.mesajlar.shift();
+    while(tcDurum.mesajlar.length>Number(window.KazTercih?.v.bellek||250)) tcDurum.mesajlar.shift();
     const kutu = $('#tcMesajlar');
     if (!kutu) return;
     const karar = mesajDegerlendir(msg);
@@ -1541,11 +1575,13 @@ window.K = (() => {
       return;
     }
     gecmisKaydet();
+    if(!gizlenenSonuclar.has(msg)) window.KazSohbet22?.bildir(msg);
+    if(window.KazOrtak && document.hidden) { bekleyenCizim=true; return; }
     const bos = kutu.querySelector('.tc-bos');
     if (bos) bos.remove();
     const altta = kutu.scrollHeight - kutu.scrollTop - kutu.clientHeight < 64;
     kutu.appendChild(tcSatirOlustur(msg, karar.sinif));
-    while (kutu.children.length > 180) kutu.firstChild.remove();
+    while (kutu.children.length > Math.min(Number(window.KazTercih?.v.bellek||250),Math.max(180,gecmisSiniri()))) kutu.firstChild.remove();
     if (altta) kutu.scrollTop = kutu.scrollHeight;
   }
 
@@ -1581,6 +1617,7 @@ window.K = (() => {
     tcBaglantiKes();
     tcDurum.kapandi = false;
     if (tcDurum.key !== key) {
+      window.KazSohbet22?.temizle();
       tcDurum.key = key;
       window.KazYanit?.temizle();
       tcDurum.kanal = kanal;
@@ -1599,7 +1636,7 @@ window.K = (() => {
       const wsProto = location.protocol === 'https:' ? 'wss:' : 'ws:';
       const wsUrl = `${wsProto}//${location.host}/api/chat-ws?slug=${encodeURIComponent(kanal)}`;
       if(globalThis.navigator?.onLine===false) return;
-      const ws = new WebSocket(wsUrl);
+      const ws = window.KazOrtak ? window.KazOrtak(wsUrl) : new WebSocket(wsUrl);
       const acilis=Date.now();
       tcDurum.ws = ws;
       ws.onmessage = ev => {
@@ -1632,6 +1669,7 @@ window.K = (() => {
         if (tcDurum.ws !== ws || tcDurum.kapandi) return;
         if (ev?.code===4003) { location.reload(); return; }
         tcDurum.ws = null;
+        window.KazTercih?.note('nBag','Sohbet bağlantısı koptu. Yeniden bağlanılıyor.');
         tcDurumYaz('● Kopma oldu, tekrar bağlanıyor…', 'hata');
         if(Date.now()-acilis>=60000) tcHata=0;
         window.KazErisim?.kontrol();
@@ -1967,6 +2005,16 @@ window.K = (() => {
   function sayacGuncelle() {
     hizliBarGuncelle();
     if (!['beta','v21','v20'].includes(window.KazSurum?.aktif)) return;
+    if(window.KazSohbet22) {
+      window.KazSohbet22.sira(aktifIs,gonderimKuyrugu,is=>{
+        const i=gonderimKuyrugu.indexOf(is);
+        if(i<0) return;
+        gonderimKuyrugu.splice(i,1);
+        is.resolve(null);
+        sayacGuncelle();
+      },kalanSure,slowModeMs,is=>canliDurum.bekleme[is.secenekler.hizli]||0);
+      return;
+    }
     const el = $('#kuyrukSayac');
     const adet = bekleyenKomut();
     el.hidden = !adet;
@@ -1996,6 +2044,7 @@ window.K = (() => {
           if (!sessiz && !tostYok) tost(mesaj, 'iyi');
           return { cevap: [mesaj], olaylar: [], basarili: true, sohbet: true, api: true };
         }
+        window.KazSohbet22?.hata(metin,kanal,sonuc.status>=500 || sonuc.status===200);
         if (sonuc.status === 429) sonGonderimler.set(kanal, { zaman: Date.now(), metin });
         if (sonuc.status === 401) bekleyenleriIptalEt();
         const kopyalandi = await kopyala(metin);
@@ -2004,8 +2053,9 @@ window.K = (() => {
         if (!sessiz) tost(uyari, 'kotu', 4500);
         return { cevap: [uyari], olaylar: [], basarili: false, sohbet: true, api: false, kopyalandi };
       } catch (err) {
+        window.KazSohbet22?.hata(metin,kanal,true);
         const kopyalandi = await kopyala(metin);
-        const uyari = `⚠️ Bağlantı hatası: ${err?.message || 'ulaşılamadı'}${kopyalandi ? ' — panoya kopyalandı' : ''}`;
+        const uyari = `⚠️ ${window.KazSohbet22?"Teslim belirsiz · ":""}Bağlantı hatası: ${err?.message || 'ulaşılamadı'}${kopyalandi ? ' — panoya kopyalandı' : ''}`;
         telsiz(uyari, 'uyari');
         if (!sessiz) tost(uyari, 'kotu', 4500);
         return { cevap: [uyari], olaylar: [], basarili: false, sohbet: true, api: false, kopyalandi };
@@ -2037,7 +2087,7 @@ window.K = (() => {
           const kalanMs = hizli ? Math.max(0, (canliDurum.bekleme[hizli] || 0) - Date.now()) : 0;
           if (is.kanal !== kanalTemiz(sohbetAyar.kanal) || cikiliyor ||
               (komutTipiBul(is.metin) === 'calis' && elemanMi()) ||
-              (hizli && (hesap !== aktifBenimNick() || kalanMs > KISA_BEKLEME * 1000))) {
+              (hizli && (hesap !== aktifBenimNick() || kalanMs > kisaBekleme() * 1000))) {
             gonderimKuyrugu.splice(i, 1);
             is.resolve(null);
             sayacGuncelle();
@@ -2100,7 +2150,7 @@ window.K = (() => {
 
     const tip = komutTipiBul(metin);
     if (secenekler.sohbetten && ['kaz','uret','calis'].includes(tip)) {
-      if(kalan(tip)>KISA_BEKLEME) {
+      if(kalan(tip)>kisaBekleme()) {
         tost('Bekleme süresi ' + sure(kalan(tip)), 'kotu');
         return Promise.resolve(null);
       }
@@ -2193,6 +2243,7 @@ window.K = (() => {
       <label class="sohbet-onay"><input type="checkbox" id="ayarYayinAcik" ${sohbetAyar.yayinAcik ? 'checked' : ''}> Canlı yayını sağ panelde göster</label>
       <label class="sohbet-onay"><input type="checkbox" id="ayarCdBildirim" ${sohbetAyar.cdBildirimAcik ? 'checked' : ''}> Cooldown bitince butonlu bildirim göster</label>
       <label class="sohbet-onay"><input type="checkbox" id="ayarHizliBar" ${sohbetAyar.hizliBarAcik ? 'checked' : ''}> Hızlı komutları göster</label>
+      ${window.KazEfekt?.alan() || ''}
       <div class="sohbet-alan">
         <label for="ayarHareket">Şans oyunları animasyonları</label>
         <select id="ayarHareket">
@@ -2232,6 +2283,7 @@ window.K = (() => {
       </div>
     </div>`);
 
+    window.KazTercih?.menu(ic);
     const sel = $('#ayarKanal', ic), ozel = $('#ayarKanalOzel', ic);
     sel.onchange = () => { ozel.hidden = sel.value !== '__ozel__'; if (!ozel.hidden) ozel.focus(); };
     $('#ayarFiltre', ic).onclick = filtreAyarAc;
@@ -2266,6 +2318,7 @@ window.K = (() => {
       if ($('#ayarBroadcasterId', ic)) sohbetAyar.broadcasterId = $('#ayarBroadcasterId', ic).value.trim();
       if ($('#ayarYayinAcik', ic)) sohbetAyar.yayinAcik = $('#ayarYayinAcik', ic).checked;
       if ($('#ayarCdBildirim', ic)) sohbetAyar.cdBildirimAcik = $('#ayarCdBildirim', ic).checked;
+      ic.kaydet22?.();
       sohbetAyar.canliHiz = $('#ayarCanliHiz', ic).checked;
       hizAyariniIlet();
       const sinir=Number($('#ayarKazSiniri',ic)?.value);
@@ -2274,6 +2327,7 @@ window.K = (() => {
         try { localStorage.setItem('kaz.sinir.'+aktifBenimNick(),String(sinir)); } catch {}
         kazSureYenile(eski);
       }
+      window.KazEfekt?.kaydet(ic);
       sohbetAyar.oyunHareket = $('#ayarHareket', ic).value;
       sohbetAyar.spoilerKoru = $('#ayarSpoiler', ic).checked;
       sohbetAyar.sohbetBar = $('#ayarBarYer', ic).value === 'alt';
@@ -2288,6 +2342,7 @@ window.K = (() => {
         return location.reload();
       }
       hizliBarDuzenUygula();
+      if(window.KazTercih){duzenUygula();iframeGuncelle();}
       perdeKapat();
       tost(`✅ Ayarlar kaydedildi · #${sohbetAyar.kanal}`, 'iyi');
       telsiz(`⚙️ Aktif kanal: #${sohbetAyar.kanal}`, 'iyi');
@@ -2303,7 +2358,7 @@ window.K = (() => {
     envanterOzet: canta().veri.ozet,
     koleksiyon: canta().veri.album,
     kazma: canliDurum.kazma || 'pasli',
-    etki: {enerjiBitis:enerjiBitis()},
+    etki: {enerjiBitis:enerjiBitis(),sapBitis:window.KazEfekt?sapBitis():0},
     bakkal: {sapBitis:sapBitis()},
     kidem: {},
     meslek: 'isci',
@@ -2502,6 +2557,7 @@ window.K = (() => {
     $('#sohbetAyarBtn')?.addEventListener('click', sohbetAyarAc);
     $('#telsizAyar')?.addEventListener('click', sohbetAyarAc);
     $('#tcFiltreBtn')?.addEventListener('click', filtreAyarAc);
+    window.KazSohbet22?.bagla(emotePanelCiz);
     $('#emoteBtn')?.addEventListener('click', () => emotePanelDegistir());
     $('#emoteKapaBtn')?.addEventListener('click', () => emotePanelDegistir(false));
     $('#emoteAra')?.addEventListener('input', e => { emoteDepo.ara = e.target.value; emotePanelCiz(); });

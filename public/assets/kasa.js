@@ -18,6 +18,7 @@
   });
 
   async function kasaAnimasyonOynat(kazanan) {
+    if(window.KazTercih?.v.kasa!==false){
     $('#kasaKutu')?.classList.add('acik');
     const l = Array.from({ length: 56 }, rastgeleSkin); const H = 46; l[H] = kazanan;
     const serit = $('#kasaSerit'), alan = $('#seritAlan');
@@ -29,6 +30,7 @@
     serit.style.transition = 'transform 6.2s cubic-bezier(.08,.75,.12,1)';
     serit.style.transform = `translateX(-${kayma}px)`;
     await bekle(6400);
+    }
     const renk = KASA_NAD[kazanan.kasaNadirlik]?.renk;
     K.perde(`<div class="bulunan-perde" style="--r:${renk}">
       <div style="position:relative;display:inline-block"><div class="isin" style="--r:${renk}"></div>${esyaKart(kazanan.id, 1, { islem: false })}</div>

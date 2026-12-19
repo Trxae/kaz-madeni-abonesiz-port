@@ -113,7 +113,7 @@
       if (!gonderildi || alindi || !alan.isConnected || o.tip !== 'botYaniti') return;
       if (!desen.test(o.sade) && !(tur === 'slot' && simgeBul(o.metin).length === 3)) return;
       alindi = true;
-      oynat = hareketAcik();
+      oynat = hareketAcik() && window.KazTercih?.v[tur]!==false;
       if (oynat && K.sohbetAyar?.spoilerKoru !== false) ac = o.sakla?.();
       bitir(o);
     });

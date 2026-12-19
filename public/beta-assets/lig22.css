@@ -1,0 +1,21 @@
+.lig22-meta,.lig22-mac{display:flex;align-items:center;gap:8px 16px;flex-wrap:wrap;padding:7px 0;font-size:13px}
+.lig22-meta{justify-content:space-between}
+.lig22-meta h3{margin:0}
+.lig22-meta span,.lig22-mac small{color:var(--mut)}
+.lig22-meta .lider,.tablo .sira.lider{color:#ffce60}
+.lig22-meta .dus,.tablo .sira.dus{color:#ff919e}
+.lig22-meta .yuksel,.tablo .sira.yuksel,.lig22-mac .kazandi{color:#7ae8ae}
+.tablo .sira:is(.lider,.dus,.yuksel){box-shadow:inset 3px 0 currentColor}
+#sonMac22,.lig22-deger{margin-top:14px}
+.lig22-mac{border-top:1px solid var(--line);padding:12px 0}
+.lig22-mac span{flex:1;min-width:90px;overflow-wrap:anywhere}
+.lig22-mac span:first-of-type{text-align:right}
+.lig22-mac b{padding:6px 10px;border-radius:7px;background:#101519;font-variant-numeric:tabular-nums}
+.lig22-mac small:last-child{width:180px}
+.lig22-bars{height:78px;display:flex;align-items:flex-end;gap:5px;padding:5px 0;border-bottom:1px solid var(--line)}
+.lig22-bars i{flex:1;max-width:50px;background:linear-gradient(#82efb7,#28624f);border-radius:5px 5px 0 0}
+.lig22-bars i:last-child{background:linear-gradient(#ffd879,#bd7829)}
+.lig22-deger details{max-height:210px;overflow:auto;margin:12px 0}
+.lig22-deger summary{cursor:pointer;color:var(--gold)}
+.oyuncu-nokta.bos22 i{background:#175037;border:2px solid #89efb0}
+@media(max-width:750px){.lig22-mac small,.lig22-mac small:last-child{width:100%}.lig22-mac{gap:5px}}

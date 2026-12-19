@@ -74,10 +74,10 @@ if (beta21) {
   sandbox.structuredClone = structuredClone;
   vm.runInContext(fs.readFileSync('public/beta21/rapor.js', 'utf8'), sandbox);
 }
-vm.runInContext(fs.readFileSync('public/'+(beta21?'beta21':'beta-assets')+'/ciftlik-takip.js', 'utf8'), sandbox);
+vm.runInContext(fs.readFileSync(beta21===22?'public/beta-assets/takip22.js':'public/'+(beta21?'beta21':'beta-assets')+'/ciftlik-takip.js', 'utf8'), sandbox);
 vm.runInContext(fs.readFileSync('public/beta-assets/cekirdek.js', 'utf8'), sandbox);
 const K = sandbox.window.K;
-store['kaz.surum.1'] = beta21?'v21':'beta';
+store['kaz.surum.1'] = beta21 && beta21!==22?'v21':'beta';
 vm.runInContext(fs.readFileSync('public/assets/surum.js', 'utf8'), sandbox);
 
 sandbox.location.reload = () => state.reloads++;

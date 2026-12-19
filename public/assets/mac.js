@@ -68,6 +68,7 @@
     d.zaman = zaman;
     d.metin = o.metin;
     durumlar.set(o.kanal, d);
+    K.macPanel?.bildir?.(m);
     yenile();
   });
 

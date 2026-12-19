@@ -2,6 +2,13 @@
   const site = 'https://kazmadenibedava.pages.dev';
   if (window.parent === window || location.ancestorOrigins?.[0] !== site) return;
   let video, hiz = 1, acik = false, sayac = 0, sonHiz = 0;
+  let ses,oynat;
+  function baslangic(v,volume=true,play=true){
+    if(!v)return;
+    if(volume && ['0','10','25','50','75','100'].includes(ses)) v.volume=Number(ses)/100;
+    if(play && oynat==='Başlat')v.play()?.catch(()=>{});
+    if(play && oynat==='Duraklat')v.pause();
+  }
   function bildir() {
     parent.postMessage({tip:'kaz-canli-hiz', hiz}, site);
     sonHiz = hiz;
@@ -22,6 +29,7 @@
     if (v !== video) {
       sifirla();
       video = v;
+      baslangic(v);
     }
     if (!acik || !v || v.paused || v.ended || v.seeking || v.readyState < 3 ||
         v.playbackRate !== hiz || document.hidden) return sifirla();
@@ -42,6 +50,9 @@
   }
   window.addEventListener('message', e => {
     if (e.origin !== site || e.source !== parent || e.data?.tip !== 'kaz-canli-ayar') return;
+    const vs=ses!==e.data.ses, ps=oynat!==e.data.oynat;
+    ses=e.data.ses;oynat=e.data.oynat;
+    baslangic(video,vs,ps);
     acik = e.data.acik === true;
     if (!acik) sifirla();
     bildir();

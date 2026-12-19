@@ -1,0 +1,62 @@
+const assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs');
+const {K,sandbox:s,getEl,sent}=require('./chat-fixture')();
+const el=s.document.createElement;
+function dom(n){
+  n.append=(...x)=>n.children.push(...x);
+  n.replaceChildren=(...x)=>{n.children=x};
+  return n;
+}
+s.K=K;
+s.document.createElement=t=>dom(el(t));
+const queue=dom(getEl('#sira22')),errors=dom(getEl('#hata22'));
+vm.runInContext(fs.readFileSync('public/beta-assets/sohbet22.js','utf8'),s);
+const chat=s.window.KazSohbet22;
+(async()=>{
+  await K.basla();
+  const box=getEl('#tcMesajlar');
+  box.children=[];
+  for(const [sender,content,reply] of [['Ali','Selam @Trxae!'],['Can','@Trxae22'],['Veli','Ödül geldi',{sender:'Trxae'}],['throwmadeni','@Trxae']]){
+    const d=el(sender);
+    chat.satir(d,{sender,content,reply});
+    box.children.push(d);
+  }
+  getEl('#anma22').onclick();
+  assert.deepEqual(box.children.map(d=>d.hidden),[false,true,false,true]);
+  const input=getEl('#sorgu22');
+  input.value='odul';input.oninput();
+  assert.deepEqual(box.children.map(d=>d.hidden),[true,true,false,true]);
+  box.children[2].querySelector('.tc-ad').onclick();
+  assert.match(getEl('#perdeIc').innerHTML,/@Veli/);
+  let insert=0;
+  const b=el('button'),em={id:123,name:'hey'};
+  getEl('#yildiz22').onclick();
+  chat.hucre(b,em,()=>insert++);
+  b.onclick();
+  assert.equal(chat.favoriler()[0].id,123);
+  assert.equal(insert,0);
+  chat.duzenlemeBitir();b.onclick();
+  assert.equal(insert,1);
+  K.sunucuDurum.user.name='Other';
+  assert.equal(chat.favoriler().length,0);
+  K.sunucuDurum.user.name='Trxae';
+  await K.komut('ilk');
+  const a=K.komut('ikinci'),c=K.komut('üçüncü');
+  assert.equal(queue.children.length,2);
+  assert.match(queue.children[1].children[1].textContent,/sn/);
+  queue.children[0].children[2].onclick();
+  assert.equal(await a,null);
+  assert.equal(queue.children[0].children[0].textContent,'üçüncü');
+  queue.children[0].children[2].onclick();
+  assert.equal(await c,null);
+  assert(queue.hidden);
+  let attempts=0;
+  s.fetch=async()=>{attempts++;throw Error('offline')};
+  const res=await K.komut('deneme');
+  assert.equal(res.basarili,false);
+  assert.deepEqual(sent,['ilk']);
+  assert.equal(attempts,1);
+  assert.match(errors.children[0].textContent,/Teslim belirsiz.*deneme/);
+  errors.children[0].children[0].onclick();
+  assert(errors.hidden);
+  console.log('Beta 22.4 OK');
+})().catch(e=>{console.error(e);process.exit(1)});
