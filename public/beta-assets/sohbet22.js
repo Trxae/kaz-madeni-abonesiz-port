@@ -38,6 +38,7 @@
   function card(m){
     const name=m.sender;
     const recent=K.mesajlar().filter(x=>lower(x.sender)===lower(name)&&K.mesajDegerlendir(x).goster);
+    if(window.KazAlpha)return window.KazAlpha.kart(name,recent);
     K.perde('<div class="panel"><h3>@'+esc(name)+'</h3><p class="ack">Bu sohbette görünen '+recent.length+' mesaj</p>'+
       recent.slice(-4).map(x=>'<p style="overflow-wrap:anywhere">'+esc(x.content)+'</p>').join('')+
       '<button id="etiket22" class="btn altin">Etiketle</button> <button class="btn" data-kapat>Kapat</button></div>');

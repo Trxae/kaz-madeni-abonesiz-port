@@ -8,6 +8,7 @@
     ['v18', ['v18 · Kararlı', 'v17’ye maç takibi eklendi. Maç şeridinde sıradaki maçı ve sonucu, Lig’de takım güçlerini ve tahmin sayacını görürsün. Süre dolunca kuyruktaki tahmin gönderilmez. Slot, rulet, yazı tura ve patlatma animasyonları devam eder.']],
     ['v17', ['v17 · Animasyonlar', 'Şans oyunlarında bot yanıtına bağlı animasyonlar ve klasik lig ekranı.']],
     ['v16', ['v16 · Klasik', 'Komut kuyruğu ve çıkış onayı. Maç şeridi ve yeni sonuç animasyonları kapalı.']],
+    ['alpha', ['Alpha · Sohbet', 'Kaydırılabilir oyuncu kartı, görsel emoteler, kullanıcı adı önerileri ve düzenli komutlar. Komut defteri yalnızca tarayıcıda çalışır, kendi başına mesaj göndermez.']],
     ['beta', ['v23 Beta 4 · Savaş', 'Botun bildirdiği il sahipleri ve savaşlar kanalda ortak kaydedilir. Komşu iller, güç karşılaştırması, 13 birlik komutu ve ittifak işlemleri eklendi. Oyuncu bildirimleri 24 saat ayrı gösterilir. Maç tahmin kartı her iki takımın gücünü gösterir.']],
   ]);
   let aktif = 'v22';
@@ -56,6 +57,6 @@
 
   window.KazSurum = Object.freeze({ aktif, alan, bagla,
     gecmis:()=>[...secimler].reverse().map(([id,[ad,bilgi]])=>`<details><summary>${ad}${aktif===id?' · Kullanılıyor':''}</summary><p>${bilgi}</p>${id==='v22'?'<p>22.9 · Maç bildirimleri, depo ödemeleri, hızlı emote ve vergi düzeltmeleri<br>22.8 · Kategorili ayarlar, görünüm, profiller, bildirim merkezi, performans ve yedekler<br>22.7 · Maç geçmişi ve takım değeri<br>22.6 · Kazma efektleri ve klasik mod<br>22.5 · Çiftlik payı ve satışlar<br>22.4 · Sohbet araması, favoriler ve sıra iptali<br>22.3 · Envanter hareketleri<br>22.2 · İstatistikler<br>22.1 · Ortak sohbet bağlantısı</p>':''}</details>`).join(''),
-    yol: aktif === 'v22' ? '/v22' : aktif === 'beta' ? '/beta-v22' : aktif === 'v21' ? '/beta-v21' : aktif === 'v20' ? '/beta' : aktif === 'v19' ? '/v19' : '/',
+    yol: aktif === 'alpha' ? '/alpha' : aktif === 'v22' ? '/v22' : aktif === 'beta' ? '/beta-v22' : aktif === 'v21' ? '/beta-v21' : aktif === 'v20' ? '/beta' : aktif === 'v19' ? '/v19' : '/',
     mac: !['v16','v17'].includes(aktif), animasyon: aktif !== 'v16' });
 })();

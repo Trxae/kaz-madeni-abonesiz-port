@@ -11,7 +11,7 @@
   function halkaCiz(k,top){
     const el=$('#kazHalka');
     if(!el)return;
-    if(window.KazSurum?.aktif!=='beta'){
+    if(!['alpha','beta'].includes(window.KazSurum?.aktif)){
       el.style.strokeDashoffset=(433.5*Math.min(1,k/top)).toFixed(1);
       return;
     }

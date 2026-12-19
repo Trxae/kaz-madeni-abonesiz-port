@@ -328,7 +328,7 @@ window.K = (() => {
     if (msg.id) veri.mesajlar = [msg.id, ...veri.mesajlar].slice(0, 250);
     veri.adet[e.id] = Math.max(0, (veri.adet[e.id] || 0) + fark);
     if (fark > 0 && !veri.album.includes(e.id)) veri.album.push(e.id);
-    if(window.KazSurum?.aktif==='beta') olayYay({tip:'canta22',mid:msg.id,id:e.id,fark,kalan:veri.adet[e.id],
+    if(['beta','alpha'].includes(window.KazSurum?.aktif)) olayYay({tip:'canta22',mid:msg.id,id:e.id,fark,kalan:veri.adet[e.id],
       ts:Date.parse(msg.createdAt)||Date.now(),tur:fark<0?'Satış':e.kasa?'Kasa':'Kazı'});
     return cantaKaydet(key, veri);
   }
@@ -364,7 +364,7 @@ window.K = (() => {
     veri.adet = tam ? gorulen : {...veri.adet, ...gorulen};
     veri.album = [...new Set([...veri.album, ...Object.keys(gorulen).map(Number)])];
     veri.ozet = { toplam, deger:paraCoz(baslik[2]), sayi, tam };
-    if(window.KazSurum?.aktif==='beta') olayYay({tip:'canta22',tur:'liste',adet:veri.adet,ts:Date.parse(msg.createdAt)||Date.now()});
+    if(['beta','alpha'].includes(window.KazSurum?.aktif)) olayYay({tip:'canta22',tur:'liste',adet:veri.adet,ts:Date.parse(msg.createdAt)||Date.now()});
     cantaKaydet(key, veri);
     tost(tam ? 'Envanter güncellendi' : 'Botun gösterdiği ' + sayi + ' / ' + toplam + ' eşya işlendi.', 'iyi');
     return true;
@@ -538,7 +538,7 @@ window.K = (() => {
     return true;
   }
   const sapUrun=V.BAKKAL.urunler.find(x=>x.id==='sap');
-  const v21Mi=()=>['beta','v21'].includes(window.KazSurum?.aktif);
+  const v21Mi=()=>['beta','alpha','v21'].includes(window.KazSurum?.aktif);
   function sapBitis() {
     if(!v21Mi()) return 0;
     try { return Number(localStorage.getItem('kaz.sap.'+aktifBenimNick()))||0; } catch { return 0; }
@@ -602,7 +602,7 @@ window.K = (() => {
     const d = takip?.oku() || {pay:0};
     el.textContent = '≈' + kisa(d.pay);
     el.title = 'Depoda bekleyen tahmini pay ' + para(d.pay);
-    if(window.KazSurum?.aktif==='beta') el.title+=' · Önceki pay '+para(d.taban??d.pay)+' + '+(d.uretimAdet||0)+' üretimden '+para(d.katki||0)+' (%'+(d.oran??40)+')';
+    if(['beta','alpha'].includes(window.KazSurum?.aktif)) el.title+=' · Önceki pay '+para(d.taban??d.pay)+' + '+(d.uretimAdet||0)+' üretimden '+para(d.katki||0)+' (%'+(d.oran??40)+')';
   }
   const takip = window.ciftlikTakibi?.({V,norm,normNick,ben:aktifBenimNick,rol:rolYaz,paraCoz,
     eleman(){ if(!elemanMi() && rolOku()!=='hayir') rolYaz('tespit'); },
@@ -620,7 +620,7 @@ window.K = (() => {
     yenile(){ payGoster(); if(aktif?.ad==='ciftlik') ciz(); }
   });
   function botCevabiIsle(msg) {
-    if(window.KazSurum?.aktif==='beta' && normNick(msg.sender)===BOT_ADI &&
+    if(['beta','alpha'].includes(window.KazSurum?.aktif) && normNick(msg.sender)===BOT_ADI &&
        /(?:^|[^\p{L}])(?:ordu(?:su|n|m|lar)?|harita(?:sı)?|garnizon|fethedildi|fethetti|fetih|saldır(?:dı|ı(?:ya|sı)?)|savaş(?:ı)?|koruma(?:sı)?|ganimet|ittifak(?:lar|ı)?|yağma|başkent|!askeral|!tankal|!gemial|!saldır|!fethet)(?!\p{L})/iu.test(msg.content||'') &&
        !/depoyu sattı|deposunu sattı|toplam servet|buldu!|vergi ödüyorsun/iu.test(msg.content||'')) {
       olayYay({tip:'savas23',id:msg.id,kanal:msg.kanal||sohbetAyar.kanal,metin:msg.content,tarih:msg.createdAt});
@@ -729,7 +729,7 @@ window.K = (() => {
       const ad = temizMetin.split(/\s+satt[ıi]n?(?=[:!\s]|$)/iu)[0];
       const satilan = esyaAdiBul(ad);
       const adet = normTr(ad).match(/(?:[x×]\s*(\d+)|(\d+)\s*(?:adet|[×x]))\s*$/);
-      const onde=window.KazSurum?.aktif==='beta' && normTr(ad).match(/(?:^|\s)(\d+)\s+(?:adet|[×x])\s+/);
+      const onde=['beta','alpha'].includes(window.KazSurum?.aktif) && normTr(ad).match(/(?:^|\s)(\d+)\s+(?:adet|[×x])\s+/);
       const miktar=Number(adet?.[1] || adet?.[2] || onde?.[1] || 1);
       if (satilan && Number.isSafeInteger(miktar) && miktar>0) esyaKaydet(msg, satilan, -miktar);
       return;
@@ -1516,6 +1516,7 @@ window.K = (() => {
     d.innerHTML = `${ss ? `<span class="tc-saat">${ss}</span> ` : ''}${botEtiket ? botEtiket + ' ' : ''}${rozetHtml}<span class="tc-ad" style="color:${esc(renk)}">${esc(msg.sender)}:</span> <span class="tc-icerik">${icerikHtml(msg.content)}</span>`;
     window.KazYanit?.satir(d,msg);
     window.KazSohbet22?.satir(d,msg);
+    window.KazAlpha?.satir(d,msg);
     return d;
   }
 
@@ -1609,6 +1610,7 @@ window.K = (() => {
     if (ben && normNick(msg.sender) === ben) emoteGecmisi(String(msg.content || ''));
     botCevabiIsle(msg);
     tcDurum.mesajlar.push(msg);
+    window.KazAlpha?.gozle(msg);
     while(tcDurum.mesajlar.length>Number(window.KazTercih?.v.bellek||250)) tcDurum.mesajlar.shift();
     const kutu = $('#tcMesajlar');
     if (!kutu) return;
@@ -2050,7 +2052,7 @@ window.K = (() => {
   const bekleyenKomut = () => gonderimKuyrugu.length + (aktifIs ? 1 : 0);
   function sayacGuncelle() {
     hizliBarGuncelle();
-    if (!['beta','v21','v20'].includes(window.KazSurum?.aktif)) return;
+    if (!['beta','alpha','v21','v20'].includes(window.KazSurum?.aktif)) return;
     if(window.KazSohbet22) {
       window.KazSohbet22.sira(aktifIs,gonderimKuyrugu,is=>{
         const i=gonderimKuyrugu.indexOf(is);
@@ -2449,6 +2451,7 @@ window.K = (() => {
     Promise.resolve(s.ciz(el)).then(() => {
       if (aktif !== s) return;
       $$('input[data-h]', el).forEach(i => { if (hafiza[i.dataset.h] != null) i.value = hafiza[i.dataset.h]; i.addEventListener('input', () => hafiza[i.dataset.h] = i.value); });
+      if(s.ad==='oyuncular')window.KazAlpha?.tamamla(el);
     });
   }
 

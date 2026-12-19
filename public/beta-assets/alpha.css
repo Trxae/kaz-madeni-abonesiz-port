@@ -1,0 +1,15 @@
+.ak{--ak:#b2beff;display:inline;line-height:1.7;overflow-wrap:anywhere}
+.ak.is{--ak:#ffcd76}.ak.para{--ak:#81eab2}.ak.soz{--ak:#9edaff}
+.ak>b{font-size:.95em;font-weight:650;padding:2px 6px;border-radius:6px;background:color-mix(in srgb,var(--ak) 11%,#111);color:var(--ak);white-space:normal}
+.ak>span{padding-left:6px;font-variant-numeric:tabular-nums}
+.aBar{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.aBar h3{margin:0 auto 0 0}
+.aMesaj{max-height:48vh;overflow:auto;margin:12px 0;scrollbar-gutter:stable}
+.aMesaj article,#aNotlar article{display:flex;align-items:baseline;gap:10px;padding:9px 3px;border-bottom:1px solid #ffffff14;overflow-wrap:anywhere}
+.aMesaj time,#aNotlar small{font-size:12px;font-variant-numeric:tabular-nums;color:#a0a6ac}
+.aMesaj .tc-emote-img{height:28px;vertical-align:middle}
+.aDefter label{display:block;margin-bottom:12px}
+#aNotlar article{flex-wrap:wrap}
+#aNotlar small{margin-left:auto}
+#aNotlar b{color:#ffcd76}
+#menu a[data-s="defter"]{color:#a7cafe}
