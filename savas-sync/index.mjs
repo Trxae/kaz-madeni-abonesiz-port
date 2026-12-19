@@ -7,8 +7,7 @@ const sql=`INSERT INTO savas_kontrol(kanal,son,zaman,durum,sayfa,mesaj,kayit) VA
  WHERE excluded.zaman>zaman`;
 
 export async function tara(db,simdi,iste=fetch){
- const once=await db.prepare('SELECT * FROM savas_kontrol WHERE kanal=?').bind(kanal).first();
- if(once && simdi<=once.zaman)return 'eski';
+ let once;
  let sayfa=0,mesaj=0,asama='yayin';
  const yazilar=[];
  const durum=async (ad,son=once?.son||0,ekle=false)=>{
@@ -24,11 +23,13 @@ export async function tara(db,simdi,iste=fetch){
  }
  try{
    const bilgi=await oku('https://kick.com/api/v2/channels/'+kanal);
-   if(bilgi.id!==channel||bilgi.slug!==kanal||bilgi.user_id!==9425269)return durum('kanal-hatasi');
-   if(bilgi.livestream===null||bilgi.livestream?.end_time)return durum('kapali');
-   if(!bilgi.livestream?.id)return durum('belirsiz');
+   if(bilgi.id!==channel||bilgi.slug!==kanal||bilgi.user_id!==9425269)return 'kanal-hatasi';
+   if(bilgi.livestream===null||bilgi.livestream?.end_time||bilgi.livestream?.is_live===false)return 'kapali';
+   if(!bilgi.livestream?.id||bilgi.livestream.is_live!==true)return 'belirsiz';
+   once=await db.prepare('SELECT * FROM savas_kontrol WHERE kanal=?').bind(kanal).first();
+   if(once && simdi<=once.zaman)return 'eski';
    const baslangic=Date.parse(String(bilgi.livestream.start_time).replace(' ','T')+'Z');
-   const alt=Math.max(Number.isFinite(baslangic)?baslangic:0,once?.son||simdi-periyot,simdi-1800000)-5000;
+   const alt=Math.max(Number.isFinite(baslangic)?baslangic:0,(once?.son||simdi-periyot)-5000,simdi-1800000);
    let cursor=simdi*1000, tamam=false;
    const aday=new Map();
    asama='sohbet';
@@ -56,7 +57,7 @@ export async function tara(db,simdi,iste=fetch){
    return durum(tamam?'tam':'kismi',simdi,true);
  }catch(e){
    const hata=/^(yayin|sohbet)-\d{3}$/.test(e.message)?e.message:asama+'-hata';
-   return durum(hata);
+   return asama==='yayin'?hata:durum(hata);
  }
 }
 
