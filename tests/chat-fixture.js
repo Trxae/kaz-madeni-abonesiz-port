@@ -43,7 +43,7 @@ const sandbox = {
   location: { protocol: 'https:', pathname: '/', search: '', hash: '#maden', href: 'https://kazmadenibedava.pages.dev/' },
   history: { replaceState() {} },
   matchMedia: () => ({ matches: false }),
-  localStorage: { getItem: k => store[k] || null, setItem: (k, v) => { store[k] = v; } },
+  localStorage: { getItem: k => store[k] || null, setItem: (k, v) => { store[k] = v; }, removeItem: k => { delete store[k]; } },
   navigator: {},
   fetch: async (url, opts) => {
     if (url === '/api/config') return { ok: true, status: 200, json: async () => ({ oauthEnabled: true, kanallar: ['pressthrow', 'sh1lds'] }) };

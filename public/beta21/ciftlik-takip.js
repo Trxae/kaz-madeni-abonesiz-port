@@ -100,6 +100,13 @@ window.ciftlikTakibi = ({ V, norm, normNick, ben, rol, eleman, sahip, paraCoz, y
       if(maas) d.maas=paraCoz(maas[1]);
       return bitir();
     }
+    // Bir çalışan kendi raporunu istediğinde de bağlı olduğu çiftliği öğren.
+    if(isci && p) {
+      const i=d.ekip.findIndex(x=>ayni(x,isci[1]));
+      if(ayni(isci[2],p) && i<0) { d.ekip.push(isci[1]); return bitir(); }
+      if(!ayni(isci[2],p) && i>=0) { d.ekip.splice(i,1); return bitir(); }
+      return true;
+    }
     const bas=s.match(/^(?:\S+\s+)?çiftlik\s*·\s*@([\w-]+)\s+(Küçük|Orta|Büyük) Çiftlik/iu);
     if(bas) bekleyen.set(k,{ad:bas[1],s,zaman});
 
@@ -137,20 +144,25 @@ window.ciftlikTakibi = ({ V, norm, normNick, ben, rol, eleman, sahip, paraCoz, y
       return bitir();
     }
     if(!ben()) return false;
-    const satis=s.match(/!deposat\s*→\s*📦\s*@([\w-]+)\s+depoyu sattı/iu);
-    if (satis) {
-      const paylar=s.split(/üretenlere:\s*/iu)[1]?.split('·')[0] || '';
-      const pay=[...paylar.matchAll(/@([\w-]+)\s*\+\s*(₺[\d.]+)/g)].find(x=>ayni(x[1],ben()));
-      if(pay || ayni(satis[1],p) || (p && [ben(),...d.ekip].some(x=>ayni(satis[1],x)))) {
-
+    // Gönderilen !deposat tek başına satış değildir. Satıcıdan sonra
+    // parantez içinde patron da gelebilir. Simge ve oklar zorunlu değil.
+    const sonuc=s.replace(/[\u200b-\u200f\ufe0f]/g,'').replace(/\s+/g,' ');
+    const satis=sonuc.match(/@([\w-]+)\s*[,·:]?\s*(?:\(\s*@([\w-]+)\s*\)\s*)?(?:çiftlik\s+)?depo(?:yu|sunu)\s+satt[ıi]n?(?=$|[\s.,!·(→])/iu);
+    if(satis && !/satamad|satılmad|başarısız|iptal/iu.test(sonuc)) {
+      const [,satici,patronAdi]=satis;
+      const paylar=sonuc.split(/üretenlere\s*:\s*/iu)[1]?.split(/nakit|⏰/iu)[0] || '';
+      const pay=[...paylar.matchAll(/@([\w-]+)\s*:?\s*\+\s*(₺\s*[\d.]+)/g)].find(x=>ayni(x[1],ben()));
+      const ekipte=ayni(satici,ben()) || ayni(satici,p) || d.ekip.some(x=>ayni(x,satici));
+      const bizim=patronAdi && p ? ayni(patronAdi,p) : ekipte || !!pay;
+      if(bizim) {
         d.odenen=pay ? paraCoz(pay[2]) : null;
         d.pay=0; d.deger=0;
         for(const t of window.KazRapor.turler) (d.yavru ||= {})[t.id]=0;
         for(const u of Object.values(d.depo)) u.adet=0;
         bitir();
       }
-      // "Nakit" satıcıya aittir, pay alan çalışana değil.
-      return !ayni(satis[1],ben());
+      // Nakit yalnızca satıcıya ait.
+      return !ayni(satici,ben());
     }
     const u=s.match(/@([\w-]+)\s*\(@([\w-]+)\)\s+üretti:\s*([^·]+)/iu);
     if(u && (ayni(u[1],ben()) || ayni(u[2],p))) {

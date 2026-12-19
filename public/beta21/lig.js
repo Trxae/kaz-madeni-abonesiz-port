@@ -3,6 +3,7 @@
   const { V, $, $$, esc, para, kisa, O, komut } = K;
   const L = V.LIG;
   const TK = new Map(L.takimlar.map(([no, ad, kisa_, renk, guc, fiyat]) => [no, { no, ad, kisa: kisa_, renk, guc, fiyat }]));
+  const puan=window.KazPuan(K,TK);
   const FUT = L.futbolcular.map(([no, mevki, kisa_, guc, ucret]) => ({ no, mevki, kisa: kisa_, guc, ucret }));
   // sahada dizilim (yüzde): 1 kaleci, 2 stoper, 3-4 bekler, 5-7 orta saha, 8-9 kanat, 10 forvet
   const YER = { 1: [50, 90], 2: [50, 74], 3: [82, 66], 4: [18, 66], 5: [50, 56], 6: [32, 44], 7: [68, 44], 8: [84, 26], 9: [16, 26], 10: [50, 14] };
@@ -17,7 +18,8 @@
 
   K.sekme('lig', {
     async ciz(el) {
-      const o = O(), g = await K.genelYenile();
+      const o = O(), d=puan.oku();
+      const g = {...await K.genelYenile(),sezon:d.sezon,puan1:puan.liste(d,1),puan2:puan.liste(d,2)};
       const benimNo = o.takimlar?.[0]?.no ?? [...TK.values()].find(x=>K.norm(x.ad)===K.norm(raporOku()?.ad))?.no;
       el.innerHTML = K.bas('⚽', L.ad || 'Kaz Ligi', `Takım al, güçlendir, maçları kazan. Maçlar yayında oynanır, sohbette tahmin yapılır. Sezon ${g?.sezon ?? '-'}.`,
         g?.mac ? `<span class="etiket kirmizi">⚽ ${esc(g.mac.evAd)} – ${esc(g.mac.depAd)} · ${g.mac.durum === 'tahmin' ? 'tahmin açık!' : 'oynanıyor'}</span>` : '') + `
@@ -34,18 +36,19 @@
       if (lalt === 'tablo') {
         const t = ligNo === 1 ? (g.puan1 || []) : (g.puan2 || []);
         ic.innerHTML = `<div class="panel"><div class="alt-sekme" style="margin-bottom:12px"><button data-l="1" class="${ligNo === 1 ? 'aktif' : ''}">🏆 ${esc(L.ad || '1. Lig')}</button>${g.puan2?.length ? `<button data-l="2" class="${ligNo === 2 ? 'aktif' : ''}">🥈 2. Lig</button>` : ''}</div>
-          ${K.sohbetModu && !t.length ? `<div class="bos">Sohbet modunda canlı puan tablosu sunucudan çekilmez.<div class="sohbet-hizli" style="justify-content:center"><button class="btn kucuk altin" data-komut="!lig">!lig</button><button class="btn kucuk" data-komut="!puan">!puan</button><button class="btn kucuk" data-komut="!sıradakimaç">!sıradakimaç</button></div></div>` : `<div style="overflow-x:auto"><table class="tablo"><thead><tr><th>#</th><th>Takım</th><th>Sahibi</th><th class="s">O</th><th class="s">G</th><th class="s">M</th><th class="s">AV</th><th class="s">P</th></tr></thead><tbody>
-          ${t.map((x, i) => `<tr class="${x.no === benimNo ? 'ben' : ''}"><td class="sira mono">${i + 1}</td><td><span class="tk"><img src="${arma(x.no)}" alt="">${esc(x.ad)}${x.yildiz ? ' ' + '⭐'.repeat(x.yildiz) : ''}</span></td><td class="soluk">${x.sahip ? '@' + esc(x.sahip) : '—'}</td><td class="s">${x.o}</td><td class="s">${x.g}</td><td class="s">${x.m}</td><td class="s">${x.av > 0 ? '+' : ''}${x.av}</td><td class="s"><b>${x.p}</b></td></tr>`).join('')}
-          </tbody></table></div>`}</div>`;
+          ${puan.bilgi(d)}<div style="overflow-x:auto"><table class="tablo"><thead><tr><th>#</th><th>Takım</th><th>Sahibi</th><th class="s">O</th><th class="s">G</th><th class="s">M</th><th class="s">AV</th><th class="s">P</th></tr></thead><tbody>
+          ${t.map((x, i) => `<tr class="${x.no === benimNo || (!benimNo && x.sahip && K.norm(x.sahip)===K.norm(K.aktifBenimNick())) ? 'ben' : ''}"><td class="sira mono">${i + 1}</td><td><span class="tk"><img src="${arma(x.no)}" alt="">${esc(x.ad)}${x.yildiz ? ' ' + '⭐'.repeat(x.yildiz) : ''}</span></td><td class="soluk">${x.sahip ? '@' + esc(x.sahip) : '—'}</td><td class="s">${x.o}</td><td class="s">${x.g}</td><td class="s">${x.m}</td><td class="s">${x.av > 0 ? '+' : ''}${x.av}</td><td class="s"><b>${x.p}</b></td></tr>`).join('')}
+          </tbody></table></div></div>`;
+        $('#puanAktar',ic).onclick=puan.pencere;
         $$('[data-l]', ic).forEach(b => b.onclick = () => { ligNo = +b.dataset.l; K.ciz(); });
       } else if (lalt === 'takimim') takimim(ic);
       else if (lalt === 'takimlar') {
-        const tumTakimlar = (g.takimlar && g.takimlar.length) ? g.takimlar : [...TK.values()].map(T => ({ no: T.no, ad: T.ad, lig: 1, guc: T.guc, sahip: null }));
-        ic.innerHTML = `<div class="panel"><h3>🏟️ Bütün takımlar</h3><p class="ack">Kişi başı ${L.kisiBasiTakim} takım. Sahibi olmayan takımı satın alabilirsin.</p>
+        const tumTakimlar=d.satir.map(x=>({...x,guc:x.guc??TK.get(x.no)?.guc}));
+        ic.innerHTML = `<div class="panel"><h3>🏟️ Bütün takımlar</h3><p class="ack">Kişi başı ${L.kisiBasiTakim} takım. Değerler ve sahipler ${puan.tarihYaz(d.tarih)} TSİ tarihli katalogdan. Satın almadan önce !takımlar ile kontrol et.</p>
           <div class="izgara otomatik" style="--en:150px">${tumTakimlar.sort((a, b) => a.lig - b.lig || b.guc - a.guc).map(t => { const T = TK.get(t.no);
             return `<div class="takim-kart ${t.sahip ? 'sahipli' : ''}" style="border-top:3px solid ${T?.renk || '#586879'}"><img src="${arma(t.no)}" alt="" onerror="this.remove()"><h5>${esc(t.ad)}</h5><small>${t.lig === 2 ? '2. Lig' : '1. Lig'} · güç ${t.guc}</small>
-              <small>${t.sahip ? '👤 @' + esc(t.sahip) : `<span class="para">${kisa(T?.fiyat)}</span>`}</small>
-              ${t.sahip ? '' : `<button class="btn kucuk altin genis" style="margin-top:8px" data-komut="!takımal ${t.no}" ${benimNo && !K.sohbetModu ? 'disabled' : ''}>Satın al</button>`}</div>`; }).join('')}</div></div>`;
+              <small>${t.sahip ? '👤 @' + esc(t.sahip)+' · ' : ''}<span class="para">${t.deger!=null?'≈'+kisaDeger(t.deger):'—'}</span></small>
+              ${t.sahip ? '' : `<button class="btn kucuk altin genis" style="margin-top:8px" data-onay="!takımal ${t.no}" data-onaym="${esc(t.ad)} için satın alma komutu gönderilecek. Güncel fiyat katalogdan farklı olabilir." ${benimNo && !K.sohbetModu ? 'disabled' : ''}>Satın al</button>`}</div>`; }).join('')}</div></div>`;
       } else {
         ic.innerHTML = `<div class="izgara i2"><div class="panel" style="text-align:center">
             ${g.mac ? `<div style="display:flex;align-items:center;justify-content:center;gap:18px"><div><img src="${arma(g.mac.ev)}" style="width:84px"><h4>${esc(g.mac.evAd)}</h4></div><b style="font-family:var(--disp);font-size:30px">VS</b><div><img src="${arma(g.mac.dep)}" style="width:84px"><h4>${esc(g.mac.depAd)}</h4></div></div>
@@ -68,7 +71,7 @@
     if(!takimlar.has(key)) {
       try {
         const r=JSON.parse(localStorage.getItem(key));
-        if(r && typeof r.ad==='string' && Number.isFinite(r.zaman)) takimlar.set(key,r);
+        if(r && ((typeof r.ad==='string' && Number.isFinite(r.zaman)) || Array.isArray(r.mevkiler))) takimlar.set(key,r);
       } catch {}
     }
     return takimlar.get(key);
@@ -87,29 +90,65 @@
       stadyum:/büyük stadyum/iu.test(s)?2:/🏟️?\s*stadyum(?!\s+yok)/iu.test(s)?1:0,
       zaman:Date.now()};
   }
+  function kaydet(r) {
+    const key=takimKey();
+    if(r) takimlar.set(key,r);
+    else takimlar.delete(key);
+    try {
+      if(r) localStorage.setItem(key,JSON.stringify(r));
+      else localStorage.removeItem(key);
+    } catch {}
+    if(K.aktif?.ad==='lig' && lalt==='takimim' && $('#ligIc')) takimim($('#ligIc'));
+  }
+  function kisaDeger(n) {
+    if(n<1e6) return kisa(n);
+    // 270.795.107 → 270M. Tam tutar başlıkta görünür.
+    return '₺'+Math.floor(n/1e6).toLocaleString('tr-TR')+'M';
+  }
   K.olayDinle(o=>{
     if(o.tip!=='botYaniti' || !K.aktifBenimNick()) return;
-    if(!o.metin.startsWith('⚽')) return;
+    const eski=raporOku();
+    const mevkiler=eski?.mevkiler || [];
     const r=takimCoz(o.metin);
-    if(!r) return;
-    const key=takimKey();
-    takimlar.set(key,r);
-    try { localStorage.setItem(key,JSON.stringify(r)); } catch {}
-    if(K.aktif?.ad==='lig' && lalt==='takimim' && $('#ligIc')) takimim($('#ligIc'));
+    if(r) {
+      const degisti=eski?.ad && K.norm(eski.ad)!==K.norm(r.ad);
+      const adet=parseInt(r.kadro,10);
+      const dolu=adet===FUT.length ? FUT.map(f=>f.no) : degisti || adet<mevkiler.length ? [] : mevkiler;
+      kaydet({...r,mevkiler:dolu});
+      return;
+    }
+    const s=o.sade.replace(/\*\*/g,'').replace(/\s+/g,' ');
+    if(/(?:satamadi|satilmadi|basarisiz|yetersiz|alamadi|edemedi|transfer etmed|iptal)/.test(s)) return;
+    const satildi=/\btakimi(?:ni)?\s+sattin?\b|\btakimin\s+satildi\b|\btakim satisi (?:basarili|tamamlandi)\b/.test(s);
+    const satis=s.match(/^(.*?)\bsattin?\b/);
+    const isimleSatis=eski?.ad && satis && ['', 'i','u','yi','yu'].some(ek=>
+      K.norm(satis[1]).replace(/^takimsat/,'')===K.norm(eski.ad)+ek);
+    if(satildi || isimleSatis || /^(?:⚽️?\s*)?(?:henuz (?:bir )?)?takimin yok\b/u.test(s)) {
+      kaydet(null);
+      return;
+    }
+    const zaten=s.match(/\btakiminda zaten (?:bir )?([a-z ]+?) var\b/);
+    const transfer=/\b(?:transfer etti[n]?|transfer edildi|kadroya katildi|takimina katildi|kadr[oau]na kattin|kadroya kattin)\b/.test(s);
+    if(!zaten && !transfer) return;
+    const f=FUT.find(x=>zaten ? K.norm(zaten[1])===K.norm(x.mevki) :
+      s.split(/[^a-z ]+/).some(parca=>K.norm(parca).includes(K.norm(x.mevki))));
+    if(!f || mevkiler.includes(f.no)) return;
+    kaydet({...eski,mevkiler:[...mevkiler,f.no]});
   });
 
   function takimim(ic) {
-    const r=raporOku();
+    const kayit=raporOku(), r=kayit?.ad ? kayit : null;
+    const dolu=new Set(kayit?.mevkiler || []);
     const T=r && [...TK.values()].find(x=>K.norm(x.ad)===K.norm(r.ad));
     const t=r || {}, stad=t.stadyum || 0;
     const zaman=r?new Date(r.zaman).toLocaleString('tr-TR'):'';
-    const metrik=(ad,v)=>`<div><small class="soluk">${ad}</small><div class="mono" style="font-size:19px">${esc(v??'—')}</div></div>`;
+    const metrik=(ad,v,detay="")=>`<div ${detay?`title="${esc(detay)}" aria-label="${esc(ad+" "+detay)}"`:""}><small class="soluk">${ad}</small><div class="mono" style="font-size:19px">${esc(v??'—')}</div></div>`;
     ic.innerHTML = `<div class="panel"><div class="takimim-bas">
         ${T?`<img class="arma" src="${arma(T.no)}" alt="">`:'<span style="font-size:54px">🛡️</span>'}
         <div style="flex:1;min-width:200px"><h3 style="font-size:26px">${esc(r?.ad || 'Takımım')}</h3>
           ${r?`<div class="soluk">${r.sira!=null?esc(r.sira)+'. sırada · '+esc(r.puan)+' puan · ':''}${stad===2?'🏟️ Büyük Stadyum':stad?'🏟️ Stadyum':'Stadyum bilgisi yok'}</div>
           <div style="display:flex;gap:16px;flex-wrap:wrap;margin:12px 0">
-          ${metrik('DEĞER',para(r.deger))}${metrik('GÜÇ',r.guc)}${metrik('SEVİYE',r.seviye+'/'+r.limit)}${metrik('KADRO',r.kadro)}</div>
+          ${metrik('DEĞER',kisaDeger(r.deger),para(r.deger))}${metrik('GÜÇ',r.guc)}${metrik('SEVİYE',r.seviye+'/'+r.limit)}${metrik('KADRO',r.kadro)}</div>
           <small class="soluk">Son bot yanıtı · ${esc(zaman)}</small>`:
           '<p class="ack">Takım bilgilerini görmek için Güncelle’ye bas. Sohbete !takımım gönderilir.</p>'}
           <div id="takimDurum" role="status" class="soluk"></div></div>
@@ -118,9 +157,11 @@
           <button class="btn altin" data-komut="!güçlendir" ${r && r.seviye>=r.limit?'disabled':''}>💪 Güçlendir${r && r.seviye<r.limit?' ('+kisa(L.guclendirTaban*(r.seviye+1))+')':''}</button>
           <button class="btn kucuk" id="isimBtn">✏️ İsim değiştir</button><button class="btn kucuk kirmizi" id="takimSat">Takımı sat</button></div></div></div>
       <div class="izgara i2" style="margin-top:16px">
-        <div class="panel"><h3>👕 Kadro</h3><p class="ack">${esc(r?.kadro || "Kadro bilgisi bekleniyor")} · Bot mevkileri belirtmiyor. Transfer için bir mevki seç.</p>
+        <div class="panel"><h3>👕 Kadro</h3><p class="ack">${esc(r?.kadro || "Kadro bilgisi bekleniyor")} · ${dolu.size} mevki doğrulandı. ✓ dolu, kesik çizgili mevkiler bilinmiyor. Tıklamak ücretli transfer komutu gönderir.</p>
           <div class="saha">${FUT.map(f => { const [x, y] = YER[f.no];
-            return `<div class="oyuncu-nokta" style="left:${x}%;top:${y}%;--c:${T?.renk || '#586879'}" data-transfer="${f.no}" title="${esc(f.mevki)} +${f.guc} · ${kisa(f.ucret)}"><i>${f.no}</i><span>${esc(f.kisa)}</span></div>`; }).join('')}</div></div>
+            const varMi=dolu.has(f.no);
+            const bilgi=varMi ? f.mevki+' · Dolu' : f.mevki+' +'+f.guc+' · Transfer '+para(f.ucret);
+            return `<button type="button" class="oyuncu-nokta ${varMi?'dolu':'yok'}" style="left:${x}%;top:${y}%;--c:${T?.renk || '#586879'};border:0;padding:0;background:none;color:white;opacity:1;cursor:${varMi?'default':'pointer'}" ${varMi?'disabled':`data-transfer="${f.no}"`} title="${esc(bilgi)}" aria-label="${esc(bilgi)}"><i>${varMi?'✓':f.no}</i><span>${esc(f.kisa)}</span></button>`; }).join('')}</div></div>
         <div class="panel"><h3>🧑‍🏫 Teknik direktör</h3><p class="ack">${t.hoca ? `Şu an: <b>${esc(t.hoca.ad)}</b> (+${t.hoca.guc})` : 'Teknik direktör bilgisi alınmadı.'}</p>
           <div class="izgara i2" style="gap:8px">${L.teknikDirektor.paketler.map(([k, , ad, f, guc]) => `<button class="btn" data-komut="!hoca ${k}" style="flex-direction:column;padding:10px"><b>${esc(ad)}</b><small class="soluk">+${guc} güç · ${k === 'sezon' ? 'sezonluk' : k + ' maç'}</small><span class="para" style="font-size:12px">${kisa(f)}</span></button>`).join('')}</div>
           <h3 style="margin-top:16px">⛺ Antrenman kampı</h3>
@@ -153,7 +194,14 @@
       }
     };
     $('#bskIsim')?.addEventListener('click', async () => { const v = K.miktar('bskAd'); if (!v) return K.tost('Yeni ismi yaz'); await komut(`!başkanisim ${v}`); K.ciz(); });
-    $$('[data-transfer]', ic).forEach(n => n.onclick = async () => { await komut(`!transfer ${n.dataset.transfer}`); K.ciz(); });
+    $$('[data-transfer]', ic).forEach(n => n.onclick = async () => {
+      const no=Number(n.dataset.transfer), key=takimKey();
+      if(n.disabled || dolu.has(no)) return;
+      n.disabled=true;
+      try {
+        await komut(`!transfer ${no}`,{gecerli:()=>key===takimKey() && !raporOku()?.mevkiler?.includes(no) && (!r || raporOku()?.ad===r.ad)});
+      } finally { n.disabled=false; }
+    });
     $('#isimBtn').onclick = () => { K.perde(`<div class="panel"><h3>✏️ Takım ismi</h3><p class="ack">Ücretlidir; ücreti oyun söyler.</p><div class="giris-alan" style="justify-content:center"><input id="yeniIsim" maxlength="24" placeholder="Yeni isim"><button class="btn altin" id="isimOk">Değiştir</button></div></div>`);
       $('#isimOk').onclick = async () => { const v = $('#yeniIsim').value.trim(); K.perdeKapat(); if (v) { await komut(`!takımisim ${v}`); K.ciz(); } }; };
     $('#takimSat').onclick = () => { K.perde(`<div class="panel"><h3>Takımı sat?</h3><p class="ack">Kadro, stadyum ve yatırımların bir kısmı geri döner. Satınca bir süre takım güçlendiremezsin.</p><div style="display:flex;gap:8px;justify-content:center"><button class="btn" data-kapat>Vazgeç</button><button class="btn kirmizi" id="tsEvet">Sat</button></div></div>`);
