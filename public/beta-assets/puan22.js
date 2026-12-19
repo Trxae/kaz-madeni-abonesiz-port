@@ -87,7 +87,7 @@ window.KazPuan = (K,TK) => {
     }
     if(zaman<=(d.ozet?.zaman||0)) return;
     const sorun=()=>{ if(!d.uyari) {d.uyari=true; yaz(d);} };
-    const m=o.metin.replace(/\*\*/g,'').replace(/\s+/g,' ').match(/^🏁\s*(.+?) (\d+)\s*[-–—:]\s*(\d+) (.+?) · Kazanan:\s*(.+?)(?:!| ·|$)/iu);
+    const m=(K.macPanel?.duyuru?.(o.metin).s ?? o.metin).replace(/\*\*/g,'').replace(/\s+/g,' ').match(/^🏁\s*(.+?) (\d+)\s*[-–—:]\s*(\d+) (.+?) · Kazanan:\s*(.+?)(?:!| ·|$)/iu);
     if(!m) return sorun();
     const bul=ad=>d.satir.find(x=>K.norm(x.ad)===K.norm(ad));
     const ev=bul(m[1]),dep=bul(m[4]),galip=bul(m[5].replace(/\s*\(penalt.*$/iu,''));

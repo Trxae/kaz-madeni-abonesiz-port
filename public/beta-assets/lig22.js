@@ -54,7 +54,7 @@
       const ac=m.tip==='tahmin', sonuc=m.tip==='son';
       const son=ac?m.bitis:Math.min(m.bitis||Infinity,m.zaman+(sonuc?15000:5000));
       if((benim&&!bildirim()) || Date.now()>=son || (ac&&!K.macPanel.acik(m)))return;
-      const baslik=ac?'Tahmin açık':sonuc?'Maç bitti':'Maç başladı · Tahmin kapandı';
+      const baslik=(m.lig===2?'🥈 2. Lig · ':'')+(ac?'Tahmin açık':sonuc?'Maç bitti':'Maç başladı · Tahmin kapandı');
       const takimlar=m.ev+' '+(m.skor||'–')+' '+m.dep;
       if(window.KazTercih?.note('nMac',baslik+' · '+takimlar+(sonuc?' · Kazanan '+m.kazanan:''))===false)return;
       aktif={m,key:takimKey(),son};

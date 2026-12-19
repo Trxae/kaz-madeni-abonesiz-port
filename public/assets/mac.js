@@ -7,8 +7,12 @@
   const kalan = bitis => Math.max(0, Math.ceil((bitis - Date.now()) / 1000));
   const acik = m => !!m && durum().mac === m && m.tip === 'tahmin' && kalan(m.bitis) > 0;
 
-  function cozumle(metin, zaman) {
-    const s = metin.trim().replace(/\s+/g, ' ');
+  function duyuru(metin) {
+    const ham=metin.replace(/\*\*|\ufe0f/g,'').trim().replace(/\s+/g,' ');
+    const etiket=/^((?:⚽|📣|🏁)\s*(?:Düdük çaldı,\s*)?)(?:🥈\s*)?2\.\s*L[İiI]G\s*[:·-]?\s+/iu;
+    return {s:ham.replace(etiket,'$1').replace(/\s+/g,' '),lig:etiket.test(ham)?2:1};
+  }
+  function cozumle(s, zaman) {
     let r = s.match(/^⚽\s*(Sıradaki maç:|MAÇ!)\s*(.+?) \(güç (\d+)\) [–—-] (.+?) \(güç (\d+)\) · (\d+) (yayın dakikası sonra|sn tahmin açık)/u);
     if (r) {
       const tip = r[1] === 'MAÇ!' ? 'tahmin' : 'sirada';
@@ -60,7 +64,9 @@
     if (o.tip !== 'ligDuyuru' || o.kanal !== kanal()) return;
     const zaman = o.tarih ? Date.parse(o.tarih) : Date.now();
     if (!Number.isFinite(zaman) || zaman > Date.now()+5000) return;
-    const m = cozumle(o.metin, zaman);
+    const {s,lig}=duyuru(o.metin);
+    const m = cozumle(s, zaman);
+    if(m)m.lig=lig;
     const d = durum();
     if (!m || zaman < d.zaman || (d.metin === o.metin && zaman-d.zaman < 60000)) return;
     if (m.tip === 'sirada' && d.mac && d.mac.tip !== 'sirada' && kalan(d.mac.bitis)) return;
@@ -94,6 +100,6 @@
       return K.komut('!tahmin '+b.dataset.tahmin+' '+miktar, { gecerli: () => acik(m) });
     });
   }
-  K.macPanel = { ciz, acik, hizli:['10k','100k','1m','10m','50m','hepsi'] };
+  K.macPanel = { ciz, acik, duyuru, hizli:['10k','100k','1m','10m','50m','hepsi'] };
   setInterval(yenile, 1000);
 })();
