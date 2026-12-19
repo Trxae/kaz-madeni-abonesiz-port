@@ -2,7 +2,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 
-module.exports = function chatFixture(overrides = {}) {
+module.exports = function chatFixture(overrides = {}, beta21 = false) {
 const els = new Map();
 function makeEl(id) {
   const attrs = {};
@@ -70,7 +70,11 @@ sandbox.window.document = sandbox.document;
 vm.createContext(sandbox);
 vm.runInContext(fs.readFileSync('public/assets/veri.js', 'utf8'), sandbox);
 sandbox.KAZI_VERI = sandbox.window.KAZI_VERI;
-vm.runInContext(fs.readFileSync('public/beta-assets/ciftlik-takip.js', 'utf8'), sandbox);
+if (beta21) {
+  sandbox.structuredClone = structuredClone;
+  vm.runInContext(fs.readFileSync('public/beta21/rapor.js', 'utf8'), sandbox);
+}
+vm.runInContext(fs.readFileSync('public/'+(beta21?'beta21':'beta-assets')+'/ciftlik-takip.js', 'utf8'), sandbox);
 vm.runInContext(fs.readFileSync('public/beta-assets/cekirdek.js', 'utf8'), sandbox);
 const K = sandbox.window.K;
 store['kaz.surum.1'] = 'beta';
@@ -79,5 +83,5 @@ vm.runInContext(fs.readFileSync('public/assets/surum.js', 'utf8'), sandbox);
 sandbox.location.reload = () => state.reloads++;
 
 
-return {K, getEl, sent, sentTimes, state, store};
+return {K, getEl, sent, sentTimes, state, store, sandbox};
 };

@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+
+<script src="./assets/surum.js?v=28"></script>
+<script>
+  const surumHazir = window.KazSurum.yol === '/beta-v21';
+  if (!surumHazir) location.replace(window.KazSurum.yol + location.search + location.hash);
+</script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kaz Madeni · Kick Sohbet Modu</title>
+<link rel="icon" href="./assets/logo.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com/">
+<link href="./assets/fonts.css" rel="stylesheet">
+<link rel="stylesheet" href="./beta-assets/site.css?v=23">
+<link rel="stylesheet" href="./beta-assets/v20.css?v=27">
+<link rel="stylesheet" href="./beta21/ciftlik.css?v=1">
+</head>
+<body>
+<div id="arka"><i></i><i></i><i></i></div>
+
+<!-- ============ GİRİŞ ============ -->
+<main id="giris">
+  <div class="giris-kart">
+    <img class="logo oynak" src="./assets/logo.svg" alt="">
+    <h1 class="baslik-kirmizi">Kaz Madeni <span class="bayrak">🇹🇷</span></h1>
+    <p class="alt">Kick ile giriş yap ve onayla — düğmelere bastığında komutlar doğrudan <b>sohbete</b> gider. İstersen giriş yapmadan da kullanabilirsin.</p>
+    <div class="sohbet-giris-kutu">
+      <div class="sohbet-alan" style="margin-bottom:0">
+        <label for="girisKanal">Yayın kanalı</label>
+        <div style="display:flex;gap:6px">
+          <select id="girisKanal">
+            <option value="pressthrow">pressthrow (Kick yayını 1)</option>
+            <option value="sh1lds">sh1lds (Kick yayını 2)</option>
+            <option value="__ozel__">Başka kanal…</option>
+          </select>
+          <input id="girisKanalOzel" placeholder="kanal adı" maxlength="40" hidden="">
+        </div>
+      </div>
+    </div>
+    <button id="kickOAuthBtn" class="kick-btn" type="button"><span class="kick-k">K</span> Kick ile giriş yap</button>
+    <button id="kickGiris" class="kick-btn ikincil" type="button">Giriş yapmadan devam et</button>
+    <p id="girisHata" class="hata" hidden=""></p>
+    <div class="giris-ozellik">
+      <span>💬 Doğrudan Kick sohbeti</span><span>👥 Herkes girebilir</span><span>⛏️ Maden</span><span>🎰 Slot / Rulet</span><span>🔫 Kasa</span><span>🐄 Çiftlik</span><span>⚽ Lig</span>
+    </div>
+    <p class="kucuk">Kick yayınları: <span id="kanalLinkleri"><a href="https://kick.com/pressthrow" target="_blank" rel="noopener">Kick yayını 1</a> · <a href="https://kick.com/sh1lds" target="_blank" rel="noopener">Kick yayını 2</a></span></p>
+  </div>
+</main>
+
+<!-- ============ OYUN ============ -->
+<div id="oyun" hidden="">
+  <header class="ust">
+    <button id="menuBtn" class="menu-btn" aria-label="Menü">☰</button>
+    <a class="marka" href="#maden"><img src="./assets/logo.svg" alt=""><span class="baslik-kirmizi">Kaz Madeni</span></a>
+    <span id="hizliUstYer" hidden></span>
+    <div id="hizliBar" class="hizli-bar" aria-label="Hızlı komutlar" hidden="">
+      <button type="button" id="hizliTut" class="hizli-tut" title="Sürükleyerek taşı (çift tıkla: üst bara sabitler)">⋮⋮</button>
+      <button type="button" class="hizli-btn" data-hizli-cmd="!kaz" data-hizli-cd="kaz" title="Maden kaz (!kaz)"><span>⛏️</span><b>!kaz</b><i class="h-cd" hidden=""></i></button>
+      <button type="button" class="hizli-btn" data-hizli-cmd="!çalış" data-hizli-cd="calis" title="Mesaiye gir (!çalış)"><span>💼</span><b>!çalış</b><i class="h-cd" hidden=""></i></button>
+      <button type="button" class="hizli-btn" data-hizli-cmd="!üret" data-hizli-cd="uret" title="Çiftlik üretimi (!üret)"><span>⚙️</span><b>!üret</b><i class="h-cd" hidden=""></i></button>
+      <button type="button" id="hizliSabitle" class="hizli-sabitle" title="Üst bara sabitle" hidden="">↩</button>
+    </div>
+    <div class="cuzdan">
+      <span id="hPay" hidden></span>
+      <button class="para-hap nakit sohbet-hap" id="hBakiyeBtn" title="Bakiye yenile (!bakiye)"><span>💵</span><b id="hNakit">!bakiye</b></button>
+      <button class="para-hap banka sohbet-hap" id="hBankaBtn" title="Banka (!bakiye)" hidden=""><span>🏦</span><b id="hBanka">₺0</b></button>
+    </div>
+    <div class="kim">
+      <button class="kim-hap" id="sohbetAyarBtn" title="Kanal ve bağlantı ayarları"><i class="durum-nokta"></i><b id="kimAd">#pressthrow</b></button>
+      <a id="kimSira" href="#zenginler" hidden=""></a>
+      <button id="cikis" title="Çıkış">⎋</button>
+    </div>
+  </header>
+
+  <nav id="menu" class="menu">
+    <a href="#maden" data-s="maden"><i>⛏️</i>Maden</a>
+    <a href="#envanter" data-s="envanter"><i>🎒</i>Envanter</a>
+    <a href="#market" data-s="market"><i>🛒</i>Market</a>
+    <a href="#kumarhane" data-s="kumarhane"><i>🎰</i>Şans Oyunları</a>
+    <a href="#kasa" data-s="kasa"><i>🔫</i>Kasa</a>
+    <a href="#ciftlik" data-s="ciftlik"><i>🐄</i>Çiftlik</a>
+    <a href="#evler" data-s="evler"><i>🏠</i>Evler</a>
+    <a href="#dukkan" data-s="dukkan"><i>🏪</i>Dükkanlar</a>
+    <a href="#isyeri" data-s="isyeri"><i>🚛</i>İş Yeri</a>
+    <a href="#meslek" data-s="meslek"><i>💼</i>Meslek</a>
+    <a href="#banka" data-s="banka"><i>🏦</i>Banka</a>
+    <a href="#lig" data-s="lig"><i>⚽</i>Lig</a>
+    <a href="#oyuncular" data-s="oyuncular"><i>🤝</i>Oyuncular</a>
+    <a href="#zenginler" data-s="zenginler"><i>🏆</i>Zenginler</a>
+    <div class="menu-alt">
+      <div class="servet-kutu"><span>Gönderim modu</span><b id="mServet">Pano + Sohbet</b></div>
+    </div>
+  </nav>
+
+  <output id="kuyrukSayac" hidden></output>
+  <button id="macSerit" type="button" hidden></button>
+  <main id="sahne" class="sahne"></main>
+
+  <aside id="telsiz" class="telsiz" data-mod="chat">
+    <div id="panelBoyutKol" class="panel-boyut-kol" title="Panel genişliğini sürükleyerek ayarla"></div>
+    <div class="telsiz-bar">
+      <div class="telsiz-modlar" role="tablist">
+        <button type="button" class="telsiz-mod" data-panel-mod="chat" id="modChatBtn" role="tab" title="Kick Sohbet">Chat</button>
+        <button type="button" class="telsiz-mod" data-panel-mod="log" id="modLogBtn" role="tab" title="Komut Günlüğü">Komut</button>
+      </div>
+      <select id="telsizKanal" class="telsiz-kanal-sel" title="Kanal seç">
+        <option value="pressthrow">pressthrow</option>
+        <option value="sh1lds">sh1lds</option>
+      </select>
+      <button type="button" class="ikon-btn" id="telsizYayinBtn" title="Yayını göster/gizle">📺</button>
+      <button type="button" class="ikon-btn" id="telsizAyar" title="Ayarlar">⚙️</button>
+      <button type="button" class="ikon-btn" id="telsizKapa" title="Küçült">–</button>
+    </div>
+    <div id="yayinKutu" class="yayin-kutu" hidden="">
+      <div id="yayinTut" class="yayin-tut" title="Sürükleyerek yayını istediğin yere taşı (çift tıkla: panele döndür)">
+        <span class="tut-yazi">⋮⋮ <b id="yayinBaslik">Canlı Yayın</b></span>
+        <div class="tut-btnler">
+          <button type="button" id="yayinMini" title="Gerçek Kick yayınını ayrı pencerede aç" aria-label="Kick mini pencere">⧉</button>
+          <button type="button" id="yayinKaynak" title="Kaynak kalitesi ve günlük ödül takibi için Kick’te aç">Kick ↗</button>
+          <button type="button" id="yayinCanli" title="Canlıya dönmek için sadece yayını yeniden yükle" aria-label="Yayını yenile">⟳</button>
+          <button type="button" id="yayinHiz" hidden title="Otomatik hızlandırmayı kapat">1×</button>
+          <button type="button" id="yayinYuzBtn" title="Ayır / Panele sabitle">⬚</button>
+          <button type="button" id="yayinKaplaBtn" title="Tüm paneli yayınla kapla">⤢</button>
+          <button type="button" id="yayinKapaBtn" title="Yayını gizle">×</button>
+        </div>
+      </div>
+      <div class="yayin-oran">
+        <iframe id="kickPlayerFrame" title="Kick Canlı Yayın" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen="" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+      </div>
+      <div class="yk-tut" data-yon="n" title="Üst kenardan boyutlandır"></div>
+      <div class="yk-tut" data-yon="s" title="Alt kenardan boyutlandır"></div>
+      <div class="yk-tut" data-yon="e" title="Sağ kenardan boyutlandır"></div>
+      <div class="yk-tut" data-yon="w" title="Sol kenardan boyutlandır"></div>
+      <div class="yk-tut kose" data-yon="nw" title="Sol üst köşeden boyutlandır"></div>
+      <div class="yk-tut kose" data-yon="ne" title="Sağ üst köşeden boyutlandır"></div>
+      <div class="yk-tut kose" data-yon="sw" title="Sol alt köşeden boyutlandır"></div>
+      <div class="yk-tut kose" data-yon="se" title="Sağ alt köşeden boyutlandır"></div>
+    </div>
+    <div id="yayinBolKol" class="yayin-bol-kol" title="Yayın / sohbet oranını sürükleyerek ayarla" hidden=""></div>
+    <div id="kickChatKutu" class="kick-chat-kutu" hidden="">
+      <div id="temizChatAlan" class="temiz-chat">
+        <div class="tc-durum">
+          <span id="tcDurumYazi" class="tc-baglanti">● Bağlanıyor…</span>
+          <span id="tcGizliSayi" class="tc-gizli" title="Filtreyle gizlenen mesaj sayısı"></span>
+          <button type="button" class="tc-filtre-btn" id="tcFiltreBtn" title="Sohbet filtreleri">Filtre</button>
+        </div>
+        <div id="tcGirisSerit" class="tc-giris-serit" hidden=""></div>
+        <div id="tcMesajlar" class="tc-mesajlar"></div>
+      </div>
+      <iframe id="kickChatFrame" title="Kick Sohbet" allow="clipboard-read; clipboard-write" referrerpolicy="strict-origin-when-cross-origin" hidden=""></iframe>
+    </div>
+    <div id="akis" class="akis"></div>
+    <div id="sonEmoteler" aria-label="Son kullanılan emoteler" hidden></div>
+    <div id="emotePanel" class="emote-panel" hidden="">
+      <div class="emote-ust">
+        <div id="emoteSekmeler" class="emote-sekmeler"></div>
+        <button type="button" class="ikon-btn" id="emoteKapaBtn" title="Kapat">×</button>
+      </div>
+      <div class="emote-ara-kutu">
+        <input id="emoteAra" placeholder="Emote ara…" autocomplete="off">
+      </div>
+      <div id="emoteIzgara" class="emote-izgara"></div>
+    </div>
+    <form id="komutForm" class="komut" hidden="">
+      <button type="button" class="emote-ac-btn" id="emoteBtn" title="Kick emoteleri">😊</button>
+      <div id="komut" contenteditable="true" role="textbox" aria-label="Mesaj veya komut" data-ipucu="Mesaj veya komut: !kaz" spellcheck="false"></div>
+      <button title="Gönder">↵</button>
+    </form>
+  </aside>
+  <button id="telsizAc" class="telsiz-ac">📻</button>
+</div>
+
+<div id="tost" class="tost-alan"></div>
+<div id="perde" class="perde" hidden=""><div id="perdeIc" class="perde-ic"></div></div>
+
+<script src="./assets/veri.js"></script>
+<script src="./beta21/rapor.js?v=1"></script>
+<script src="./beta21/ciftlik-takip.js?v=27"></script>
+<script src="./beta-assets/cekirdek.js?v=27"></script>
+<script src="./assets/sahneler.js?v=8"></script>
+<script src="./beta-assets/maden.js?v=27"></script>
+<script src="./beta-assets/envanter.js?v=24"></script>
+<script src="./assets/market.js"></script>
+<script src="./beta-assets/kumarhane.js?v=21"></script>
+<script src="./assets/kasa.js?v=12"></script>
+<script src="./beta21/vitrin.js?v=1"></script>
+<script src="./beta21/ciftlik.js?v=27"></script>
+<script src="./beta21/mulk.js?v=20"></script>
+<script src="./assets/mac.js?v=19"></script>
+<script src="./beta-assets/lig.js?v=26"></script>
+<script src="./assets/is.js"></script>
+<script src="./beta-assets/yanit.js?v=27"></script>
+<script>if (surumHazir) K.basla();</script>
+
+
+</body></html>

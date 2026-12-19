@@ -2,12 +2,12 @@ const assert = require('node:assert/strict');
 const vm = require('node:vm');
 const fs = require('node:fs');
 const src = file => fs.readFileSync('public/'+file,'utf8');
-for (const path of ['/','/v19','/beta']) {
+for (const path of ['/','/v19','/beta','/beta-v21']) {
   const beta=path!=='/';
   const html = src((beta?path.slice(1):'index')+'.html');
   assert.equal(html.includes('id="yayinKaynak"'),beta);
   for (const file of ['cekirdek.js','kumarhane.js','mulk.js','site.css']) {
-    assert(html.includes('./'+(path==='/v19' && file==='cekirdek.js'?'v19-assets/':beta?'beta-assets/':'assets/')+file));
+    assert(html.includes('./'+(path==='/beta-v21' && file==='mulk.js'?'beta21/':path==='/v19' && file==='cekirdek.js'?'v19-assets/':beta?'beta-assets/':'assets/')+file));
   }
   for (const [,file] of html.matchAll(/(?:src|href)="\.\/([^"?]+)/g)) assert(fs.existsSync('public/'+file),file);
   for (const id of ['beta','v20','v19','v16','v17','v18',null,'invalid']) {
@@ -16,7 +16,7 @@ for (const path of ['/','/v19','/beta']) {
       location:{search:'?kanal=x',hash:'#lig',replace:v=>redirect=v},K:{basla(){started=true}}});
     vm.runInContext(src('assets/surum.js'), context);
     for(const [,code] of html.matchAll(/<script>(.*?)<\/script>/gs)) vm.runInContext(code,context);
-    const expected = id==='v19'?'/v19':['beta','v20',null,'invalid'].includes(id)?'/beta':'/';
+    const expected = id==='beta'?'/beta-v21':id==='v19'?'/v19':['v20',null,'invalid'].includes(id)?'/beta':'/';
     assert.equal(started,path===expected);
     assert.equal(redirect,path===expected?undefined:expected+'?kanal=x#lig');
   }

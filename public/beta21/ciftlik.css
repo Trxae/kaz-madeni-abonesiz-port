@@ -1,0 +1,15 @@
+ .cf-vitrin,.cf-kartlar header{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.cf-vitrin{background:linear-gradient(110deg,#142319,#111313);border:1px solid #314432;border-radius:14px;padding:14px 18px;margin:0 0 16px}
+.cf-vitrin label,.cf-kartlar header{font-weight:750;font-size:16px;color:#eafae7}
+.cf-vitrin select{padding:9px 12px;font:inherit;background:#090e0c;color:#e3efdf;border:1px solid #3e5443;border-radius:9px;max-width:100%}
+.cf-damiz{margin:16px 0}
+.cf-kartlar{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(205px,100%),1fr));gap:10px}
+.cf-kartlar article{padding:14px;background:#ffffff04;border:1px solid #ffffff18;border-radius:12px}
+.cf-kartlar strong{color:#ffc259;font:700 18px monospace}
+.cf-kartlar small,.cf-vitrin small{display:block;color:#a1aea7;margin:4px 0 8px;line-height:1.5}
+.cf-cins{border-top:1px solid #ffffff18;margin-top:12px;padding-top:10px}
+.cf-cins button+button{margin-left:6px}
+@media(prefers-reduced-motion:no-preference){
+ .cf-yuru{animation:cf-yuruyus 8s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:center}
+ @keyframes cf-yuruyus{0%,15%{transform:translate(0,0)}42%{transform:translate(20px,-5px) rotate(-3deg)}75%,100%{transform:translate(37px,0)}}
+}
