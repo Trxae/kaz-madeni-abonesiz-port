@@ -1598,6 +1598,7 @@ window.K = (() => {
   }
   function tcMesajEkle(msg) {
     if (msg.id && tcDurum.mesajlar.some(m => m.id === msg.id)) return;
+    window.KazSohbet22?.dogrula?.(msg);
     msg.createdAt ||= new Date().toISOString();
     takip?.komut(msg);
     // Kendi gönderdiğimiz komutları (sohbetten yazılanlar dahil) ve throwmadeni cevaplarını takip et
@@ -2041,7 +2042,10 @@ window.K = (() => {
       sunucuDurum.user = null;
       ustBilgiGuncelle();
     }
-    return { ok: false, status: r.status, mesaj: veri.error || `HTTP ${r.status}` };
+    const code=Number(veri?.status)||r.status;
+    const reason=({400:'Mesaj geçersiz.',401:'Oturum süresi doldu. Tekrar giriş yap.',403:'Mesaj için yetki yok.',429:'Çok hızlı gönderildi. Biraz bekle.',502:'Kick yanıtı doğrulanamadı.',503:'Sohbet servisine ulaşılamadı.',504:'Yanıt süresi doldu.'})[code];
+    const mesaj=code>=400&&code<500&&typeof veri?.error==='string'?veri.error.slice(0,180):reason||(code===200?'Gönderim onayı alınamadı.':'HTTP '+code);
+    return {ok:false,status:r.status,mesaj,belirsiz:code>=500||code===200||code===408};
   }
 
   // ---------- komut gönderme (3 sn slow mod FIFO kuyruğu) ----------
@@ -2082,32 +2086,32 @@ window.K = (() => {
     telsiz(`› ${metin}`, 'ben');
     // 1) Öncelik: Cloudflare Pages Kick OAuth oturumu (/api/chat)
     if (sunucuDurum.loggedIn) {
+      const chat=window.KazSohbet22;
+      const deneme=chat?.baslat?.(metin,kanal,replyId);
+      sonGonderimler.set(kanal,{zaman:Date.now(),metin});
+      let sonuc;
       try {
-        sonGonderimler.set(kanal, { zaman: Date.now(), metin });
-        const sonuc = await sunucuChatGonder(kanal, metin, replyId);
-        if (sonuc.ok) {
-          iyimserCooldownBaslat(komutTipiBul(metin));
-          const mesaj = `✅ @${kanal} sohbetine gönderildi: ${metin}`;
-          telsiz(mesaj, 'iyi');
-          if (!sessiz && !tostYok) tost(mesaj, 'iyi');
-          return { cevap: [mesaj], olaylar: [], basarili: true, sohbet: true, api: true };
-        }
-        window.KazSohbet22?.hata(metin,kanal,sonuc.status>=500 || sonuc.status===200);
-        if (sonuc.status === 429) sonGonderimler.set(kanal, { zaman: Date.now(), metin });
-        if (sonuc.status === 401) bekleyenleriIptalEt();
-        const kopyalandi = await kopyala(metin);
-        const uyari = `⚠️ Gönderilemedi (${sonuc.mesaj})${kopyalandi ? ' — panoya kopyalandı' : ''}`;
-        telsiz(uyari, 'uyari');
-        if (!sessiz) tost(uyari, 'kotu', 4500);
-        return { cevap: [uyari], olaylar: [], basarili: false, sohbet: true, api: false, kopyalandi };
-      } catch (err) {
-        window.KazSohbet22?.hata(metin,kanal,true);
-        const kopyalandi = await kopyala(metin);
-        const uyari = `⚠️ ${window.KazSohbet22?"Teslim belirsiz · ":""}Bağlantı hatası: ${err?.message || 'ulaşılamadı'}${kopyalandi ? ' — panoya kopyalandı' : ''}`;
-        telsiz(uyari, 'uyari');
-        if (!sessiz) tost(uyari, 'kotu', 4500);
-        return { cevap: [uyari], olaylar: [], basarili: false, sohbet: true, api: false, kopyalandi };
+        sonuc=await sunucuChatGonder(kanal,metin,replyId);
+      } catch {
+        sonuc={ok:false,belirsiz:true,mesaj:'Bağlantı kesildi veya yanıt alınamadı.'};
+      } finally {
+        chat?.bitir?.(deneme);
       }
+      if(sonuc.ok||deneme?.confirmed){
+        if(!deneme?.confirmed)iyimserCooldownBaslat(komutTipiBul(metin));
+        const mesaj=`✅ @${kanal} sohbetine gönderildi: ${metin}`;
+        telsiz(mesaj,'iyi');
+        if(!sessiz&&!tostYok)tost(mesaj,'iyi');
+        return {cevap:[mesaj],olaylar:[],basarili:true,sohbet:true,api:sonuc.ok};
+      }
+      chat?.hata(metin,kanal,sonuc.belirsiz,sonuc.mesaj,deneme);
+      if(sonuc.status===429)sonGonderimler.set(kanal,{zaman:Date.now(),metin});
+      if(sonuc.status===401)bekleyenleriIptalEt();
+      const kopyalandi=sonuc.belirsiz?false:await kopyala(metin);
+      const uyari=`⚠️ ${sonuc.belirsiz?'Teslim belirsiz':'Gönderilemedi'} · ${sonuc.mesaj}${kopyalandi?' — panoya kopyalandı':''}`;
+      telsiz(uyari,'uyari');
+      if(!sessiz&&(!chat||!sonuc.belirsiz))tost(uyari,'kotu',4500);
+      return {cevap:[uyari],olaylar:[],basarili:false,sohbet:true,api:false,kopyalandi};
     }
 
     // 3) Varsayılan: Panoya kopyala (bekleme yok, anında kopyalar)
@@ -2203,6 +2207,10 @@ window.K = (() => {
         return Promise.resolve(null);
       }
       secenekler = {...secenekler, hizli:tip, hesap:aktifBenimNick()};
+    }
+    if(window.KazSohbet22?.bekliyor?.(metin,kanal,secenekler.replyId)){
+      if(!secenekler.sessiz)tost('Teslim henüz doğrulanmadı. Önce sohbeti kontrol et.','',1800);
+      return Promise.resolve(null);
     }
     // Aynı komut zaten sırada bekliyorsa çift tıklama spam'ini engelle
     const ayni = x => x?.kanal === kanal && x.metin === metin && x.secenekler?.replyId === secenekler.replyId;

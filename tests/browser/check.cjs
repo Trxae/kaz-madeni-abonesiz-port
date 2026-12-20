@@ -97,6 +97,19 @@ await t.reload({waitUntil:'domcontentloaded'});await t.waitForTimeout(400);asser
 await go('savas');await loc('#svCanvas svg').waitFor()
 assert.equal(syncCount,1);assert.match(await loc('#svMeta').innerText(),/16.575/)
 assert.deepEqual(errors,[]);assert.deepEqual(posts,[])
+let tries=0
+await t.route('https://offline.test/api/chat',r=>{tries++;return r.abort('connectionfailed')})
+await t.evaluate(()=>K.komut('!deneme'))
+assert.match(await loc('#hata22').innerText(),/Teslim belirsiz/)
+await t.evaluate(()=>K.komut('!deneme'))
+assert.equal(tries,1)
+if(width===1440){
+ send('!deneme','Trxae')
+ await loc('#hata22').waitFor({state:'hidden',timeout:1500})
+}else{
+ await loc('#hata22').waitFor({state:'hidden',timeout:9500})
+}
+assert.equal(tries,1);assert.deepEqual(errors,[]);assert.deepEqual(posts,[])
 console.log('errors',errors.length,posts);await c.close()
 }
 }finally{await b.close()}
