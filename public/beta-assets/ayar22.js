@@ -97,8 +97,8 @@
      until.set(k,1);
      const id='kaz.sonBeta.'+k;
      const yeniBeta=window.KazSurum?.aktif==='beta';
-     const rev=yeniBeta?'23.10':'23.4';
-     if(localStorageSafe(id)!==rev&&note('nSurum',yeniBeta?'v23 Beta 10 · Sohbetten otomatik dünya haritası ve ittifak takibi':'Alpha · Dünya haritası ve sohbet geçmişi')){
+     const rev=yeniBeta?'23.11':'23.4';
+     if(localStorageSafe(id)!==rev&&note('nSurum',yeniBeta?'v23 Beta 11 · 20 dakikalık savaş, kalkan, emir ve takviye':'Alpha · Dünya haritası ve sohbet geçmişi')){
        try{localStorage.setItem(id,rev)}catch{}
      }
    }

@@ -6,6 +6,8 @@ export const kanalOk=k=>['pressthrow','sh1lds'].includes(k);
 export function olaylar(m){
  if(String(m?.sender?.username||m?.sender?.slug).toLowerCase()!=='throwmadeni'||!m.id)return [];
  const s=String(m.content||'').slice(0,2000).replace(/\*\*|[\u200b-\u200f\ufe0f]/g,'').trim();
+ const kalkan=globalThis.KazKalkan11(s,no);
+ if(kalkan)return [kalkan];
  if(!/fethetti|savaş|saldır|harita|garnizon|koruma|ordu|destek|desteğe/iu.test(s)||/satın alamadı|başarısız|fethettin mi|buldu!|!konuş|!konus|!throw/iu.test(s))return [];
  const rows=[];
  const ekle=(il,tur,ad=null,sn=null)=>{if(il>0)rows.push({il,tur,ad,sn})};
@@ -22,8 +24,8 @@ export function olaylar(m){
    return a?Math.min(3600,Number(a[1])*(/saat/i.test(a[2])?3600:/dk|dakika/i.test(a[2])?60:1)):def;
  };
  if(f||/savaş(?:ı)? (?:sona erdi|bitti|sonucu|kazandı|kaybetti)|savunma başarılı/iu.test(s))ekle(il,'son',f?.[1]);
- else if(/destek (?:geldi|gönderildi|yola çıktı|katıldı)|desteğe geldi/iu.test(s))ekle(il,'destek',null,sure(s,3600));
- else if(/saldırdı|(?:savaş[ıi]?|saldırı) başladı/iu.test(s))ekle(il,'savas',null,sure(s.split(/koruma/iu)[0],3600));
+ else if(/destek (?:geldi|gönderildi|yola çıktı|katıldı)|desteğe geldi/iu.test(s))ekle(il,'destek',null,sure(s,1200));
+ else if(/saldırdı|(?:savaş[ıi]?|saldırı) başladı/iu.test(s))ekle(il,'savas',null,sure(s.split(/koruma/iu)[0],1200));
  const k=s.match(/(?:\d+\s*(?:dk|dakika)\s+)?koruma(?:sı)?\s*[:·-]?\s*(?:başladı|\d+\s*(?:dk|dakika|sn|saniye))?/iu);
  if(k&&/başladı|\d/iu.test(k[0]))ekle(il,'koruma',null,sure(k[0],600));
  const kaynak=no(s.match(/(?:kaynak|çıkış ülkesi)\s*[:→-]\s*([\p{L}-]+(?: [\p{L}-]+){0,3})/iu)?.[1]||s.match(/([\p{L}-]+(?: [\p{L}-]+){0,3})\s*→/u)?.[1]);

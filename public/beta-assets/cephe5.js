@@ -73,7 +73,7 @@ window.KazCephe5=({key,iller,ilNo,benim,komsu,kuvvet,gelir:saatlik})=>{
        if(!liste.some(x=>x.i===r.i&&x.tur==='savas'))
          for(let n=liste.length-1;n>=0;n--)if(liste[n].i===r.i)liste.splice(n,1);
      }else if(['savas','destek'].includes(r.tur)){
-       const bitis=r.bitis||r.ts+3600000;
+       const bitis=r.bitis||r.ts+1200000;
        if(!Number.isFinite(bitis)||!Number.isInteger(r.no)||r.no<0||r.no>=iller.length)continue;
        const j=liste.findIndex(x=>r.no&&x.no===r.no&&x.i===r.i&&x.tur===r.tur);
        if(j>=0)liste.splice(j,1);
@@ -160,8 +160,8 @@ window.KazCephe5=({key,iller,ilNo,benim,komsu,kuvvet,gelir:saatlik})=>{
    const degistir=(id,s)=>{const el=$(id);if(el&&el.innerHTML!==s)el.innerHTML=s};
    degistir('#b5Istat',kartlar);
    const secili=$('#b5Filtre')?.value||'';
-   const olaylar=rows.filter(x=>!secili||secili==='il'&&x.i===il||x.tur===secili||secili==='ben'&&benim(x.ad));
-   degistir('#b5Olay',olaylar.map(x=>`<button data-yer="${x.i}"><time>${tarih(x.ts)}</time><b>${x.no?esc(iller[x.no])+' → ':''}${esc(iller[x.i])}</b><span>${esc(({son:'Sonuç',savas:'Saldırı',koruma:'Koruma',odul:'Yağma',destek:'Destek'})[x.tur])}${x.ad?' · @'+esc(x.ad):''}${x.tutar?' · '+para(x.tutar):''}</span></button>`).join('')||'<p class="ack">Bu filtreye uygun kayıt yok.</p>');
+   const olaylar=rows.filter(x=>!secili||secili==='il'&&x.i===il||x.tur===secili||secili==='kalkan'&&x.tur==='kalkanSon'||secili==='ben'&&benim(x.ad));
+   degistir('#b5Olay',olaylar.map(x=>`<button data-yer="${x.i}"><time>${tarih(x.ts)}</time><b>${x.no?esc(iller[x.no])+' → ':''}${esc(iller[x.i])}</b><span>${esc(({son:'Sonuç',savas:'Saldırı',koruma:'Koruma',odul:'Yağma',destek:'Destek',kalkan:'Kalkan açıldı',kalkanSon:'Kalkan bitti'})[x.tur])}${x.ad?' · @'+esc(x.ad):''}${x.tutar?' · '+para(x.tutar):''}</span></button>`).join('')||'<p class="ack">Bu filtreye uygun kayıt yok.</p>');
    const allies=komsu[il].filter(i=>dost(d[i]?.ad));
    const preview=is==='saldir'&&!!km&&!!kaynak;
    const r=rows.find(x=>x.i===il&&x.tur==='son');
@@ -179,5 +179,11 @@ window.KazCephe5=({key,iller,ilNo,benim,komsu,kuvvet,gelir:saatlik})=>{
    return Math.min(Infinity,...aktif.map(x=>x.bitis));
 
  }
- return {ciz,olay,ittifak,dost,agGuncelle,aktif:ortak=>acik(tarihce(ortak))};
+ function kalkanKaydi(e){
+   const d=durum();
+   d.rows.unshift({i:e.il,tur:e.tur,ts:e.ts,ad:e.ad||'',no:0});
+   d.rows=d.rows.filter(x=>x.ts>Date.now()-gun).slice(0,160);
+   kaydet(d);
+ }
+ return {ciz,olay,kalkanKaydi,ittifak,dost,agGuncelle,aktif:ortak=>acik(tarihce(ortak))};
 };

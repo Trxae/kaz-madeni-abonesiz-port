@@ -140,6 +140,27 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('nod
  bot('ag10','🤝🎉 İTTİFAK KURULDU! @Trxae ve @Bar artık müttefik!');
  assert.match(el('Ag10').innerHTML,/kırmızı/);
  set('Is','saldir');assert(el('Onay').disabled);assert.match(el('Bilgi').innerHTML,/müttefikin/);
+ set('Il',23);set('Is','takviye');set('Kaynak',160);
+ assert.match(el('Bilgi').innerHTML,/!takviye 23 160/);
+ set('Kaynak',23);assert(el('Onay').disabled);
+ set('Is','destek');assert.match(el('Bilgi').innerHTML,/!destek 23<\/code>/);
+ set('Kaynak',160);assert.match(el('Bilgi').innerHTML,/!destek 23 160/);
+ set('Is','emir');assert(el('Onay').disabled);
+ for(const [grup,emir] of [['hava','savunma'],['kara','ordu'],['tank','geri'],['hepsi','geri']]){
+   set('Grup',grup);set('Emir',emir);assert(el('Bilgi').innerHTML.includes('!emir 23 '+grup+' '+emir));
+ }
+ set('Grup','s400');set('Emir','geri');assert(el('Onay').disabled);
+ set('Il',160);set('Is','kalkan');assert.match(el('Bilgi').innerHTML,/!kalkan 160/);
+ bot('no11','🛡️ @Trxae Türkiye için kalkan açamadın, nakit yetersiz.');
+ assert(!el('Onay').disabled);
+ bot('z11','🌐 !kalkan 160 → 🛡️ @Trxae Türkiye için kalkan açtı!');
+ assert(el('Onay').disabled);assert.match(el('Cephe').innerHTML,/Ülke kalkanı/);
+ set('Il',73);assert(el('Onay').disabled);assert.match(el('Bilgi').innerHTML,/üç saatlik/);
+ set('Is','saldir');set('Il',3);set('Kaynak',160);
+ assert.match(el('Bilgi').innerHTML,/20 dakika/);
+ bot('other11','🛡️ @Other Almanya için kalkan açtı!');
+ assert(el('Onay').disabled);assert.match(el('Bilgi').innerHTML,/kalkan etkin/);
+ assert.equal(calls.length,1);
  assert(!fs.readFileSync('public/v22.html','utf8').includes('savas23'));
  console.log('v23 Beta OK');
 })().catch(e=>{console.error(e);process.exitCode=1});

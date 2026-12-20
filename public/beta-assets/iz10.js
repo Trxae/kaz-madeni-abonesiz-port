@@ -26,3 +26,14 @@ globalThis.KazIz10 = (metin, bul) => {
     rows.push({id:'a:'+bag.slice(2,4).map(x=>x.toLowerCase()).sort().join(':'),ad:bag[2],diger:bag[3],aktif:bag[1]==='KURULDU'});
   return rows;
 };
+
+// Satın alınan kalkan, savaş sonrası korumadan bağımsızdır.
+globalThis.KazKalkan11=(s,bul)=>{
+  if(!/kalkan/iu.test(s)||/!konu[şs]|!throw|yetersiz|yetmiyor|açamad|alamad|başarısız|zaten|beklemen|açamaz/iu.test(s))return;
+  const m=s.replace(/\*\*|[\u200b-\u200f\ufe0f]/g,'').trim().match(/^(?:🌐\s*!kalkan\s+[\p{L}0-9 -]{1,55}\s*→\s*)?[^\p{L}@!\d]*(?:@([\w-]{1,32})[, ]+\s*)?(?:hedef\s*:\s*)?([\p{L} -]{1,55}?)(?:['’](?:ya|ye|a|e|da|de|ta|te))?(?: ülkesi(?:ne|nde)?| için)?\s*(?:[·:]\s*)?(?:\d+ (?:dk|dakika|saat)(?:lik|lık)? )?kalkan(?:ı)?\s+(açtı[n]?|açıldı|etkinleştirildi|başladı|bitti|sona erdi)(?=[.!, ·]|$)/iu);
+  if(!m)return;
+  const il=bul(m[2].trim());
+  if(!Number.isInteger(il)||il<1||il>175)return;
+  const kapali=/bitti|sona erdi/iu.test(m[3]);
+  return {il,tur:kapali?'kalkanSon':'kalkan',ad:m[1]||null,sn:kapali?0:3600};
+};

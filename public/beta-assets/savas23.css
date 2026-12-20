@@ -106,3 +106,7 @@
 @keyframes svAtis9{0%{left:16%;opacity:0}15%{opacity:1}45%{left:42%;opacity:1}46%,100%{opacity:0}}
 @keyframes svIsik9{0%,42%{opacity:0;transform:translate(-50%,-50%) scale(.2)}48%{opacity:1;text-shadow:0 0 18px #ff7645}85%,100%{opacity:0;transform:translate(-50%,-50%) scale(2.2)}}
 @keyframes svIlerle9{to{transform:translateX(12px)}}
+
+#sv23 svg g.svZirh{fill:#1969b7;stroke:#90e6ff;stroke-width:2;filter:drop-shadow(0 0 4px #21aaff)}
+#sv23 svg g.svZirh[aria-pressed=true]{stroke:#ffc24b}
+#svEmirler{background:#10212c;padding:2px 12px;border:1px solid #315465;border-radius:12px}
